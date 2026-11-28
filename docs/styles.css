@@ -528,3 +528,47 @@ input:focus-visible, select:focus-visible { z-index: 1; }
 .wage-equivalent strong { color: var(--teal); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .wage-equivalent-track { height: 6px; overflow: hidden; margin-top: .45rem; border-radius: 4px; background: #cddfd3; }
 .wage-equivalent-track span { display: block; height: 100%; background: var(--teal); border-radius: inherit; }
+
+.hundred-jump { display: inline-block; margin: 12px 0 0 12px; font-weight: 650; }
+.salary-card .salary-caption { color: #c7e6dc; font-size: .85rem; margin: .5rem 0 1.15rem; }
+.salary-gross { font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.2; letter-spacing: -.045em; }
+.salary-track, .hundred-track { display: flex; background: #d9e4de; height: 10px; border-radius: 6px; overflow: hidden; }
+.salary-track { margin: 14px 0; }
+.salary-track i:first-child { background: #85e4be; }
+.salary-track i:nth-child(2) { background: #77a4d6; }
+.salary-track i:last-child { background: #ffd27c; }
+.salary-line, #purchase-results summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 0; }
+.salary-line strong, #purchase-results summary strong { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.salary-line span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #85e4be; }
+summary.salary-line span::before { background: #77a4d6; }
+#salary-saving span::before { background: #ffd27c; }
+.salary-card details, #salary-saving { border-top: 1px solid #ffffff40; }
+.salary-card summary span::after, #purchase-results summary span::after { content: ' ＋'; }
+.salary-card details[open] summary span::after, #purchase-results details[open] summary span::after { content: ' −'; }
+.salary-card dl { margin: 0 0 10px; }
+.salary-card dl div { display: flex; justify-content: space-between; padding: 5px 0; }
+.salary-card dt small { display: block; color: #c7e6dc; }
+.salary-card dd { margin: 0; }
+.total-card.after-salary { background: white; color: var(--ink); border-radius: 0; border: 1px solid var(--line); }
+.after-salary::before, .after-salary::after { display: none; }
+.after-salary .total-top h2, .after-salary .total-note { color: var(--ink); }
+.after-salary .total-amount { font-size: 1.85rem; }
+.after-salary .result-period-label { display: none; }
+#purchase-summary h3 { margin-top: 12px; font-size: 1rem; }
+#purchase-results summary { font-weight: 650; min-height: 44px; }
+#purchase-results details > span { display: block; margin-bottom: .5rem; color: var(--teal); }
+.hundred { margin-block: 22px; padding: clamp(16px, 3vw, 32px); }
+.hundred > p { margin-top: 8px; }
+.hundred-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+.hundred-pair .field { background: #edf5ef; border-radius: 12px; padding: 14px; min-width: 0; }
+.hundred-pair select { width: 100%; }
+.hundred-pair output { display: block; margin: 8px 0; font-size: 2.1rem; font-weight: 750; color: var(--teal); }
+.hundred-track i { background: var(--teal); }
+.hundred .report-buttons { margin-top: 14px; }
+#hundred-url { width: 100%; margin-top: 12px; }
+#hundred-status { font-size: .85rem; }
+@media (max-width: 600px) {
+  .hundred-pair { grid-template-columns: minmax(0, 1fr); }
+  .hundred-jump { margin-left: 0; display: block; }
+}
+.salary-card summary.salary-line { color: #fff; font-size: 1rem; }

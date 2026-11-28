@@ -151,7 +151,6 @@ function changeWageBasis() {
   wageInput.value = wageInputs[wageEntryBasis];
   const net = wageEntryBasis === "net";
   element("wages-label").textContent = net ? "Atlyginimas į rankas per mėnesį" : "Atlyginimas ant popieriaus per mėnesį";
-  element("wage-pension-field").hidden = !net;
   element("wage-npd-field").hidden = !net;
   element("wage-help").textContent = net
     ? "Įvesk, kiek vidutiniškai gauni į rankas per mėnesį. Kintant atlyginimui ar turint kitų pajamų, įvertis gali skirtis nuo algalapio."
@@ -224,7 +223,7 @@ function readIncome(year) {
         showError(element("disability-lower"), "Abiejų negalios kategorijų mėnesių suma negali viršyti 12.");
       }
       const isNet = wageBasis.value === "net";
-      const pensionRate = isNet && element("wage-pension").checked ? 0.03 : 0;
+      const pensionRate = element("wage-pension").checked ? 0.03 : 0;
       const npd = isNet ? wageNpd.value : null;
       const inferGross = year === 2025 ? grossWagesFromNet : grossWagesFromPayrollNet;
       const gross = isNet ? inferGross(annual, higher, lower, undefined, pensionRate, npd !== "no", year) : annual;
@@ -394,8 +393,13 @@ function renderPurchaseSummary(caveats) {
   const list = element("purchase-results");
   list.replaceChildren(...result.purchases.map(purchaseResultRow).map((item) => {
     const itemRow = document.createElement("li");
-    const name = document.createElement("strong");
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const name = document.createElement("span");
     name.textContent = item.name;
+    const gross = document.createElement("strong");
+    gross.textContent = item.amounts[0][1];
+    summary.append(name, gross);
     const amounts = document.createElement("dl");
     amounts.className = "purchase-amounts";
     for (const [label, amount] of item.amounts) {
@@ -409,11 +413,12 @@ function renderPurchaseSummary(caveats) {
     }
     const taxes = document.createElement("span");
     taxes.textContent = item.taxes;
-    itemRow.append(name, amounts, taxes);
+    details.append(summary, taxes, amounts);
+    itemRow.append(details);
     if (item.note) {
       const note = document.createElement("small");
       note.textContent = item.note;
-      itemRow.append(note);
+      details.append(note);
     }
     return itemRow;
   }));
@@ -645,18 +650,33 @@ function wageEquivalent(total) {
 
 function renderAnnualIncome() {
   const before = result.pensionIncome ?? result.gross ?? null;
-  element("annual-income").hidden = before === null;
-  if (before === null) return;
+  const wages = result.mode === "wages";
+  element("salary-card").hidden = !wages;
+  element("tax-total-card").classList.toggle("after-salary", wages);
+  if (wages) {
+    const taxes = result.tax + result.vsd + result.psd;
+    element("salary-year").textContent = result.year + " m.";
+    element("salary-caption").textContent = (result.example ? "Pavyzdys · " : "") + "Preliminarus metinis įvertis";
+    element("salary-gross").textContent = money(before);
+    element("salary-net").textContent = money(result.net);
+    element("salary-tax").textContent = money(taxes);
+    element("salary-saving").hidden = !result.pension;
+    element("salary-saving").querySelector("strong").textContent = money(result.pension);
+    const amounts = [result.net, taxes, result.pension];
+    document.querySelectorAll(".salary-track i").forEach((bar, i) => {
+      bar.style.width = (before ? amounts[i] / before * 100 : 0) + "%";
+    });
+    renderRows(element("salary-lines"), annualLines().filter(line => line.group === "income"));
+    const entered = element("salary-entered");
+    entered.hidden = !result.fromNet || result.enteredNet === result.net;
+    if (!entered.hidden) entered.textContent = "Pagal tavo įvestą mėnesio sumą per metus gauta į rankas " + money(result.enteredNet) + ". Po metinio GPM perskaičiavimo suma gali skirtis.";
+  }
+  element("annual-income").hidden = before === null || wages;
+  if (before === null || wages) return;
 
   const after = before - result.tax - result.vsd - result.psd;
   let note = "";
-  if (result.mode === "wages") {
-    note = "Atskaičiuoti GPM, VSD ir PSD pagal metinę prievolę.";
-    if (result.fromNet && result.enteredNet !== after) {
-      note += " Pagal įvestį gauta į rankas per metus – " + money(result.enteredNet) + ".";
-    }
-    if (result.pension) note += " II pakopos įmoka apskaičiuota atskirai.";
-  } else if (result.mode === "self") {
+  if (result.mode === "self") {
     note = "Abi sumos pateiktos prieš veiklos išlaidas. Skirtumą sudaro GPM, VSD ir PSD.";
   } else if (result.mode === "dividends") {
     note = "Atskaičiuotas dividendų GPM.";
@@ -708,7 +728,7 @@ function renderResult(announce = false) {
   if (element("result-period-label")) element("result-period-label").textContent = result.year + " m.";
   if (element("result-year-context")) element("result-year-context").textContent = resultYearContext();
   element("result-caption").textContent = result.caption + " · metinė suma";
-  element("income-summary").hidden = result.mode === "none";
+  element("income-summary").hidden = result.mode === "none" || result.mode === "wages";
   renderRows(element("income-rows"), lines.filter((line) => line.group === "income"));
   renderRows(element("buying-rows"), lines.filter((line) => line.group === "buying"));
   renderPurchaseSummary(caveats);
@@ -826,11 +846,14 @@ function calculateResult({ scroll = false, example = false, blockedAction = "" }
     const year = selectedTaxYear();
     const income = readIncome(year);
     const purchases = [...purchaseEditor.read(), ...otherPurchaseEditor.read()];
-    const otherVat = [21, year === 2025 ? 9 : 12, 5].reduce((sum, rate) => {
-      const id = rate === 21 ? "vat-standard" : "vat-" + rate;
-      return sum + vatInPrice(readMoney(id) * purchaseMonthsPerYear, rate);
-    }, 0);
-    const vat = purchases.reduce((sum, item) => sum + item.vat, otherVat);
+    for (const rate of [21, year === 2025 ? 9 : 12, 5]) {
+      const euros = readMoney(rate === 21 ? "vat-standard" : "vat-" + rate) * purchaseMonthsPerYear;
+      if (!euros) continue;
+      const price = toCents(euros);
+      const vat = vatInPrice(euros, rate);
+      purchases.push({ name: "Įprasti pirkiniai su " + rate + " % PVM", price, vat, excise: 0, vatOnly: true, netPrice: price - vat });
+    }
+    const vat = purchases.reduce((sum, item) => sum + item.vat, 0);
     result = {
       ...income, year, mode: incomeMode.value, purchases, vat, example,
       caption: example ? exampleCaption(income) : income.caption,
@@ -842,7 +865,7 @@ function calculateResult({ scroll = false, example = false, blockedAction = "" }
     renderResult(true);
     reportHelp.textContent = "Ataskaitoje pateikiami ir pirkinių skaičiavimai. Dalijimosi suvestinėje pateikiamos metinės mokesčių sumos pagal jų rūšį.";
     if (scroll) {
-      const heading = element("result-heading");
+      const heading = element(result.mode === "wages" ? "salary-heading" : "result-heading");
       heading.focus({ preventScroll: true });
       heading.closest(".result-card").scrollIntoView({ block: "start" });
     }
