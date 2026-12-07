@@ -8,8 +8,6 @@ const wageBasis = element("wage-basis");
 const wageInput = element("wages");
 const wageNpd = element("wage-npd");
 const wageMonthsFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
-const spendingList = element("spending-list");
-const donut = element("donut");
 const reportHelp = element("report-help");
 const reportError = element("report-error");
 const staleResult = element("stale-result");
@@ -192,8 +190,7 @@ function showBlockedAction(field, message, action) {
   reportError.focus();
 }
 
-function renderSpendingStatus() {
-  element("stale-spending").hidden = staleResult.hidden;
+function renderInsuranceStatus() {
   element("stale-insurance").hidden = staleResult.hidden || showFundShares || result.mode === "none";
 }
 
@@ -201,7 +198,7 @@ function markResultStale() {
   resultCardSharing.reset();
   staleResult.hidden = false;
   element("stale-comparison").hidden = false;
-  renderSpendingStatus();
+  renderInsuranceStatus();
   reportHelp.textContent = "Atidarant ataskaitą arba suvestinę, suma bus perskaičiuota pagal naujausius duomenis.";
 }
 
@@ -420,150 +417,19 @@ function renderPurchaseSummary(caveats) {
   warning.textContent = caveats;
 }
 
-let angle = 0;
-const slices = expenditures.map((category) => {
-  const start = angle;
-  angle += category.amount / expenditureTotal * 360;
-  return category.color + " " + start + "deg " + angle + "deg";
-});
-const donutPaint = "conic-gradient(from -90deg, " + slices.join(", ") + ")";
-const sourceAmountFormat = new Intl.NumberFormat("lt-LT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const expandSpending = element("expand-spending");
-
-function groupDisplayAmount(group) {
-  return group.subtotal === null ? "Reikšmė nepateikta" : money(group.subtotal);
-}
-
-function updateExpandSpending() {
-  expandSpending.textContent = chartRows.every(({ details }) => details.open) ? "Sutraukti visas" : "Išskleisti visas";
-}
-
-const chartRows = buildSpendingBreakdown(0).map((category) => {
-  const row = document.createElement("li");
-  row.className = "receipt-area";
-  const details = document.createElement("details");
-  details.className = "receipt-section";
-  const summary = document.createElement("summary");
-  summary.className = "spending-row";
-  const title = document.createElement("span");
-  title.className = "spending-label";
-  const swatch = document.createElement("span");
-  swatch.className = "swatch";
-  swatch.style.setProperty("--category-color", category.color);
-  swatch.setAttribute("aria-hidden", "true");
-  const chevron = document.createElement("span");
-  chevron.className = "receipt-chevron";
-  chevron.setAttribute("aria-hidden", "true");
-  title.append(chevron, swatch, category.name);
-  const amount = document.createElement("span");
-  amount.className = "cash";
-  summary.append(title, amount);
-
-  const content = document.createElement("div");
-  content.className = "receipt-content";
-  const facts = document.createElement("p");
-  facts.className = "receipt-source";
-  facts.textContent = "Lietuvos faktinės išlaidos šioje srityje · " + sourceAmountFormat.format(category.amount / 10) + " mln. €";
-  const list = document.createElement("dl");
-  list.className = "receipt-groups";
-  const subtotals = category.groups.map((group) => {
-    const groupRow = document.createElement("div");
-    groupRow.dataset.code = group.code;
-    groupRow.className = "receipt-group";
-    const name = document.createElement("dt");
-    const code = document.createElement("small");
-    code.textContent = group.code;
-    const description = document.createElement("span");
-    description.className = "receipt-description";
-    description.textContent = group.description;
-    name.append(group.name, " ", code, description);
-    const amounts = document.createElement("dd");
-    const illustrative = document.createElement("strong");
-    illustrative.className = "receipt-group-amount";
-    const actual = document.createElement("small");
-    actual.className = "receipt-actual";
-    actual.textContent = group.actual === null ? "" : "Lietuva · " + sourceAmountFormat.format(group.actual / 10) + " mln. €";
-    amounts.append(illustrative, actual);
-    groupRow.append(name, amounts);
-    list.append(groupRow);
-    return illustrative;
-  });
-  content.append(facts, list);
-  details.append(summary, content);
-  details.addEventListener("toggle", updateExpandSpending);
-  row.append(details);
-  spendingList.append(row);
-  return { details, amount, subtotals };
-});
-
-expandSpending.addEventListener("click", () => {
-  const shouldExpand = chartRows.some(({ details }) => !details.open);
-  chartRows.forEach(({ details }) => { details.open = shouldExpand; });
-  updateExpandSpending();
-});
-
-function renderSpending(total, caveats) {
-  const warning = element("spending-caveats");
-  warning.textContent = caveats;
-  warning.hidden = !caveats;
-  element("allocation-amount").textContent = money(total);
-  element("allocation-caption").textContent = result.example ? "Metinė suma · pavyzdys" : "Metinė suma";
-  donut.style.background = total > 0 ? donutPaint : "";
-  buildSpendingBreakdown(total).forEach((category, index) => {
-    const row = chartRows[index];
-    row.amount.textContent = money(category.subtotal);
-    category.groups.forEach((group, groupIndex) => {
-      row.subtotals[groupIndex].textContent = groupDisplayAmount(group);
-    });
-  });
-}
-
-const spendingTabs = [element("spending-overview-tab"), element("spending-insurance-tab")];
-
-function selectSpendingTab(selectedTab) {
-  for (const tab of spendingTabs) {
-    const selected = tab === selectedTab;
-    tab.setAttribute("aria-selected", String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    element(tab.getAttribute("aria-controls")).hidden = !selected;
-  }
-}
-
-for (const [index, tab] of spendingTabs.entries()) {
-  tab.addEventListener("click", () => selectSpendingTab(tab));
-  tab.addEventListener("keydown", (event) => {
-    let nextTab;
-    switch (event.key) {
-      case "ArrowLeft":
-      case "ArrowRight":
-        nextTab = spendingTabs[1 - index];
-        break;
-      case "Home":
-        nextTab = spendingTabs[0];
-        break;
-      case "End":
-        nextTab = spendingTabs[1];
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    selectSpendingTab(nextTab);
-    nextTab.focus();
-  });
-}
-
-function selectSpendingTabFromLink() {
-  const target = document.getElementById(location.hash.slice(1));
-  if (target) {
-    if (target.matches("details")) target.open = true;
-    expandFieldDetails(target);
-  }
-  if (location.hash === "#contributions") {
-    selectSpendingTab(spendingTabs[1]);
-    element("islaidos").scrollIntoView({ block: "start" });
-  } else if (location.hash === "#islaidos") {
-    selectSpendingTab(spendingTabs[0]);
+function openLinkedSection() {
+  const anchors = {
+    "#islaidos": "simtas", "#spending-overview": "simtas", "#spending-heading": "simtas",
+    "#spending-list": "simtas", "#spending-overview-tab": "simtas", "#spending-insurance-tab": "contributions",
+  };
+  const id = anchors[location.hash];
+  const target = element(id || location.hash.slice(1));
+  if (!target) return;
+  if (target.matches("details")) target.open = true;
+  expandFieldDetails(target);
+  if (id) {
+    history.replaceState(history.state, "", "#" + id);
+    target.scrollIntoView({ block: "start" });
   }
 }
 
@@ -735,32 +601,14 @@ function renderResult(announce = false) {
   comparisonCaveats.hidden = !caveats;
 
   priceComparison.update({ total, example: !!result.example }, announce);
-  renderSpending(total, caveats);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
-  renderSpendingStatus();
+  renderInsuranceStatus();
   if (announce) {
     element("result-announcement").textContent = "Apskaičiuota suma " + money(total) + " per metus.";
   }
 }
 
-function renderPublicSpendingContext() {
-  const notes = [
-    ["spending-publication", spendingPublication, spendingPublicationEurostat],
-    ["spending-coverage", spendingCoverage],
-    ["spending-defence-context", defenceBudgetContext, defenceBudgetSource],
-  ];
-  for (const [id, note, ...otherSources] of notes) {
-    const paragraph = element(id);
-    if (!paragraph) continue;
-    paragraph.textContent = note.text;
-    for (const source of [note, ...otherSources]) {
-      const link = document.createElement("a");
-      link.href = source.url;
-      link.textContent = source.source;
-      paragraph.append(" ", link);
-    }
-  }
-
+function renderInstitutions() {
   const list = element("institution-budgets");
   if (!list) return;
   for (const item of institutionBudgetRows()) {
@@ -787,7 +635,6 @@ function renderPublicSpendingContext() {
 function reportData(includePurchases) {
   const { lines, total } = annualTotals();
   const extended = includePurchases && element("full-report").checked;
-  const spending = extended ? buildSpendingBreakdown(total) : [];
   const notes = [
     isEstimatedIncome() ? "Pajamų dalis rodo preliminarią metinę mokestinę prievolę prieš avansų ir išskaičiuotų sumų užskaitymą." : "Suvestinė pagal įvestas sumas ir pirkinius.",
   ];
@@ -809,18 +656,6 @@ function reportData(includePurchases) {
     comparison: extended ? priceComparison.reportRows(total) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     rows: lines.map((line) => [line.label, money(line.cents)]),
-    spendingYear,
-    spendingGroups: spending.map((area) => ({
-      name: area.name,
-      amount: money(area.subtotal),
-      rows: area.groups.map((group) => [group.name + " · " + group.code, groupDisplayAmount(group), group.description]),
-    })),
-    spendingSource,
-    spendingPublication,
-    spendingPublicationEurostat,
-    spendingCoverage,
-    defenceBudgetContext,
-    defenceBudgetSource,
     institutions: extended ? {
       year: institutionBudgetYear,
       population: institutionBudgetPopulation.toLocaleString("lt-LT"),
@@ -853,7 +688,7 @@ form.addEventListener("focusout", validatePurchaseInput);
 element("insurance-basis").addEventListener("click", () => {
   showFundShares = !showFundShares;
   renderIncomeBreakdown(annualTotals());
-  renderSpendingStatus();
+  renderInsuranceStatus();
 });
 
 function calculateResult({ scroll = false, blockedAction = "" } = {}) {
@@ -958,7 +793,7 @@ const resultCardSharing = installResultCardSharing(() => {
 installPublicLinkSharing();
 updateYearFields();
 renderIncomeMode();
-renderPublicSpendingContext();
+renderInstitutions();
 renderResult();
-selectSpendingTabFromLink();
-window.addEventListener("hashchange", selectSpendingTabFromLink);
+openLinkedSection();
+window.addEventListener("hashchange", openLinkedSection);

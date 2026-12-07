@@ -19,18 +19,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur keliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261207">
+  <link rel="stylesheet" href="./styles.css?v=20261207b">
   <script src="./tax-model.js?v=20261207" defer></script>
-  <script src="./spending-data.js?v=20261207" defer></script>
+  <script src="./spending-data.js?v=20261207b" defer></script>
   <script src="./insurance-spending.js?v=tarifai-20261120" defer></script>
   <script src="./purchases.js?v=20261207" defer></script>
-  <script src="./report.js?v=20261207" defer></script>
+  <script src="./report.js?v=20261207b" defer></script>
   <script src="./comparison.js?v=20261207" defer></script>
   <script src="./share-card.js?v=macbook-20261120" defer></script>
   <script src="./sharing.js?v=ataskaita-20261120" defer></script>
   <script src="./defence-fund.js?v=tarifai-20261120" defer></script>
-  <script src="./calculator.js?v=20261207" defer></script>
-  <script src="./hundred.js?v=20261207" defer></script>
+  <script src="./calculator.js?v=20261207b" defer></script>
+  <script src="./hundred.js?v=20261207b" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -316,7 +316,7 @@
 
         </div>
         <div class="report-actions paper">
-          <label class="check-field"><input type="checkbox" id="full-report"> Į ataskaitą įtraukti kainų palyginimus ir istorinius išlaidų duomenis</label>
+          <label class="check-field"><input type="checkbox" id="full-report"> Įtraukti kainų, valstybės biudžeto ir įstaigų palyginimus</label>
           <div class="report-buttons">
             <button type="button" id="view-report" class="secondary-button report-main-button">Peržiūrėti ataskaitą</button>
             <button type="button" id="share-result" class="secondary-button">Dalytis suvestine</button>
@@ -340,7 +340,6 @@
       </div>
       <details class="field-details"><summary>Visos dešimt sričių</summary><dl class="budget-list" id="budget-areas"></dl>
         <p class="field-help" id="hundred-coverage">Tai valstybės biudžeto pervedimai. Savivaldybių, „Sodros“ ir PSDF savarankiškos išlaidos turi atskirus biudžetus. Asmeninės įmokos gavėjo šis palyginimas neparodo.</p></details>
-      <p class="field-help"><a id="current-budget" href="./#simtas" hidden>Atverti 2026 m. valstybės biudžeto palyginimą</a></p>
       <p class="field-help"><a id="hundred-source"></a></p>
       <div class="report-buttons"><button class="secondary-button report-main-button" type="button" id="share-hundred">Pasidalyti palyginimu</button><button class="secondary-button" type="button" id="copy-hundred">Kopijuoti palyginimo nuorodą</button></div>
       <input id="hundred-url" type="url" aria-label="Palyginimo nuoroda kopijavimui" readonly hidden>
@@ -415,49 +414,9 @@
       <p class="comparison-source-note">Prie kiekvienos kainos nurodytas jos šaltinis ir laikotarpis arba patikros data. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
     </section>
 
-    <details class="spending paper" id="islaidos" aria-label="Istorinė išklotinė">
-      <summary class="section-summary">Istorinė išklotinė · 2024 m. viešosios išlaidos ir draudimo įmokos</summary>
-      <div class="spending-header">
-        <div class="section-kicker">Lietuva · 2024 m. išlaidų proporcijos</div>
-        <h2 id="spending-heading">Viešųjų išlaidų paskirstymas</h2>
-      </div>
-      <div class="segmented spending-views" role="tablist" aria-label="Išlaidų rodiniai">
-        <button type="button" role="tab" id="spending-overview-tab" aria-controls="spending-overview" aria-selected="true">Išlaidų išklotinė</button>
-        <button type="button" role="tab" id="spending-insurance-tab" aria-controls="contributions" aria-selected="false" tabindex="-1">GPM, VSD ir PSD išklotinė</button>
-      </div>
-      <div class="spending-view" id="spending-overview" role="tabpanel" aria-labelledby="spending-overview-tab" tabindex="0">
-        <p class="spending-context">Tavo metinės mokesčių ir įmokų sumos paskirstymą įvertiname pagal <strong>2024 m. faktinių viešųjų išlaidų proporcijas</strong>. Tai naujausia paskelbta išsami viso valdžios sektoriaus išlaidų išklotinė.</p>
-        <p class="spending-context spending-year-note"><strong>Kada laukiama 2025 m. išklotinės?</strong> <span id="spending-publication"></span></p>
-        <p class="spending-context spending-year-note" id="spending-coverage"></p>
-        <p class="spending-context spending-year-note" id="spending-defence-context"></p>
-        <p class="stale-message comparison-stale" id="stale-spending" hidden>Rodomas paskutinis skaičiavimas. Perskaičiuok pakeistus duomenis.</p>
-        <p class="field-help" id="spending-caveats" hidden></p>
-        <div class="spending-body">
-          <div class="chart-side">
-            <div class="donut" id="donut">
-              <div class="donut-inner"><span id="allocation-amount">—</span><small id="allocation-caption">Paskirstoma suma</small></div>
-            </div>
-          </div>
-          <div class="spending-table">
-            <div class="receipt-controls">
-              <p>Pasirink išlaidų sritį, kad pamatytum jos papunkčius.</p>
-              <button type="button" class="secondary-button" id="expand-spending" aria-controls="spending-list">Išskleisti visas</button>
-            </div>
-            <div class="table-head" aria-hidden="true"><span>Išlaidų sritis</span><span>Įvertis</span></div>
-            <ul id="spending-list" aria-label="Išlaidų sritys ir įvertintos sumos"></ul>
-          </div>
-        </div>
-        <details class="field-details receipt-note">
-          <summary><span class="details-icon" aria-hidden="true">+</span> Kaip skaičiuojamos išlaidų dalys?</summary>
-          <p>Bendra skaičiuoklės suma paskirstoma pagal „Eurostato“ 2024 m. Lietuvos valdžios sektoriaus išlaidų struktūrą. Ji apima konsoliduotas valstybės, savivaldybių ir socialinės apsaugos fondų išlaidas. Tikslios konkretaus žmogaus mokėjimų paskirties šie duomenys neparodo.</p>
-          <p>Paskelbtos 67 iš 69 papunkčių sumos. Nepaskelbtos sumos pažymėtos atskirai. Apvalinant iki centų, paskelbtų papunkčių įverčių suma suderinama su srities įverčiu.</p>
-          <div class="source-links">
-            <a href="https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table?lang=en">Eurostatas · Viešosios išlaidos pagal funkcijas (COFOG)</a>
-            <a href="https://osp.stat.gov.lt/valdzios-sektoriaus-finansai">Valstybės duomenų agentūra · Atnaujinimo kalendorius</a>
-          </div>
-        </details>
-      </div>
-      <div class="spending-view contributions" id="contributions" role="tabpanel" aria-labelledby="spending-insurance-tab" tabindex="0" hidden>
+    <details class="spending paper" id="contributions">
+      <summary class="section-summary">Kaip paskirstomi GPM, VSD ir PSD?</summary>
+      <div class="contributions">
         <h3 id="contrib-heading">GPM, VSD ir PSD dalis bendroje sumoje</h3>
         <p class="contrib-intro" id="contrib-intro"></p>
         <p class="stale-message comparison-stale" id="stale-insurance" hidden>Rodomas paskutinis skaičiavimas. Perskaičiuok pakeistus duomenis.</p>
@@ -596,13 +555,9 @@
           </div>
         </article>
         <article class="method-card">
-          <h3>Viešosios išlaidos ir GPM</h3>
-          <p>Mokesčiai skaičiuojami pagal pasirinktų metų taisykles. Viešųjų išlaidų išklotinė remiasi faktiniais 2024 m. „Eurostato“ duomenimis.</p>
-          <p>Išklotinėje rodoma, kaip GPM dalijamas tarp biudžetų ir kam skirtos VSD bei PSD įmokos. Šios sumos jau įtrauktos į bendrą rezultatą.</p>
-          <div class="source-links">
-            <a href="https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table?lang=en">Eurostatas · Viešųjų išlaidų duomenys</a>
-            <a href="https://osp.stat.gov.lt/valdzios-sektoriaus-finansai">Valstybės duomenų agentūra · Atnaujinimo kalendorius</a>
-          </div>
+          <h3>Valstybės biudžeto išlaidos</h3>
+          <p>100 € palyginime kiekvienai sričiai pervestą sumą dalijame iš visų to laikotarpio valstybės biudžeto pervedimų ir dauginame iš 100.</p>
+          <a href="#simtas">Biudžeto palyginimas ir duomenų šaltinis</a>
         </article>
       </div>
       <p id="lankomumo-statistika">Bendrą apsilankymų ir puslapio peržiūrų skaičių matuojame su „Cloudflare Web Analytics“. Skaičiuoklėje įvestos sumos ir rezultatai lieka tavo naršyklėje. <a href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Kaip renkama lankomumo statistika</a></p>

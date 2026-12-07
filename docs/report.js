@@ -147,33 +147,6 @@
     }));
   }
 
-  function reportSpendingDetails(data, expanded) {
-    const available = (data.spendingGroups ?? []).filter((group) => group.rows.length > 0);
-    if (!available.length) return "";
-    return `<section class="tax-report-spending-details" aria-labelledby="tax-report-spending-heading">
-      <h2 id="tax-report-spending-heading">Išlaidų papunkčiai</h2>
-      <p>${escapeHtml(spendingBasis(data.spendingYear))}</p>
-      ${data.spendingPublication ? `<p><strong>Kada laukiama 2025 m. išklotinės?</strong> ${escapeHtml(data.spendingPublication.text)}
-        ${sourceLink(data.spendingPublication)} ${data.spendingPublicationEurostat ? sourceLink(data.spendingPublicationEurostat) : ""}</p>` : ""}
-      ${data.spendingCoverage ? `<p>${escapeHtml(data.spendingCoverage.text)} ${sourceLink(data.spendingCoverage)}</p>` : ""}
-      ${data.defenceBudgetContext ? `<p>${escapeHtml(data.defenceBudgetContext.text)} ${sourceLink(data.defenceBudgetContext)}
-        ${data.defenceBudgetSource ? sourceLink(data.defenceBudgetSource) : ""}</p>` : ""}
-      <p class="tax-report-spending-help">Išskleisk sritį, kad matytum jos papunkčius.</p>
-      ${available.map((group) => `<details class="tax-report-spending-group"${expanded ? " open" : ""}>
-        <summary><span>${escapeHtml(group.name)}</span><strong>${escapeHtml(group.amount)}</strong></summary>
-        <table aria-label="${escapeHtml(group.name)}">
-          <thead><tr><th scope="col">Išlaidų papunktis</th><th scope="col">Įvertinta suma</th></tr></thead>
-          <tbody>${reportRows(group.rows)}</tbody>
-        </table>
-      </details>`).join("")}
-      ${data.spendingSource ? `<p>${sourceLink(data.spendingSource)}</p>` : ""}
-    </section>`;
-  }
-
-  function spendingBasis(year) {
-    return `Įvertis apskaičiuotas pagal ${year} m. faktines Lietuvos valdžios sektoriaus išlaidų proporcijas.`;
-  }
-
   function institutionBasis(data) {
     return `${data.year} m. panaudoti asignavimai padalyti iš vidutinio tų metų Lietuvos gyventojų skaičiaus (${data.population}). Rodomi šalies vidurkiai.`;
   }
@@ -217,7 +190,7 @@
     return date ? `${basis} Naujausia nurodytų kainų patikra ${date}.` : basis;
   }
 
-  function reportContent(data, photos, expandedSpending = false) {
+  function reportContent(data, photos) {
     const caveat = resultCaveat(data);
     const comparisonSection = data.comparison?.items?.length
       ? `<section aria-label="Perkamosios galios palyginimas">
@@ -255,7 +228,6 @@
       ${reportPurchaseDetails(data.purchases)}
       ${comparisonSection}
       ${data.budget ? '<section><h2>Kur teko 100 € valstybės biudžeto išlaidų?</h2><p>' + escapeHtml(data.budget.period) + ' · pervesti asignavimai su ES ir kita tarptautine parama. ' + sourceLink({ url: data.budget.url, source: "Finansų ministerija" }) + '</p><table><tbody>' + reportRows(data.budget.rows) + '</tbody></table></section>' : ""}
-      ${reportSpendingDetails(data, expandedSpending)}
       ${reportInstitutionBudgets(data.institutions)}
       ${notesSection}`;
   }
@@ -324,14 +296,14 @@
     .tax-report-product .tax-report-unit-price { color: #274840; font-weight: 700; }
     .tax-report-product .tax-report-source, .tax-report-document .tax-report-picture-credit { color: #435467; font-size: .68rem; }
     .tax-report-document .tax-report-picture-credit { margin-top: 5px; }
-    .tax-report-spending-details { margin-block: 16px 10px; }
-    .tax-report-document .tax-report-spending-details > p { margin-block: 4px 8px; font-size: .82rem; }
-    .tax-report-spending-group { padding-inline: 9px; background: #f8faf7; border: 1px solid #d5e2d9; border-radius: 8px; }
-    .tax-report-spending-group + .tax-report-spending-group { margin-top: 5px; }
-    .tax-report-spending-group summary { display: list-item; list-style: revert; cursor: pointer; min-height: 0; padding-block: 7px; line-height: 1.4; font-size: .86rem; overflow-wrap: anywhere; }
-    .tax-report-spending-group summary::-webkit-details-marker { display: inline; }
-    .tax-report-spending-group summary strong { margin-left: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .tax-report-spending-group table { margin-top: 1px; margin-bottom: 6px; }
+
+
+
+
+
+
+
+
     .tax-report-row-description { display: block; margin-top: 2px; color: #435467; font-size: .78rem; font-weight: 400; }
     .tax-report-document .tax-report-institutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; list-style: none; padding: 0; margin-top: 10px; font-size: .85rem; }
     .tax-report-institutions li { display: grid; align-content: start; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid #dce3e1; border-radius: 8px; break-inside: avoid; }
@@ -349,9 +321,9 @@
       .tax-report-document h1, .tax-report-document h2, .tax-report-document p { break-after: avoid; }
       .tax-report-document header, .tax-report-document tr, .tax-report-amount { break-inside: avoid; }
       .tax-report-products li { background: #fff; }
-      .tax-report-spending-group { background: #fff; padding-inline: 0; border: 0; border-top: 1px solid #d5e2d9; border-radius: 0; }
-      .tax-report-spending-group summary { display: block; break-after: avoid; }
-      .tax-report-spending-help { display: none; }
+
+
+
       .tax-report-document .tax-report-institutions { display: block; }
       .tax-report-institutions li + li { margin-top: 6px; }
     }
@@ -383,17 +355,6 @@
     ${reportContent(data, photos)}
     <div class="print-actions"><button type="button" onclick="window.print()">Spausdinti arba išsaugoti PDF</button></div>
   </main>
-  <script>
-    let collapsedGroups = [];
-    window.addEventListener("beforeprint", () => {
-      collapsedGroups = Array.from(document.querySelectorAll(".tax-report-spending-group:not([open])"));
-      collapsedGroups.forEach((group) => { group.open = true; });
-    });
-    window.addEventListener("afterprint", () => {
-      collapsedGroups.forEach((group) => { group.open = false; });
-      collapsedGroups = [];
-    });
-  </script>
 </body>
 </html>`;
   }
@@ -423,10 +384,6 @@
     const caveat = resultCaveat(data);
     const comparison = data.comparison;
     const sourceLines = (source) => source ? [source.source, safeHttpsUrl(source.url)?.href].filter(Boolean) : [];
-    const spendingDetails = (data.spendingGroups ?? []).filter((group) => group.rows.length).map((group) => [
-      `${group.name} · ${group.amount}`,
-      ...group.rows.map(([label, amount, description]) => `  ${label} · ${amount}${description ? ` (${description})` : ""}`),
-    ].join("\n"));
     const comparisons = (comparison?.items ?? []).map((item) => {
       const url = safeHttpsUrl(item.url);
       const context = [item.price, item.source, item.date, item.sourceKind].filter(Boolean).join(", ");
@@ -443,19 +400,6 @@
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
       comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
       data.budget ? paragraph("Kur teko 100 € valstybės biudžeto išlaidų?", [data.budget.period + " · pervesti asignavimai su ES ir kita tarptautine parama", ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url]) : "",
-      spendingDetails.length ? paragraph("Išlaidų papunkčiai", [
-        spendingBasis(data.spendingYear),
-        data.spendingPublication?.text,
-        ...sourceLines(data.spendingPublication),
-        ...sourceLines(data.spendingPublicationEurostat),
-        data.spendingCoverage?.text,
-        ...sourceLines(data.spendingCoverage),
-        data.defenceBudgetContext?.text,
-        ...sourceLines(data.defenceBudgetContext),
-        ...sourceLines(data.defenceBudgetSource),
-        ...spendingDetails,
-        ...sourceLines(data.spendingSource),
-      ].filter(Boolean)) : "",
       data.institutions?.rows.length ? paragraph(institutionHeading, [
         institutionBasis(data.institutions),
         ...data.institutions.rows.map((item) => [
@@ -704,7 +648,7 @@
     preview.innerHTML = reportContent(data);
     const printCopy = preview.cloneNode(false);
     printCopy.classList.add("tax-report-print-copy");
-    printCopy.innerHTML = reportContent(data, undefined, true);
+    printCopy.innerHTML = reportContent(data);
 
     let file;
     let closed = false;
@@ -729,7 +673,7 @@
     const indices = requestedPhotoIndices(data);
     function prepareDownload(photos) {
       if (closed) return;
-      printCopy.innerHTML = reportContent(data, photos, true);
+      printCopy.innerHTML = reportContent(data, photos);
       file = createReportFile(data, photos);
       download.href = file.url;
       download.download = file.filename;

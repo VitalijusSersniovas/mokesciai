@@ -4,17 +4,14 @@
   const section = document.getElementById("simtas");
   const fields = [...section.querySelectorAll("select")];
   const params = new URLSearchParams(location.search);
-  // Links shared before the December release had area codes but no dataset identifier.
-  const legacy = params.get("budget") === "2024-cofog" ||
-    (!params.has("budget") && params.has("area-a") && params.has("area-b"));
-  const areas = legacy ? buildSpendingBreakdown(10000) : budgetPerHundred;
+  const areas = budgetPerHundred;
   const heading = section.querySelector("#hundred-heading");
-  const sourceLabel = legacy ? "Eurostatas · COFOG · 2024 m." : "Finansų ministerija · " + budget2026.period;
-  if (legacy) {
-    heading.textContent = "Kur teko 100 € visų viešųjų išlaidų 2024 m.?";
-    section.querySelector("#hundred-basis").textContent = "Šia nuoroda pasidalyta pagal 2024 m. Lietuvos valdžios sektoriaus išlaidų duomenis.";
-    section.querySelector("#hundred-coverage").textContent = "Šis palyginimas apima konsoliduotas valstybės, savivaldybių ir socialinės apsaugos fondų išlaidas.";
-    section.querySelector("#current-budget").hidden = false;
+  const sourceLabel = "Finansų ministerija · " + budget2026.period;
+  // Bring saved comparisons forward with their selected areas and the current reporting period.
+  if ((params.has("budget") || params.has("area-a") || params.has("area-b")) && params.get("budget") !== budget2026.id) {
+    const current = new URL(location.href);
+    current.searchParams.set("budget", budget2026.id);
+    history.replaceState(history.state, "", current);
   }
   const selected = fields.map((field, i) => {
     field.replaceChildren(...areas.map(area => new Option(area.name, area.code)));
@@ -23,7 +20,7 @@
   if (selected[0] === selected[1]) selected[1] = areas.find(area => area.code !== selected[0]).code;
   fields.forEach((field, i) => { field.value = selected[i]; });
   const source = section.querySelector("#hundred-source");
-  source.href = legacy ? spendingSource.url : budget2026.url;
+  source.href = budget2026.url;
   source.textContent = sourceLabel;
   const list = section.querySelector("#budget-areas");
   for (const area of areas) {
@@ -40,7 +37,7 @@
   const pair = () => fields.map(field => areas.find(area => area.code === field.value));
   function shareUrl() {
     const url = new URL(publicCalculatorUrl);
-    url.searchParams.set("budget", legacy ? "2024-cofog" : "2026-9men");
+    url.searchParams.set("budget", budget2026.id);
     fields.forEach(field => url.searchParams.set(field.id, field.value));
     url.hash = "simtas";
     return url.href;
@@ -88,7 +85,7 @@
     ctx.fillStyle = "#fff";
     ctx.font = "750 72px system-ui";
     ctx.fillText("Kur teko 100 €", 54, 166);
-    ctx.fillText(legacy ? "viešųjų išlaidų?" : "valstybės biudžeto?", 54, 250, 792);
+    ctx.fillText("valstybės biudžeto?", 54, 250, 792);
     rows.forEach((row, i) => {
       const y = 375 + 225 * i;
       ctx.fillStyle = "#13283e";
@@ -104,7 +101,7 @@
     });
     ctx.fillStyle = "#314757";
     ctx.font = "32px system-ui";
-    ctx.fillText(legacy ? "Visos valdžios sektoriaus išlaidos." : "Valstybės biudžeto pervesti asignavimai.", 54, 850, 790);
+    ctx.fillText("Valstybės biudžeto pervesti asignavimai.", 54, 850, 790);
     ctx.fillText(sourceLabel, 54, 908, 792);
     ctx.font = "600 30px system-ui";
     ctx.fillText(publicCalculatorUrl.replace(/^https?:\/\//, ""), 54, 1000, 790);

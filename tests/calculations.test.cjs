@@ -8,9 +8,9 @@ const root = path.join(__dirname, '..', 'docs');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const model = vm.runInNewContext(
   read('tax-model.js') + read('comparison.js') + read('spending-data.js') + read('insurance-spending.js') +
-  '\n({ toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, expenditures, expenditureTotal, spendingYear, buildSpendingBreakdown, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights })'
+  '\n({ toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, budgetPerHundred, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights })'
 );
-const { toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, expenditures, expenditureTotal, spendingYear, buildSpendingBreakdown, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
+const { toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, budgetPerHundred, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
 
 test('money rounds decimal half-cents upward', () => {
   assert.equal(toCents(1.005), 101);
@@ -202,26 +202,12 @@ test('2025 income tax destination shares preserve the known GPM total', () => {
   }
 });
 
-test('2024 COFOG expense estimates preserve allocations to the cent and mark unpublished subgroups', () => {
-  assert.equal(spendingYear, 2024);
-  assert.equal(expenditureTotal, 311369);
-  assert.equal(new Set(expenditures.map(({ code }) => code)).size, 10);
-  assert.equal(expenditures.find(({ code }) => code === 'GF09').amount, 43374);
-
-  for (const total of [0, 1, 97, 10000, 881851, 100000012]) {
-    const areas = buildSpendingBreakdown(total);
-    assert.equal(areas.reduce((sum, area) => sum + area.subtotal, 0), total);
-    const groups = areas.flatMap((area) => area.groups);
-    assert.equal(new Set(groups.map(({ code }) => code)).size, 69);
-    assert.equal(groups.filter(({ actual }) => actual !== null).length, 67);
-    assert.equal(groups.find(({ code }) => code === 'GF0105').subtotal, null);
-    assert.equal(groups.find(({ code }) => code === 'GF0605').actual, null);
-    assert.equal(groups.find(({ code }) => code === 'GF0108').subtotal, 0);
-    assert.equal(groups.find(({ code }) => code === 'GF0301').actual, 5278);
-    for (const area of areas) {
-      assert.equal(area.groups.reduce((sum, group) => sum + (group.subtotal ?? 0), 0), area.subtotal);
-    }
-  }
+test('state budget comparisons use the same reported total for all ten areas', () => {
+  assert.equal(budget2026.period, '2026 m. sausis–rugsėjis');
+  assert.equal(new Set(budgetPerHundred.map(area => area.code)).size, 10);
+  assert.equal(budgetPerHundred.find(area => area.code === 'GF02').subtotal, 1219);
+  assert.equal(budgetPerHundred.find(area => area.code === 'GF10').subtotal, 3030);
+  assert.equal(budgetPerHundred.reduce((sum, area) => sum + area.subtotal, 0), 10000);
 });
 
 test('purchasing benchmarks apply the full amount separately to each price', () => {

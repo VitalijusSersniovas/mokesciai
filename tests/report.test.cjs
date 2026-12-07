@@ -120,14 +120,9 @@ const data = {
   mode: 'Privati informacija <script>alert(1)</script>',
   total: '100,00 €',
   rows: [['GPM', '67,50 €'], ['VSD', '32,40 €'], ['PSD', '0,10 €']],
-  spendingYear: 2024,
-  spendingGroups: [
-    { name: 'Švietimas', amount: '14,60 €', rows: [['Aukštasis mokslas', '5,20 €', 'Universitetai ir <kolegijos>'], ['<Kitas papunktis>', '9,40 €']] },
-    { name: 'Gynyba', amount: '6,30 €', rows: [] },
-  ],
-  spendingSource: {
-    source: 'Eurostatas',
-    url: 'https://example.org/islaidos',
+  budget: {
+    period: '2026 m. sausis–rugsėjis', url: 'https://example.org/biudzetas',
+    rows: [['Gynyba', '12,19 €']],
   },
   comparison: {
     basis: 'Metinė suma',
@@ -163,7 +158,7 @@ test('report dialog gives a direct HTML download and a separate print document',
   const html = await files[0].text();
   assert.match(html, comparisonDates);
   assert.match(html, /Mokesčių ataskaita|mokesčių ataskaita/u);
-  assert.match(html, /Įvertis apskaičiuotas pagal 2024 m\. faktines Lietuvos valdžios sektoriaus išlaidų proporcijas\./u);
+  assert.match(html, /Kur teko 100 € valstybės biudžeto išlaidų/u);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
   assert.match(html, /href="https:\/\/example.com\/\?a=1&amp;b=2"/u);
   assert.doesNotMatch(html, /href="javascript:/u);
@@ -270,54 +265,25 @@ test('annual gross and net purchase prices are labelled in preview, download, pr
   assert.match(text, /Bešvinis benzinas\nIš viso per metus su mokesčiais · 240,00 €\nTikra kaina be mokesčių · ≈ 112,17 €/u);
 });
 
-test('spending groups use projected amounts and expand for print and for downloading', async () => {
+test('preview, print, HTML and copy show the current budget without rendering obsolete data', async () => {
   const { document, report, files } = setup();
-  report.open({ ...data, comparison: null });
-  const dialog = document.body.find((element) => element.tag === 'dialog');
-  const preview = dialog.find((element) => element.tag === 'article');
-  const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
-  assert.match(preview.innerHTML, /<details class="tax-report-spending-group">/u);
-  assert.match(preview.innerHTML, /<span>Švietimas<\/span><strong>14,60 €<\/strong>/u);
-  assert.match(preview.innerHTML, /&lt;Kitas papunktis&gt;/u);
-  assert.match(preview.innerHTML, /<small class="tax-report-row-description">Universitetai ir &lt;kolegijos&gt;<\/small>/u);
-  assert.doesNotMatch(preview.innerHTML, /<th scope="row">Švietimas<\/th>|<th scope="col">Išlaidų sritis<\/th>/u);
-  assert.doesNotMatch(preview.innerHTML, /<span>Gynyba<\/span>/u);
-  assert.match(preview.innerHTML, /href="https:\/\/example.org\/islaidos"[^>]*>Eurostatas<\/a>/u);
-  assert.match(printCopy.innerHTML, /<details class="tax-report-spending-group" open>/u);
-  const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
-  assert.match(text, /Išlaidų papunkčiai\nĮvertis apskaičiuotas pagal 2024 m\. faktines Lietuvos valdžios sektoriaus išlaidų proporcijas\.\nŠvietimas · 14,60 €\n  Aukštasis mokslas · 5,20 € \(Universitetai ir <kolegijos>\)/u);
-  assert.equal(text.split('Švietimas · 14,60 €').length, 2);
-  assert.match(text, /<Kitas papunktis> · 9,40 €/u);
-  assert.match(text, /Eurostatas\nhttps:\/\/example.org\/islaidos/u);
-
-  const html = await files[0].text();
-  assert.match(html, /<details class="tax-report-spending-group">/u);
-  const script = html.match(/<script>([\s\S]+)<\/script>/u)[1];
-  const events = new Map();
-  const closedGroup = { open: false };
-  const openGroup = { open: true };
-  vm.runInNewContext(script, {
-    window: { addEventListener(name, handler) { events.set(name, handler); } },
-    document: { querySelectorAll: () => [closedGroup, openGroup].filter((group) => !group.open) },
-  });
-  events.get('beforeprint')();
-  assert.equal(closedGroup.open, true);
-  events.get('afterprint')();
-  assert.equal(closedGroup.open, false);
-  assert.equal(openGroup.open, true);
+  report.open({ ...data, comparison: null, spendingYear: 2024,
+    spendingGroups: [{ name: 'Sena sritis', amount: '20,00 €', rows: [['Senas papunktis', '20,00 €']] }] });
+  const dialog = document.body.find(element => element.tag === 'dialog');
+  const preview = dialog.find(element => element.tag === 'article');
+  const printCopy = document.body.find(element => element.classes.has('tax-report-print-copy'));
+  const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
+  for (const output of [preview.innerHTML, printCopy.innerHTML, text, await files[0].text()]) {
+    assert.match(output, /2026 m. sausis–rugsėjis/u);
+    assert.match(output, /12,19 €/u);
+    assert.doesNotMatch(output, /Senas papunktis|2024 m\.|Išlaidų papunkčiai/u);
+  }
 });
 
-test('reports explain the latest comparable spending year and place 2025 institutions after spending details', async () => {
+test('reports identify the separate year of institutional spending and keep LRT first', async () => {
   const { document, report, files } = setup();
   report.open({
     ...data, comparison: null,
-    spendingPublication: {
-      text: 'Lentelės atnaujinimas numatytas 2026 m. gruodžio 18 d. Išklotinės tikimasi apie 2027 m. vasarį.',
-      source: 'VDA skelbimo kalendorius', url: 'https://example.org/vda',
-    },
-    spendingPublicationEurostat: { source: 'Eurostato grafikas', url: 'https://example.org/eurostat' },
-    spendingCoverage: { text: 'Naujausi palyginami duomenys už 2024 m.', source: 'Valstybės biudžetas', url: 'https://example.org/2025' },
-    defenceBudgetContext: { text: 'Gynybai numatyta 5,38 % BVP.', source: 'Gynybos planas', url: 'https://example.org/2026' },
     institutions: {
       year: 2025, population: '2 889 128',
       rows: [
@@ -331,11 +297,8 @@ test('reports explain the latest comparable spending year and place 2025 institu
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   for (const markup of [preview.innerHTML, printCopy.innerHTML, await files[0].text()]) {
     assert.match(markup, /tax-report-preliminary.*Preliminarus skaičiavimas pagal įvestus duomenis/u);
-    assert.match(markup, /Kada laukiama 2025 m. išklotinės\?.*2026 m. gruodžio 18 d\..*2027 m. vasarį/u);
-    assert.ok(markup.includes('href="https://example.org/vda"') && markup.includes('href="https://example.org/eurostat"'));
-    assert.match(markup, /Naujausi palyginami duomenys už 2024 m\..*href="https:\/\/example.org\/2025"/u);
-    assert.match(markup, /Gynybai numatyta 5,38 % BVP/u);
-    assert.ok(markup.indexOf('Išlaidų papunkčiai') < markup.indexOf('<h3>LRT išlaikymas</h3>'));
+    assert.match(markup, /2025 m. panaudoti asignavimai/u);
+    assert.ok(markup.indexOf('Kur teko 100 €') < markup.indexOf('<h3>LRT išlaikymas</h3>'));
     assert.ok(markup.indexOf('<h3>LRT išlaikymas</h3>') < markup.indexOf('<h3>Bendrasis pagalbos centras (112)</h3>'));
     assert.match(markup, /<strong>27,57 €<\/strong> per metus vienam gyventojui/u);
     assert.doesNotMatch(markup, /2,30 € per mėnesį|0,43 € per mėnesį/u);
@@ -343,8 +306,7 @@ test('reports explain the latest comparable spending year and place 2025 institu
   }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   assert.match(text, /Preliminarus skaičiavimas pagal įvestus duomenis/u);
-  assert.match(text, /2026 m. gruodžio 18 d\..*2027 m. vasarį/u);
-  assert.ok(text.indexOf('Išlaidų papunkčiai') < text.indexOf('LRT išlaikymas · 27,57 € per metus'));
+  assert.ok(text.indexOf('Kur teko 100 €') < text.indexOf('LRT išlaikymas · 27,57 € per metus'));
   assert.doesNotMatch(text, /2,30 € per mėnesį|0,43 € per mėnesį/u);
 });
 
