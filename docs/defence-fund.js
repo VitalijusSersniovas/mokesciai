@@ -39,14 +39,12 @@ function parseDefenceAmount(value) {
 
 function installDefenceExample(section) {
   const find = (id) => section.querySelector("#defence-" + id);
-  const yearSelect = find("year");
   const gpmInput = find("gpm");
   const exciseInput = find("excise");
   const gpmField = find("gpm-field");
   const error = find("error");
   const resultBox = find("result");
-  const savedEntries = new Map();
-  let year = yearSelect.value;
+  const year = 2026;
 
   function render() {
     const rates = defenceFundRates[year];
@@ -79,12 +77,6 @@ function installDefenceExample(section) {
     find("breakdown").textContent = lines.join(" · ");
   }
 
-  yearSelect.addEventListener("change", () => {
-    savedEntries.set(year, [gpmInput.value, exciseInput.value]);
-    year = yearSelect.value;
-    [gpmInput.value, exciseInput.value] = savedEntries.get(year) ?? ["", ""];
-    render();
-  });
   gpmInput.addEventListener("input", render);
   exciseInput.addEventListener("input", render);
   render();

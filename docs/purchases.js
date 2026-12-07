@@ -149,23 +149,31 @@ const purchaseMonthsPerYear = 12;
     other: "PVM tarifą rasi pirkimo dokumente.",
   };
 
-  function taxForPurchase(key, monthlyQuantity, monthlyPrice, extra, vatRate, rules) {
+  const unitLabels = {
+    Litrai: ["l", "litrą"], Kilogramai: ["kg", "kilogramą"], "Cigarečių pakeliai": ["pak.", "pakelį (20 cigarečių)"],
+    "Tabako lazdelės": ["vnt.", "lazdelę"], Mililitrai: ["ml", "mililitrą"], Gramai: ["g", "gramą"],
+    Kiekis: ["vnt.", "vienetą"],
+  };
+
+  function productUnit(key, rules) {
+    return unitLabels[key === "gas" && rules.fuelPrices.gas ? "Litrai" : products[key].unit];
+  }
+
+  function taxForPurchase(key, monthlyQuantity, monthlyPrice, extra, vatRate, rules, pricing) {
     const product = products[key] ?? services[key];
-    const pricePerLitre = rules.fuelPrices[key];
-    const fuelReference = pricePerLitre
-      ? "Kainos šaltinis: " + rules.fuelReference + " · " + fuelPriceFormat.format(pricePerLitre) + " €/l."
-      : "";
     let estimate = "";
     let estimatedTax = null;
-    if (pricePerLitre && monthlyQuantity === null) {
-      monthlyQuantity = monthlyPrice / pricePerLitre;
-      estimatedTax = "excise";
-      estimate = "Akcizo įverčiui naudotas kiekis – apie " + formatFuelQuantity(monthlyQuantity)
-        + " l per mėnesį. " + fuelReference;
-    } else if (pricePerLitre && monthlyPrice === null) {
-      monthlyPrice = monthlyQuantity * pricePerLitre;
-      estimatedTax = "vat";
-      estimate = "Išlaidos PVM įverčiui apskaičiuotos pagal vidutinę degalų kainą. " + fuelReference;
+    if (pricing && (monthlyQuantity === null || monthlyPrice === null)) {
+      if (monthlyQuantity === null) {
+        monthlyQuantity = monthlyPrice / pricing.perUnit;
+        estimatedTax = pricing.own ? null : "excise";
+        estimate = "Apskaičiuotas kiekis – " + (pricing.own ? "" : "apie ") + formatFuelQuantity(monthlyQuantity) + " " + pricing.unit + " per mėnesį.";
+      } else {
+        monthlyPrice = monthlyQuantity * pricing.perUnit;
+        estimatedTax = pricing.own ? null : "vat";
+        estimate = "Mėnesio išlaidos apskaičiuotos pagal įvestą kiekį.";
+      }
+      estimate += " " + pricing.label + " · " + exampleNumber.format(pricing.perUnit) + " €/" + pricing.unit + ".";
     }
     const quantity = monthlyQuantity === null ? null : monthlyQuantity * purchaseMonthsPerYear;
     const price = monthlyPrice === null ? null : monthlyPrice * purchaseMonthsPerYear;
@@ -184,7 +192,7 @@ const purchaseMonthsPerYear = 12;
         exciseRate *= extra;
       }
       const kilogramsPerLitre = 0.53;
-      const exciseQuantity = key === "gas" && pricePerLitre ? quantity * kilogramsPerLitre : quantity;
+      const exciseQuantity = key === "gas" && rules.fuelPrices.gas ? quantity * kilogramsPerLitre : quantity;
       excise = exciseRate * exciseQuantity;
     }
     const exciseCents = toCents(excise);
@@ -192,7 +200,7 @@ const purchaseMonthsPerYear = 12;
     const priceCents = price === null ? null : toCents(price);
     const taxExceedsPrice = priceCents !== null && exciseCents + vatCents > priceCents;
     const hasCigaretteQuantity = key === "cigarettes" && !missingExcise;
-    if (key === "gas" && pricePerLitre && quantity !== null) {
+    if (key === "gas" && rules.fuelPrices.gas && quantity !== null) {
       estimate += (estimate ? " " : "") + "Dujų svoriui taikytas apytikslis 0,53 kg/l tankis.";
       if (!estimatedTax) estimatedTax = "excise";
     }
@@ -210,7 +218,7 @@ const purchaseMonthsPerYear = 12;
       missingExcise,
       estimate,
       estimatedTax,
-      taxExceedsPrice: !estimate && taxExceedsPrice,
+      taxExceedsPrice,
       minCigarette: hasCigaretteQuantity && price === null,
       estimatedCigarette: hasCigaretteQuantity && price !== null,
     };
@@ -314,6 +322,7 @@ const purchaseMonthsPerYear = 12;
       const quantityRefinement = makeInput(id + "-known-quantity", "");
       const priceRefinement = makeInput(id + "-known-price", "Išlaidos per mėnesį (su PVM)", { currency: true });
       const unitPrice = makeInput(id + "-unit-price", "Kaina už vienetą su PVM", { currency: true, example: "5" });
+      unitPrice.input.setAttribute("data-unit-price", "");
       const servicePrice = makeInput(id + "-service-price", "Vidutinės mėnesio išlaidos", { currency: true });
       servicePrice.wrapper.className += " purchase-service-price";
       const vatRate = makeSelect(id + "-vat-rate", "PVM tarifas", []);
@@ -356,42 +365,53 @@ const purchaseMonthsPerYear = 12;
         vatRate.input.value = options.some(({ value }) => selected === value) ? selected : "";
       }
 
+      function pricingFor(key, own) {
+        const unit = key === "homeGas" ? "MWh" : productUnit(key, getRules())[0];
+        if (own > 0) return { perUnit: own, unit, own: true, label: "Tavo kaina" };
+        const benchmark = getPriceExample(key, getYear());
+        if (!benchmark) return null;
+        return { perUnit: benchmark.price / benchmark.size, unit, own: false, label: benchmark.source.name, benchmark };
+      }
+
       function updatePurchaseExamples() {
         const key = product.input.value;
         const examples = purchaseExamples[key];
         if (!examples) return;
-        const year = getYear();
-        const fuelPrice = purchaseRules[year].fuelPrices[key];
-        const benchmark = getPriceExample(key, year);
+        const typed = parseInputNumber(unitPrice.input.value);
+        const pricing = pricingFor(key, typed);
+        const byAmount = basis.input.value === "amount";
         quantity.input.placeholder = "Pvz., " + examples.quantity;
         price.input.placeholder = "Pvz., " + examples.spending;
-        quantityRefinement.input.placeholder = quantity.input.placeholder;
         priceRefinement.input.placeholder = price.input.placeholder;
-        if (fuelPrice) {
-          const enteredSpending = parseInputNumber(price.input.value);
-          const spending = enteredSpending >= 0.01 && enteredSpending <= 100_000_000 ? enteredSpending : Number(examples.spending);
-          quantityRefinement.input.placeholder = "Pvz., " + formatFuelQuantity(spending / fuelPrice);
+        quantityRefinement.input.placeholder = quantity.input.placeholder;
+        unitPrice.input.placeholder = pricing?.benchmark ? "Pvz., " + exampleNumber.format(pricing.perUnit) : "Įrašyk kainą";
+        priceExample.hidden = !pricing;
+        if (!pricing) return;
+        const input = byAmount ? price.input : quantity.input;
+        const value = parseInputNumber(input.value);
+        const entered = value > 0 && value <= 100_000_000;
+        const effective = entered ? value : Number(byAmount ? examples.spending : examples.quantity);
+        const units = byAmount ? effective / pricing.perUnit : effective;
+        const cost = byAmount ? effective : effective * pricing.perUnit;
+        const formattedCost = money(toCents(cost));
+        if (byAmount) quantityRefinement.input.placeholder = "Pvz., " + formatFuelQuantity(units);
+        else priceRefinement.input.placeholder = "Pvz., " + amountFormat.format(toCents(cost) / 100);
+        priceExampleAmount.textContent = byAmount
+          ? (entered ? "Kiekio įvertis" : "Kiekio pavyzdys") + " · " + exampleNumber.format(Math.round(units * 100) / 100) + " " + pricing.unit + " per mėnesį"
+          : (entered ? "Apytikslė kaina" : "Pavyzdinė kaina") + " už " + exampleNumber.format(units) + " " + pricing.unit + " · " + formattedCost + " per mėnesį";
+        const ref = pricing.benchmark;
+        priceExampleBasis.textContent = (ref?.description ? ref.description + " · " : "")
+          + exampleNumber.format(ref?.price ?? pricing.perUnit) + " € / " + (ref && ref.size !== 1 ? exampleNumber.format(ref.size) + " " : "") + pricing.unit
+          + (key === "gas" && getRules().fuelPrices.gas ? ". Akcizui taikome 0,53 kg/l." : ".");
+        priceExampleSource.hidden = !ref;
+        if (ref) {
+          priceExampleSource.textContent = ref.source.name;
+          priceExampleSource.href = ref.source.url;
+        } else priceExampleBasis.textContent = "Tavo kaina · " + priceExampleBasis.textContent;
+        const exact = parseInputNumber((byAmount ? quantityRefinement : priceRefinement).input.value);
+        if (exact > 0 && !pricing.own) {
+          priceExample.hidden = true;
         }
-
-        priceExample.hidden = !benchmark || basis.input.value !== "quantity";
-        if (priceExample.hidden) return;
-        const enteredQuantity = parseInputNumber(quantity.input.value);
-        const validQuantity = enteredQuantity >= 0.01 && enteredQuantity <= 100_000_000;
-        const exampleQuantity = validQuantity ? enteredQuantity : Number(examples.quantity);
-        const subtotal = toCents(exampleQuantity / benchmark.size * benchmark.price);
-        priceRefinement.input.placeholder = "Pvz., " + amountFormat.format(subtotal / 100);
-        priceExampleAmount.textContent = (validQuantity ? "Apytikslė kaina" : "Pavyzdinė kaina")
-          + " už " + exampleNumber.format(exampleQuantity) + " " + benchmark.unit + " · " + money(subtotal) + " per mėnesį";
-        if (key === "gas") {
-          priceExampleBasis.textContent = fuelPriceFormat.format(benchmark.price) + " € / l. Akcizui taikome 0,53 kg/l. ";
-        } else {
-          const size = benchmark.size === 1 ? "" : exampleNumber.format(benchmark.size) + " ";
-          const price = fuelPrice ? fuelPriceFormat.format(benchmark.price) + " €" : money(toCents(benchmark.price));
-          priceExampleBasis.textContent = (benchmark.description ? benchmark.description + " · " : "")
-            + price + " / " + size + benchmark.unit + ". ";
-        }
-        priceExampleSource.textContent = benchmark.source.name;
-        priceExampleSource.href = benchmark.source.url;
       }
 
       function updateFields() {
@@ -415,8 +435,10 @@ const purchaseMonthsPerYear = 12;
               ? "Įvesk sąskaitos sumą su PVM ir pasirink joje nurodytą tarifą. Skirtingiems tarifams pridėk atskiras eilutes."
               : "Įvesk sąskaitos sumą su PVM. Taikomas " + serviceVat + " % PVM.";
             if (key === "homeGas" && rules.excise.homeGas) {
-              fields.append(gasQuantity.wrapper);
-              help.textContent += " Įvedus kiekį pridėsime 0,50 € akcizo už MWh (1 000 kWh).";
+              unitPrice.label.textContent = "Kaina už MWh su PVM";
+              unitPrice.input.placeholder = "Įrašyk kainą";
+              fields.append(gasQuantity.wrapper, unitPrice.wrapper);
+              help.textContent += " Įrašyk kiekį MWh (1 000 kWh) arba kainą už MWh. Jei sąskaitoje yra pastovus mokestis, naudok faktinį kiekį.";
             }
             if (key === "heatAndWater") help.textContent += " Šią sumą įvesk vieną kartą, jei abi paslaugos sąskaitoje sujungtos.";
           }
@@ -427,6 +449,7 @@ const purchaseMonthsPerYear = 12;
         const byAmount = basis.input.value === "amount";
         quantity.label.textContent = (key === "gas" && rules.fuelPrices.gas ? "Litrai" : selected.unit) + " per mėnesį";
         quantityRefinement.label.textContent = quantity.label.textContent;
+        unitPrice.label.textContent = "Kaina už " + productUnit(key, rules)[1] + " su PVM";
         updatePurchaseExamples();
         quantity.input.setAttribute("aria-describedby", priceExample.hidden ? help.id : help.id + " " + priceExample.id);
         quantityRefinement.input.setAttribute("aria-describedby", help.id);
@@ -435,34 +458,28 @@ const purchaseMonthsPerYear = 12;
         const vatOnly = key === "other";
         const hasStrength = selected.aboveStrength !== undefined;
         if (hasStrength) strength.input.placeholder = "Pvz., " + examples.strength;
-        strength.input.required = !byAmount && hasStrength;
+        strength.input.required = hasStrength;
         priceGuide.hidden = !byAmount;
         help.textContent = productHelp[key] ?? "";
         if (key === "gas" && rules.fuelPrices.gas) help.textContent = "Įvesk litrus kaip degalinės čekyje. Akcizui litrus perskaičiuojame pagal apytikslį 0,53 kg/l tankį.";
         if (selected.group === "softDrinks") help.textContent = getYear() === 2025 ? "2025 m. skaičiuojamas tik PVM." : "Paruošti vartoti gaivieji gėrimai. Rinkis pagal pridėtinį cukrų ir saldiklius. Šios grupės netinka sultims be priedų, pieno gėrimams ir koncentratams.";
         help.hidden = !help.textContent;
-        const pricePerLitre = rules.fuelPrices[key];
-        if (byAmount) {
-          estimateGuide.textContent = pricePerLitre
-            ? "Kiekį įvertinsime pagal vidutinę degalų kainą. " + rules.fuelReference + " · " + fuelPriceFormat.format(pricePerLitre) + " €/l."
-            : vatOnly ? "" : "Akcizui patikslinti įrašyk kiekį žemiau.";
-        } else {
-          estimateGuide.textContent = pricePerLitre
-            ? "Jei išlaidų neįvesi, PVM įvertinsime pagal šią kainą."
-            : "PVM apskaičiuosime, jei įrašysi savo išlaidas.";
-          if (key === "cigarettes") estimateGuide.textContent += " Pagal išlaidas taip pat įvertinsime akcizą.";
-        }
+        const ref = getPriceExample(key, getYear());
+        estimateGuide.textContent = vatOnly ? "" : ref
+          ? "Gali įrašyti savo vieneto kainą arba naudoti nurodytą kainos orientyrą."
+          : byAmount ? "Kiekiui nustatyti įrašyk vieneto kainą arba patikslink faktinį kiekį." : "Pagal kiekį skaičiuojamas akcizas. Vieneto kaina leidžia apskaičiuoti ir PVM.";
+        if (key === "cigarettes") estimateGuide.textContent += " Akcizo vertybinę dalį įvertiname pagal pakelio kainą.";
         estimateGuide.hidden = !estimateGuide.textContent;
 
         fields.replaceChildren(basis.wrapper, byAmount ? price.wrapper : quantity.wrapper);
+        if (!vatOnly) fields.append(unitPrice.wrapper);
         if (vatOnly) fields.append(vatRate.wrapper);
-        if (hasStrength && !byAmount) fields.append(strength.wrapper);
+        if (hasStrength) fields.append(strength.wrapper);
 
         refine.hidden = vatOnly && byAmount;
         refineFields.replaceChildren();
         if (!refine.hidden) {
           refineFields.append(byAmount ? quantityRefinement.wrapper : vatOnly ? unitPrice.wrapper : priceRefinement.wrapper);
-          if (byAmount && hasStrength) refineFields.append(strength.wrapper);
         }
       }
 
@@ -501,9 +518,13 @@ const purchaseMonthsPerYear = 12;
             const price = readField(servicePrice.input, { required: true, min: 0.01, decimals: 2 });
             const serviceVat = service.vat ?? rules[service.vatRule];
             if (serviceVat === undefined && !vatRate.input.value) showError(vatRate.input, "Pasirink sąskaitoje nurodytą PVM tarifą.");
-            const quantity = key === "homeGas" && rules.excise.homeGas ? readField(gasQuantity.input, { min: 0 }) : null;
-            const tax = taxForPurchase(key, quantity, price, null, serviceVat ?? Number(vatRate.input.value), rules);
-            if (tax.taxExceedsPrice) showError(gasQuantity.input, "Patikrink kiekį MWh ir mėnesio sąskaitos sumą.");
+            const gas = key === "homeGas" && rules.excise.homeGas;
+            const quantity = gas ? readField(gasQuantity.input, { min: 0.000001 }) : null;
+            const cost = gas ? readField(unitPrice.input, { min: 0.000001, decimals: 6 }) : null;
+            if (gas && quantity === null && cost === null) showError(gasQuantity.input, "Dujų akcizui reikia kiekio MWh arba kainos už MWh.");
+            const pricing = cost === null ? null : pricingFor(key, cost);
+            const tax = taxForPurchase(key, quantity, price, null, serviceVat ?? Number(vatRate.input.value), rules, pricing);
+            if (tax.taxExceedsPrice) showError(quantity === null ? unitPrice.input : gasQuantity.input, "Patikrink kiekį MWh, vieneto kainą ir mėnesio sąskaitos sumą.");
             return tax;
           }
           const definition = products[key];
@@ -521,7 +542,18 @@ const purchaseMonthsPerYear = 12;
             if (monthlyPrice > 100_000_000) showError(unitPrice.input, "Bendra mėnesio kaina gali būti iki 100 mln. €.");
           }
           let extraValue = null;
-          if (monthlyQuantity !== null && definition.aboveStrength !== undefined) {
+          const own = isOther ? null : readField(unitPrice.input, { min: 0.000001, decimals: 6 });
+          const pricing = isOther ? null : pricingFor(key, own);
+          if (!isOther && byAmount && monthlyQuantity === null && !pricing && rules.excise[key] !== undefined) {
+            showError(unitPrice.input, "Akcizui apskaičiuoti įrašyk kainą už " + productUnit(key, rules)[1] + " arba patikslink faktinį mėnesio kiekį.");
+          }
+          if (own !== null && monthlyPrice !== null && monthlyQuantity !== null && Math.abs(monthlyPrice - monthlyQuantity * own) > 0.011) {
+            showError(unitPrice.input, "Vieneto kaina nesutampa su įvestu kiekiu ir išlaidomis. Patikslink reikšmes arba išvalyk vieneto kainą.");
+          }
+          if (pricing && monthlyQuantity !== null && monthlyPrice === null && monthlyQuantity * pricing.perUnit > 100_000_000) {
+            showError(unitPrice.input, "Bendra mėnesio kaina gali būti iki 100 mln. €.");
+          }
+          if (definition.aboveStrength !== undefined) {
             extraValue = readField(strength.input, { required: true, max: 100 });
             if (extraValue <= definition.aboveStrength) {
               const lowerBound = definition.aboveStrength.toLocaleString("lt-LT");
@@ -531,12 +563,13 @@ const purchaseMonthsPerYear = 12;
               showError(strength.input, "Šios grupės gėrimo stiprumas negali viršyti " + definition.maxStrength + " %. Patikrink gėrimo rūšį etiketėje.");
             }
           }
-          const tax = taxForPurchase(key, monthlyQuantity, monthlyPrice, extraValue, rate, rules);
+          const tax = taxForPurchase(key, monthlyQuantity, monthlyPrice, extraValue, rate, rules, pricing);
           if (tax.taxExceedsPrice) {
-            showError(priceInput, "Apskaičiuoti mokesčiai viršija įvestą kainą. Patikrink, ar įrašei mėnesio sumą už visą kiekį.");
+            showError(own !== null || !priceInput.value.trim() ? unitPrice.input : priceInput,
+              "Apskaičiuoti mokesčiai viršija kainą. Patikrink vieneto kainą, kiekį ir mėnesio sumą už visą kiekį.");
           }
           if (included.checked && !includedLabel.hidden) {
-            if (monthlyPrice === null) showError(priceInput, "Įrašyk į kasdienių pirkinių sumą įtrauktą kainą.");
+            if (monthlyPrice === null && own === null) showError(unitPrice.input, "Įrašyk tikrąją vieneto kainą arba į kasdienių pirkinių sumą įtrauktas mėnesio išlaidas.");
             tax.includedInDaily = true;
           }
           return tax;
@@ -555,6 +588,9 @@ const purchaseMonthsPerYear = 12;
       });
       price.input.addEventListener("input", updatePurchaseExamples);
       quantity.input.addEventListener("input", updatePurchaseExamples);
+      unitPrice.input.addEventListener("input", updatePurchaseExamples);
+      quantityRefinement.input.addEventListener("input", updatePurchaseExamples);
+      priceRefinement.input.addEventListener("input", updatePurchaseExamples);
       basis.input.addEventListener("change", () => {
         const byAmount = basis.input.value === "amount";
         const secondary = byAmount ? quantityRefinement : product.input.value === "other" ? unitPrice : priceRefinement;

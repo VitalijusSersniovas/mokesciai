@@ -12,29 +12,7 @@ const reportHelp = element("report-help");
 const reportError = element("report-error");
 const staleResult = element("stale-result");
 const priceComparison = installPriceComparison(element("palyginimas"));
-const taxYearSelect = element("tax-year");
-const calendarYear = Number(new Intl.DateTimeFormat("lt-LT", {
-  timeZone: "Europe/Vilnius", year: "numeric",
-}).formatToParts(new Date()).find((part) => part.type === "year").value);
-const supportedYears = [...(taxYearSelect?.options ?? [])].map((option) => Number(option.value));
-const defaultTaxYear = supportedYears.find((year) => year <= calendarYear) ?? 2025;
-if (taxYearSelect) taxYearSelect.value = defaultTaxYear;
-const selectedTaxYear = () => Number(taxYearSelect?.value || defaultTaxYear);
-
-function updateYearFields() {
-  if (!taxYearSelect) return;
-  const historical = selectedTaxYear() === 2025;
-  element("home-help").textContent = historical
-    ? "Sudėk elektrą, vandenį, internetą ir kitas sąskaitų eilutes su 21 % PVM. Šildymą, karštą vandenį ir dujas įvesk atskirai. Nuomos, paskolų ir rinkliavų neįtrauk."
-    : "Sudėk elektrą, vandenį, šildymą, karštą vandenį ir ryšį su 21 % PVM. Gamtines dujas įvesk atskirai. Nuomos, paskolų ir rinkliavų neįtrauk.";
-  element("vat-9-field").hidden = !historical;
-  element("vat-12-field").hidden = historical;
-  element("reduced-vat-summary").textContent = "Pirkiniai su " + (historical ? "9" : "12") + " % arba 5 % PVM";
-  if (calendarYear > defaultTaxYear) {
-    element("tax-year-help").textContent = "Naujausi patikrinti tarifai yra " + defaultTaxYear
-      + " m. Jei skaičiuoji už ankstesnius metus, įvesk tų metų pajamas ir išlaidas.";
-  }
-}
+const taxYear = 2026;
 
 let showFundShares = false;
 let wageEntryBasis = wageBasis.value;
@@ -98,8 +76,8 @@ function validatePurchaseInput({ target }) {
   const shopExpenses = target.id.startsWith("vat-");
   try {
     readField(target, {
-      min: shopExpenses ? 0 : 0.01,
-      decimals: shopExpenses || target.hasAttribute("data-purchase-currency") ? 2 : undefined,
+      min: target.hasAttribute("data-unit-price") ? 0.000001 : shopExpenses ? 0 : 0.01,
+      decimals: target.hasAttribute("data-unit-price") ? 6 : shopExpenses || target.hasAttribute("data-purchase-currency") ? 2 : undefined,
     });
   } catch (error) {
     if (!(error instanceof InvalidField)) throw error;
@@ -118,7 +96,7 @@ function readField(field, { required = false, integer = false, min = 0, max = 10
   }
   const decimalPart = raw.split(/[,.]/)[1];
   if (decimals !== undefined && decimalPart?.length > decimals) {
-    showError(field, "Įvesk kainą arba sumą su ne daugiau kaip dviem skaitmenimis po kablelio.");
+    showError(field, "Po kablelio galima įrašyti iki " + decimals + " skaitmenų.");
   }
   if (value < min || value > max || (integer && !Number.isInteger(value))) {
     const type = integer ? "sveiką skaičių" : "skaičių";
@@ -136,7 +114,7 @@ function readMonths(id, required = false) {
   return readField(element(id), { required, integer: true, max: 12 }) ?? 0;
 }
 
-const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), element("add-purchase"), readField, showError, false, selectedTaxYear);
+const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), element("add-purchase"), readField, showError, false, () => taxYear);
 const personalResult = element("personal-result");
 
 function renderIncomeMode() {
@@ -203,7 +181,6 @@ function markResultStale() {
 }
 
 function markUncalculated({ target }) {
-  if (target === taxYearSelect) return;
   const changedPurchase = target.matches(".purchase-row select[id$='-product'], .purchase-row select[id$='-basis']")
     ? target.closest(".purchase-row") : null;
   for (const field of fieldErrors.keys()) {
@@ -281,7 +258,7 @@ function readIncome(year, mode = incomeMode.value) {
 }
 
 let result = {
-  ...readIncome(selectedTaxYear(), "none"), year: selectedTaxYear(),
+  ...readIncome(taxYear, "none"), year: taxYear,
   mode: "none", example: false, vat: 0, purchases: [],
 };
 
@@ -339,9 +316,9 @@ function purchaseCaveats() {
   const warnings = [];
   if (result.purchases.some((item) => item.missingPrice)) warnings.push("Pirkiniams be kainos PVM neapskaičiuotas.");
   if (result.purchases.some((item) => item.missingExcise)) warnings.push("Kai kuriems pirkiniams be kiekio akcizas neapskaičiuotas.");
-  if (result.purchases.some((item) => item.estimate)) warnings.push("Kai kurių pirkinių kainos, kiekiai arba dujų svoris įvertinti pagal prie pirkinio nurodytas prielaidas.");
+  if (result.purchases.some((item) => item.estimatedTax)) warnings.push("Kai kurių pirkinių kainos, kiekiai arba dujų svoris įvertinti pagal prie pirkinio nurodytas prielaidas.");
   if (result.purchases.some((item) => item.minCigarette)) warnings.push("Cigaretėms be kainos rodoma mažiausia akcizo suma.");
-  if (result.purchases.some((item) => item.estimatedCigarette)) warnings.push("Cigarečių akcizas apytiksliai įvertintas pagal pirkimo išlaidas.");
+  if (result.purchases.some((item) => item.estimatedCigarette)) warnings.push("Cigarečių akcizui įvertinti naudojame pakelio pirkimo kainą. Įstatyme vertybinė akcizo dalis skaičiuojama nuo didžiausios mažmeninės kainos.");
   return warnings.length ? "Suma pagal turimus duomenis. " + warnings.join(" ") : "";
 }
 
@@ -362,8 +339,8 @@ function purchaseResultRow(item) {
   const net = item.netPrice === null ? "Neapskaičiuota" : (estimated ? "≈ " : "") + money(item.netPrice);
   let missing = "";
   if (item.netPrice === null) {
-    if (item.price === null) missing = "Įvesk pirkimo kainą.";
-    else if (item.missingExcise) missing = "Įvesk kiekį akcizui apskaičiuoti.";
+    if (item.price === null) missing = "Pirkimo kaina nenurodyta. Į sumą įtrauktas apskaičiuotas akcizas.";
+    else if (item.missingExcise) missing = "Akcizo dalis nežinoma.";
     else missing = "Apskaičiuoti mokesčiai viršija kainą.";
   }
   return {
@@ -419,8 +396,8 @@ function renderPurchaseSummary(caveats) {
 
 function openLinkedSection() {
   const anchors = {
-    "#islaidos": "simtas", "#spending-overview": "simtas", "#spending-heading": "simtas",
-    "#spending-list": "simtas", "#spending-overview-tab": "simtas", "#spending-insurance-tab": "contributions",
+    "#simtas": "skaiciuokle", "#islaidos": "skaiciuokle", "#spending-overview": "skaiciuokle", "#spending-heading": "skaiciuokle",
+    "#spending-list": "skaiciuokle", "#spending-overview-tab": "skaiciuokle", "#spending-insurance-tab": "contributions",
   };
   const id = anchors[location.hash];
   const target = element(id || location.hash.slice(1));
@@ -428,7 +405,10 @@ function openLinkedSection() {
   if (target.matches("details")) target.open = true;
   expandFieldDetails(target);
   if (id) {
-    history.replaceState(history.state, "", "#" + id);
+    const url = new URL(location.href);
+    for (const key of ["area-a", "area-b", "budget"]) url.searchParams.delete(key);
+    url.hash = id;
+    history.replaceState(history.state, "", url);
     target.scrollIntoView({ block: "start" });
   }
 }
@@ -558,8 +538,7 @@ function resultYearContext() {
   if (result.mode === "paid") {
     return "Pajamų mokesčiai ir įmokos pagal tavo įvestas sumas. Pirkiniams taikomi " + result.year + " m. tarifai.";
   }
-  const period = result.year === defaultTaxYear ? "dabartines" : "įvestas";
-  const data = result.mode === "none" ? period + " išlaidas" : period + " pajamas ir išlaidas";
+  const data = result.mode === "none" ? "įvestas išlaidas" : "įvestas pajamas ir išlaidas";
   return "Metinis įvertis pagal " + data + ". " + tariffYear;
 }
 
@@ -570,6 +549,13 @@ function renderResult(announce = false) {
   element("result-heading").textContent = "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
   element("total-amount").textContent = money(total);
   renderAnnualIncome();
+  const budget = personalBudget({ total, vsd, psd });
+  element("allocation-basis").textContent = budget.basis;
+  element("allocation-insurance").textContent = budget.insurance;
+  element("allocation-insurance").hidden = !budget.insurance;
+  element("allocation-method").textContent = budget.method;
+  element("allocation-source").href = budget.url;
+  renderRows(element("allocation-rows"), budget.areas);
   const equivalent = wageEquivalent(total);
   element("wage-equivalent").hidden = equivalent === null;
   if (equivalent) {
@@ -633,7 +619,9 @@ function renderInstitutions() {
 }
 
 function reportData(includePurchases) {
-  const { lines, total } = annualTotals();
+  const totals = annualTotals();
+  const { lines, total } = totals;
+  const budget = includePurchases ? personalBudget(totals) : null;
   const extended = includePurchases && element("full-report").checked;
   const notes = [
     isEstimatedIncome() ? "Pajamų dalis rodo preliminarią metinę mokestinę prievolę prieš avansų ir išskaičiuotų sumų užskaitymą." : "Suvestinė pagal įvestas sumas ir pirkinius.",
@@ -651,8 +639,7 @@ function reportData(includePurchases) {
       ["Atlyginimas ant popieriaus", money(result.gross)],
       ["Atlyginimas į rankas po metinio perskaičiavimo", money(result.net)],
     ] : [],
-    budget: extended ? { period: budget2026.period, url: budget2026.url,
-      rows: budgetPerHundred.map(area => [area.name, money(area.subtotal)]) } : null,
+    budget: budget ? { ...budget, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
     comparison: extended ? priceComparison.reportRows(total) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     rows: lines.map((line) => [line.label, money(line.cents)]),
@@ -673,11 +660,6 @@ element("only-purchases").addEventListener("click", () => {
   incomeMode.dispatchEvent(new Event("change", { bubbles: true }));
   element("vat-standard").focus();
 });
-element("use-example").addEventListener("click", () => {
-  wageInput.value = "1100";
-  wageInput.dispatchEvent(new Event("input", { bubbles: true }));
-  form.requestSubmit();
-});
 incomeMode.addEventListener("change", renderIncomeMode);
 wageBasis.addEventListener("change", changeWageBasis);
 element("self-expense-mode").addEventListener("change", renderIncomeMode);
@@ -694,7 +676,7 @@ element("insurance-basis").addEventListener("click", () => {
 function calculateResult({ scroll = false, blockedAction = "" } = {}) {
   clearErrors();
   try {
-    const year = selectedTaxYear();
+    const year = taxYear;
     const purchases = purchaseEditor.read();
     const daily = toCents(readMoney("vat-standard") * purchaseMonthsPerYear);
     const included = purchases.filter(item => item.includedInDaily);
@@ -708,11 +690,10 @@ function calculateResult({ scroll = false, blockedAction = "" } = {}) {
       if (item.netPrice !== null) item.netPrice = item.price - item.vat - item.excise;
       dailyBalance = remaining;
     }
-    const reduced = year === 2025 ? 9 : 12;
     const groups = [
       ["Kasdieniai pirkiniai", remainder, 21],
       ["Namų sąskaitos", toCents(readMoney("vat-home") * purchaseMonthsPerYear), 21],
-      ...[reduced, 5].map(rate => ["Pirkiniai su " + rate + " % PVM", toCents(readMoney("vat-" + rate) * purchaseMonthsPerYear), rate]),
+      ...[12, 5].map(rate => ["Pirkiniai su " + rate + " % PVM", toCents(readMoney("vat-" + rate) * purchaseMonthsPerYear), rate]),
     ];
     for (const [name, price, rate] of groups) {
       if (!price) continue;
@@ -754,17 +735,6 @@ function calculateResult({ scroll = false, blockedAction = "" } = {}) {
   }
 }
 
-taxYearSelect?.addEventListener("change", () => {
-  updateYearFields();
-  purchaseEditor.refresh();
-
-  if (!personalResult.hidden) markResultStale();
-  const previousRate = selectedTaxYear() === 2025 ? 12 : 9;
-  const previousAmount = element("vat-" + previousRate).value;
-  element("year-change-note").textContent = previousAmount ? "Ankstesnių metų " + previousRate + " % tarifo suma (" + previousAmount + " €) išsaugota. Patikrink naujų metų tarifą ir įrašyk aktualią sumą." : "";
-
-});
-
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   calculateResult({ scroll: true });
@@ -791,7 +761,6 @@ const resultCardSharing = installResultCardSharing(() => {
 });
 
 installPublicLinkSharing();
-updateYearFields();
 renderIncomeMode();
 renderInstitutions();
 renderResult();

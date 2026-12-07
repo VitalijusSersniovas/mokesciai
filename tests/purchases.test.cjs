@@ -144,7 +144,7 @@ test('fuel reference examples follow each monthly input without replacing refine
   assert.equal(diesel.field('known-price').value, '');
 });
 
-test('retail price examples update with quantity and year without supplying checkout prices', () => {
+test('retail benchmarks estimate prices unless the checkout amount is provided', () => {
   const beer = purchaseForm('beer', 2026);
   assert.match(beer.field('price-example-amount').textContent, /Pavyzdinė kaina už 9 l · 28,62\s€ per mėnesį/);
   assert.match(beer.field('price-example-source').textContent, /Numbeo.*2026-11-19/);
@@ -153,7 +153,8 @@ test('retail price examples update with quantity and year without supplying chec
   assert.match(beer.field('price-example-amount').textContent, /Apytikslė kaina už 8 l · 25,44\s€/);
   assert.equal(beer.field('known-price').placeholder, 'Pvz., 25,44');
   assert.equal(beer.field('known-price').value, '');
-  assert.equal(beer.result().missingPrice, true);
+  assert.equal(beer.result().missingPrice, false);
+  assert.equal(beer.result().price, 30528);
   beer.fill('known-price', 35);
   assert.equal(beer.result().price, 42000);
   assert.equal(beer.result().vat, 7289);
@@ -162,7 +163,7 @@ test('retail price examples update with quantity and year without supplying chec
   assert.match(beer.field('price-example-source').textContent, /2025 m. vidurkis/);
   assert.equal(beer.field('known-price').value, '35');
   beer.chooseBasis('amount');
-  assert.equal(beer.field('price-example').hidden, true);
+  assert.equal(beer.field('price-example').hidden, false);
 });
 
 test('price examples disclose the package or volume assumptions and skip missing references', () => {
@@ -257,15 +258,15 @@ test('expenses alone estimate petrol excise and use actual VAT without old quant
   assert.equal(refined.estimatedTax, null);
 });
 
-test('cigarettes use the legal floor with only a quantity and estimate excise from spending', () => {
+test('cigarettes use the dated price reference and accept actual checkout spending', () => {
   const form = purchaseForm('cigarettes');
   assert.equal(form.field('max-retail'), undefined);
   form.fill('quantity', 1);
   let row = form.result();
-  assert.equal(row.excise, 3593);
-  assert.equal(row.minCigarette, true);
-  assert.equal(row.missingPrice, true);
-  assert.equal(row.netPrice, null);
+  assert.equal(row.excise, 3758);
+  assert.equal(row.minCigarette, false);
+  assert.equal(row.missingPrice, false);
+  assert.ok(row.netPrice > 0);
 
   form.fill('known-price', 5);
   row = form.result();
@@ -289,7 +290,7 @@ test('beer uses exclusive ABV threshold and known reduced rate', () => {
   assert.equal(standard.result().excise, 2638);
   standard.fill('strength', 5);
   assert.equal(standard.result().excise, 26328);
-  assert.equal(standard.result().missingPrice, true);
+  assert.equal(standard.result().missingPrice, false);
 
   const reduced = purchaseForm('beerReduced');
   reduced.fill('quantity', 40);
@@ -318,7 +319,7 @@ test('ethyl-alcohol and intermediate categories use their 2025 rates', () => {
   assert.throws(intermediate.result, (error) => error.field === 'purchase-1-strength' && /22 %/.test(error.message));
   intermediate.chooseBasis('amount');
   intermediate.fill('price', '10');
-  assert.equal(intermediate.result().missingExcise, true);
+  assert.throws(intermediate.result, error => error.field === "purchase-1-unit-price");
   intermediate.fill('known-quantity', '1');
   intermediate.fill('strength', '20');
   assert.equal(intermediate.result().excise, 4440);
@@ -346,15 +347,13 @@ test('other goods use the monthly quantity, unit price and selected VAT rate', (
   assert.equal(form.result().netPrice, 6000);
 });
 
-test('an amount alone for beer calculates VAT and leaves excise undetermined', () => {
-  const form = purchaseForm('beer');
-  form.chooseBasis('amount');
-  form.fill('price', 20);
-  const row = form.result();
-  assert.equal(row.vat, 4165);
-  assert.equal(row.missingExcise, true);
-  assert.equal(row.estimatedTax, null);
-  assert.equal(row.netPrice, null);
+test('beer spending uses the reference price and label strength for excise', () => {
+  const beer = purchaseForm('beer', 2026);
+  beer.chooseBasis('amount');
+  beer.fill('price', 30);
+  assert.throws(beer.result, /strength/);
+  beer.fill('strength', 5);
+  assert.equal(beer.result().excise, Math.round(30 / (1.59 / 0.5) * 12 * 5 * 0.1274 * 100));
 });
 
 test('other purchases use their own editor and default to the standard VAT rate', () => {
@@ -413,7 +412,7 @@ test('2026 annualized excise uses 2026 units and selected product category', () 
     ['intermediate', 1, 15, 4380],
     ['intermediate', 1, 15.01, 4932],
     ['spirits', 1, 40, 15024],
-    ['cigarettes', 1, null, 3898],
+    ['cigarettes', 1, null, 3966],
     ['heated', 20, null, 2414],
     ['liquid', 10, null, 18720],
     ['tobacco', 25, null, 4056],
@@ -461,7 +460,7 @@ test('2026 VAT uses the current bill rate and requires reconfirming unavailable 
 test('household gas uses MWh for 2026 excise and flags a missing quantity', () => {
   const gas = purchaseForm('homeGas', 2026);
   gas.fill('service-price', 30);
-  assert.equal(gas.result().missingExcise, true);
+  assert.throws(gas.result, error => error.field === "purchase-1-gas-mwh");
   gas.fill('gas-mwh', 1);
   assert.equal(gas.result().excise, 600);
   assert.equal(gas.result().vat, 6248);
@@ -494,4 +493,43 @@ test('changing LPG units across tax years preserves the physical quantity', () =
   assert.equal(gas.result().excise, excise);
   gas.setYear(2026);
   assert.equal(gas.field('quantity').value, '50');
+});
+
+test('monthly spending and unit price produce the same annual taxes as quantity and unit price', () => {
+  for (const [key, unitPrice, qty, expected] of [['wine', 10, 12, 42624], ['cigarettes', 6, 20, 84240], ['diesel', 2.4, 50, 33216]]) {
+    const product = purchaseForm(key, 2026);
+    product.chooseBasis('amount');
+    product.fill('price', 120);
+    product.fill('unit-price', unitPrice);
+    for (const basis of ['amount', 'quantity']) {
+      if (basis === 'quantity') { product.chooseBasis('quantity'); product.fill('quantity', qty); }
+      const result = product.result();
+      assert.equal(result.price, 144000);
+      assert.equal(result.vat, 24992);
+      assert.equal(result.excise, expected);
+      assert.equal(result.netPrice, 144000 - 24992 - expected);
+    }
+  }
+});
+
+test('missing reference prompts in the form, and a supplied per-gram price resolves quantity', () => {
+  const product = purchaseForm('tobacco', 2026);
+  product.chooseBasis('amount');
+  product.fill('price', 20);
+  assert.throws(product.result, error => error.field === 'purchase-1-unit-price');
+  product.fill('unit-price', '0,4');
+  assert.equal(product.result().excise, 8112);
+});
+
+test('wine and cigarette spending alone use dated estimates for excise', () => {
+  for (const [key, cost, rate] of [['wine', 8 / 0.75, 2.96], ['cigarettes', 5.18, 2.01]]) {
+    const product = purchaseForm(key, 2026);
+    product.chooseBasis('amount');
+    product.fill('price', 120);
+    const result = product.result();
+    const packsOrLitres = 120 / cost * 12;
+    const estimate = key === 'wine' ? packsOrLitres * rate : Math.max(3.248 * packsOrLitres, packsOrLitres * rate + 1440 * 0.25);
+    assert.equal(result.excise, Math.round(estimate * 100));
+    assert.equal(result.estimatedTax, 'excise');
+  }
 });

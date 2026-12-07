@@ -202,8 +202,6 @@ details[open] .details-icon { transform: rotate(45deg); }
 .purchase-price-example strong { display: block; margin-bottom: 2px; color: var(--teal); font-size: .83rem; }
 .remove-purchase { min-height: 46px; background: transparent; border: 0; border-radius: 6px; color: #88404a; padding-inline: 5px; font-size: .77rem; text-decoration: underline; text-underline-offset: 3px; }
 .remove-purchase:hover { background: #f6e9e9; }
-.tax-year-choice { padding-inline: 4px; }
-.tax-year-choice .field { max-width: 300px; }
 .compute-actions { padding-inline: 2px; }
 .calculate { min-height: 50px; }
 .compute-actions .privacy { padding-top: 8px; }
@@ -474,11 +472,9 @@ input:focus-visible, select:focus-visible { z-index: 1; }
 .wage-equivalent strong { color: var(--teal); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .wage-equivalent-track { height: 6px; overflow: hidden; margin-top: .45rem; border-radius: 4px; background: #cddfd3; }
 .wage-equivalent-track span { display: block; height: 100%; background: var(--teal); border-radius: inherit; }
-
-.hundred-jump { display: inline-block; margin: 12px 0 0 12px; font-weight: 650; }
 .salary-card .salary-caption { color: #c7e6dc; font-size: .85rem; margin: .5rem 0 1.15rem; }
 .salary-gross { font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.2; letter-spacing: -.045em; }
-.salary-track, .hundred-track { display: flex; background: #d9e4de; height: 10px; border-radius: 6px; overflow: hidden; }
+.salary-track { display: flex; background: #d9e4de; height: 10px; border-radius: 6px; overflow: hidden; }
 .salary-track { margin: 14px 0; }
 .salary-track i:first-child { background: #85e4be; }
 .salary-track i:nth-child(2) { background: #77a4d6; }
@@ -503,26 +499,12 @@ summary.salary-line span::before { background: #77a4d6; }
 #purchase-summary h3 { margin-top: 12px; font-size: 1rem; }
 #purchase-results summary { font-weight: 650; min-height: 44px; }
 #purchase-results details > span { display: block; margin-bottom: .5rem; color: var(--teal); }
-.hundred { margin-block: 22px; padding: clamp(16px, 3vw, 32px); }
-.hundred > p { margin-top: 8px; }
-.hundred-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
-.hundred-pair .field { background: #edf5ef; border-radius: 12px; padding: 14px; min-width: 0; }
-.hundred-pair select { width: 100%; }
-.hundred-pair output { display: block; margin: 8px 0; font-size: 2.1rem; font-weight: 750; color: var(--teal); }
-.hundred-track i { background: var(--teal); }
-.hundred .report-buttons { margin-top: 14px; }
-#hundred-url { width: 100%; margin-top: 12px; }
-#hundred-status { font-size: .85rem; }
-@media (max-width: 600px) {
-  .hundred-pair { grid-template-columns: minmax(0, 1fr); }
-  .hundred-jump { margin-left: 0; display: block; }
-}
+
 .salary-card summary.salary-line { color: #fff; font-size: 1rem; }
 
 .hero { display:block; padding-block: 26px 20px; }
 .hero h1 { font-size:clamp(2rem,4.6vw,3.8rem); max-width:18ch; }
 .hero p { margin:8px 0 0; }
-.hero .hundred-jump { margin:8px 0 0; font-size:.9rem; }
 .workspace:has(#personal-result[hidden]) { grid-template-columns:minmax(0,680px); }
 .income-settings { margin:4px 0 12px; }
 .text-action { border:0; background:none; padding:6px 0; color:var(--teal,#075e53); text-decoration:underline; font:inherit; cursor:pointer; }
@@ -541,9 +523,7 @@ details.method:not([open]) { padding-block:16px; }
   .income-settings, .purchase-panel { margin-block:8px; }
 }
 
-.workspace:has(#personal-result[hidden]) { grid-template-columns:minmax(310px,.46fr) minmax(0,.54fr); }
-.workspace > .hundred { grid-column:1 / -1; margin:0; }
-.workspace:has(#personal-result[hidden]) > .hundred { grid-column:auto; }
+
 .annual-pay { padding:0 0 16px; margin-bottom:12px; border-bottom:1px solid var(--line); }
 .annual-pay .total-top h2 { color:var(--ink); font-size:1.15rem; }
 .annual-pay .total-top span, .annual-pay .salary-caption, .annual-pay dt small { color:var(--muted); }
@@ -554,3 +534,7 @@ details.method:not([open]) { padding-block:16px; }
 @media (max-width:760px) {
   .workspace:has(#personal-result[hidden]) { grid-template-columns:minmax(0,1fr); }
 }
+
+.personal-budget { margin-top:1rem; border-top:1px solid var(--line); padding-top:1rem; }
+.personal-budget h3 { margin-bottom:.45rem; }
+#allocation-basis { color:var(--teal); font-weight:700; }

@@ -226,8 +226,11 @@
       </section>
       ${data.annualIncome?.length ? '<section><h2>Metinis atlyginimas</h2><table><tbody>' + reportRows(data.annualIncome) + '</tbody></table></section>' : ""}
       ${reportPurchaseDetails(data.purchases)}
+      ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
+        <p><strong>${escapeHtml(data.budget.basis)}</strong> ${escapeHtml(data.budget.insurance)}</p>
+        <p>${escapeHtml(data.budget.method)} ${sourceLink({ url: data.budget.url, source: "Finansų ministerija" })}</p>
+        <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${comparisonSection}
-      ${data.budget ? '<section><h2>Kur teko 100 € valstybės biudžeto išlaidų?</h2><p>' + escapeHtml(data.budget.period) + ' · pervesti asignavimai su ES ir kita tarptautine parama. ' + sourceLink({ url: data.budget.url, source: "Finansų ministerija" }) + '</p><table><tbody>' + reportRows(data.budget.rows) + '</tbody></table></section>' : ""}
       ${reportInstitutionBudgets(data.institutions)}
       ${notesSection}`;
   }
@@ -399,7 +402,8 @@
       ].filter(Boolean).join("\n"))),
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
       comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
-      data.budget ? paragraph("Kur teko 100 € valstybės biudžeto išlaidų?", [data.budget.period + " · pervesti asignavimai su ES ir kita tarptautine parama", ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url]) : "",
+      data.budget ? paragraph(data.budget.title, [data.budget.basis, data.budget.insurance, data.budget.method,
+        ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url].filter(Boolean)) : "",
       data.institutions?.rows.length ? paragraph(institutionHeading, [
         institutionBasis(data.institutions),
         ...data.institutions.rows.map((item) => [

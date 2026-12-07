@@ -1,6 +1,6 @@
 # Mano mokesčių euras
 
-Mokesčių ir įmokų skaičiuoklė. Pagal mėnesio pajamas ir pirkinius pateikiamas metinis įvertis. Numatytieji tarifai yra 2026 m. ir galima pasirinkti 2025 m. Skaičiavimas vykdomas naršyklėje.
+Mokesčių ir įmokų skaičiuoklė. Pagal mėnesio pajamas ir pirkinius pateikiamas metinis įvertis. Taikomi 2026 m. tarifai. Skaičiavimas vykdomas naršyklėje.
 
 ## Publikavimas
 

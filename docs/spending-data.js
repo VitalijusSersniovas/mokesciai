@@ -68,7 +68,6 @@ function buildGpmBreakdown(cents, year = 2025) {
 // Finansų ministerija, funkcinė klasifikacija su ES ir kita tarptautine parama.
 // Šaltinio vienetas – tūkst. eurų. Skaičiuojama iš stulpelio „Pervesta asignavimų“.
 const budget2026 = {
-  id: "2026-9men",
   period: "2026 m. sausis–rugsėjis",
   total: 17958083.9,
   url: "https://finmin.lrv.lt/public/canonical/1792732625/28179/LR%202026%20M.%20%209%20M%C4%96N.%20VALSTYB%C4%96S%20BIUD%C5%BDETO%20%20I%C5%A0LAID%C5%B2%20PLANINI%C5%B2%20IR%20FAKTINI%C5%B2%20DUOMEN%C5%B2%20ATASKAITA%20internetui2.pdf",
@@ -81,6 +80,18 @@ const budget2026 = {
     ["GF06", "Būstas ir komunalinis ūkis", 181654.2], ["GF05", "Aplinkos apsauga", 109953.8],
   ],
 };
-const budgetPerHundred = budget2026.areas.map(([code, name, amount]) => ({
-  code, name, subtotal: Math.round(amount / budget2026.total * 10000),
-}));
+function personalBudget(totals) {
+  const insurance = totals.vsd + totals.psd;
+  const taxes = totals.total - insurance;
+  const amounts = apportion(taxes, budget2026.areas.map(([, , weight]) => weight));
+  return {
+    period: budget2026.period,
+    url: budget2026.url,
+    title: "Kaip pasiskirstytų tavo metiniai mokesčiai?",
+    basis: "Paskirstoma mokesčių suma – " + money(taxes) + ".",
+    insurance: insurance ? "Atskirai apskaičiuotos socialinio ir sveikatos draudimo įmokos – " + money(insurance) + "." : "",
+    method: "Sumą paskirstome pagal valstybės biudžeto išlaidų proporcijas (" + budget2026.period
+      + ", su ES ir kita tarptautine parama). Tai iliustracija. Konkrečių tavo mokėjimų gavėjai gali skirtis.",
+    areas: budget2026.areas.map(([, label], i) => ({ label, cents: amounts[i] })),
+  };
+}
