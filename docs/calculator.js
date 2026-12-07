@@ -122,8 +122,6 @@ function renderIncomeMode() {
     element(mode + "-panel").hidden = incomeMode.value !== mode;
   });
   element("income-type-label").textContent = incomeMode.value === "wages" ? "Keisti pajamų rūšį" : incomeMode.selectedOptions[0].textContent + " · keisti";
-  element("only-purchases").hidden = incomeMode.value === "none";
-  if (incomeMode.value === "none") element("pirkiniai").open = true;
   element("self-actual-panel").hidden = element("self-expense-mode").value !== "actual";
 }
 
@@ -655,11 +653,6 @@ function reportData(includePurchases) {
 }
 
 element("edit-purchases").addEventListener("click", () => { element("pirkiniai").open = true; });
-element("only-purchases").addEventListener("click", () => {
-  incomeMode.value = "none";
-  incomeMode.dispatchEvent(new Event("change", { bubbles: true }));
-  element("vat-standard").focus();
-});
 incomeMode.addEventListener("change", renderIncomeMode);
 wageBasis.addEventListener("change", changeWageBasis);
 element("self-expense-mode").addEventListener("change", renderIncomeMode);
@@ -701,7 +694,6 @@ function calculateResult({ scroll = false, blockedAction = "" } = {}) {
       purchases.push({ name, price, vat, excise: 0, vatOnly: true, netPrice: price - vat });
     }
     const mode = incomeMode.value === "wages" && !wageInput.value.trim() && purchases.length ? "none" : incomeMode.value;
-    if (mode === "none" && !purchases.length) showError(element("vat-standard"), "Įrašyk bent vieną mėnesio išlaidų sumą arba pridėk pirkinį.");
     const income = readIncome(year, mode);
     const vat = purchases.reduce((sum, item) => sum + item.vat, 0);
     result = { ...income, year, mode, purchases, vat, example: false };

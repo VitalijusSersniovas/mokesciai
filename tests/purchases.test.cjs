@@ -30,6 +30,7 @@ class TestElement {
 
   setAttribute() {}
   focus() {}
+  select() {}
 
   addEventListener(name, listener) {
     this.events[name] = listener;
@@ -164,6 +165,29 @@ test('retail benchmarks estimate prices unless the checkout amount is provided',
   assert.equal(beer.field('known-price').value, '35');
   beer.chooseBasis('amount');
   assert.equal(beer.field('price-example').hidden, false);
+});
+
+test('unit price accepts the displayed reference on focus and preserves a manual edit', () => {
+  for (const [key, expected] of [['petrol', '1,649'], ['beer', '3,18'], ['wine', '10,666667'], ['cigarettes', '5,18']]) {
+    const form = purchaseForm(key, 2026);
+    form.chooseBasis('amount');
+    form.fill('price', 120);
+    if (key === 'beer') form.fill('strength', 5);
+    const input = form.field('unit-price');
+    const estimated = form.result();
+    input.dispatchEvent({ type: 'focus' });
+    assert.equal(input.value, expected);
+    assert.deepEqual(form.result(), estimated);
+    assert.equal(form.field('price-example-source').hidden, false);
+    form.fill('unit-price', '12,08');
+    input.dispatchEvent({ type: 'focus' });
+    assert.equal(input.value, '12,08');
+    assert.equal(form.field('price-example-source').hidden, true);
+    assert.notEqual(form.result().excise, estimated.excise);
+  }
+  const tobacco = purchaseForm('tobacco', 2026);
+  tobacco.field('unit-price').dispatchEvent({ type: 'focus' });
+  assert.equal(tobacco.field('unit-price').value, '');
 });
 
 test('price examples disclose the package or volume assumptions and skip missing references', () => {

@@ -323,6 +323,7 @@ const purchaseMonthsPerYear = 12;
       const priceRefinement = makeInput(id + "-known-price", "Išlaidos per mėnesį (su PVM)", { currency: true });
       const unitPrice = makeInput(id + "-unit-price", "Kaina už vienetą su PVM", { currency: true, example: "5" });
       unitPrice.input.setAttribute("data-unit-price", "");
+      let usingSuggestedPrice = false;
       const servicePrice = makeInput(id + "-service-price", "Vidutinės mėnesio išlaidos", { currency: true });
       servicePrice.wrapper.className += " purchase-service-price";
       const vatRate = makeSelect(id + "-vat-rate", "PVM tarifas", []);
@@ -367,7 +368,7 @@ const purchaseMonthsPerYear = 12;
 
       function pricingFor(key, own) {
         const unit = key === "homeGas" ? "MWh" : productUnit(key, getRules())[0];
-        if (own > 0) return { perUnit: own, unit, own: true, label: "Tavo kaina" };
+        if (own > 0 && !usingSuggestedPrice) return { perUnit: own, unit, own: true, label: "Tavo kaina" };
         const benchmark = getPriceExample(key, getYear());
         if (!benchmark) return null;
         return { perUnit: benchmark.price / benchmark.size, unit, own: false, label: benchmark.source.name, benchmark };
@@ -466,7 +467,7 @@ const purchaseMonthsPerYear = 12;
         help.hidden = !help.textContent;
         const ref = getPriceExample(key, getYear());
         estimateGuide.textContent = vatOnly ? "" : ref
-          ? "Gali įrašyti savo vieneto kainą arba naudoti nurodytą kainos orientyrą."
+          ? "Pasiūlytą vieneto kainą gali palikti arba pataisyti."
           : byAmount ? "Kiekiui nustatyti įrašyk vieneto kainą arba patikslink faktinį kiekį." : "Pagal kiekį skaičiuojamas akcizas. Vieneto kaina leidžia apskaičiuoti ir PVM.";
         if (key === "cigarettes") estimateGuide.textContent += " Akcizo vertybinę dalį įvertiname pagal pakelio kainą.";
         estimateGuide.hidden = !estimateGuide.textContent;
@@ -487,6 +488,10 @@ const purchaseMonthsPerYear = 12;
       const entry = {
         focus: otherOnly ? price.input : product.input,
         refresh() {
+          if (previousYear !== getYear() && usingSuggestedPrice) {
+            unitPrice.input.value = "";
+            usingSuggestedPrice = false;
+          }
           if (previousYear !== getYear() && product.input.value === "gas") {
             const factor = getYear() === 2025 ? 0.53 : 1 / 0.53;
             for (const field of [quantity.input, quantityRefinement.input]) {
@@ -547,7 +552,7 @@ const purchaseMonthsPerYear = 12;
           if (!isOther && byAmount && monthlyQuantity === null && !pricing && rules.excise[key] !== undefined) {
             showError(unitPrice.input, "Akcizui apskaičiuoti įrašyk kainą už " + productUnit(key, rules)[1] + " arba patikslink faktinį mėnesio kiekį.");
           }
-          if (own !== null && monthlyPrice !== null && monthlyQuantity !== null && Math.abs(monthlyPrice - monthlyQuantity * own) > 0.011) {
+          if (pricing?.own && monthlyPrice !== null && monthlyQuantity !== null && Math.abs(monthlyPrice - monthlyQuantity * own) > 0.011) {
             showError(unitPrice.input, "Vieneto kaina nesutampa su įvestu kiekiu ir išlaidomis. Patikslink reikšmes arba išvalyk vieneto kainą.");
           }
           if (pricing && monthlyQuantity !== null && monthlyPrice === null && monthlyQuantity * pricing.perUnit > 100_000_000) {
@@ -580,6 +585,7 @@ const purchaseMonthsPerYear = 12;
       if (otherOnly) vatRate.input.value = "21";
       product.input.addEventListener("change", () => {
         for (const field of [quantity, price, quantityRefinement, priceRefinement, unitPrice, strength, servicePrice, gasQuantity]) field.input.value = "";
+        usingSuggestedPrice = false;
         included.checked = false;
         vatRate.input.value = product.input.value === "otherService" ? "" : "21";
         refine.open = false;
@@ -588,7 +594,18 @@ const purchaseMonthsPerYear = 12;
       });
       price.input.addEventListener("input", updatePurchaseExamples);
       quantity.input.addEventListener("input", updatePurchaseExamples);
-      unitPrice.input.addEventListener("input", updatePurchaseExamples);
+      unitPrice.input.addEventListener("focus", () => {
+        if (unitPrice.input.value.trim()) return;
+        const benchmark = getPriceExample(product.input.value, getYear());
+        if (!benchmark) return;
+        unitPrice.input.value = exampleNumber.format(benchmark.price / benchmark.size);
+        usingSuggestedPrice = true;
+        unitPrice.input.select();
+      });
+      unitPrice.input.addEventListener("input", () => {
+        usingSuggestedPrice = false;
+        updatePurchaseExamples();
+      });
       quantityRefinement.input.addEventListener("input", updatePurchaseExamples);
       priceRefinement.input.addEventListener("input", updatePurchaseExamples);
       basis.input.addEventListener("change", () => {
