@@ -378,6 +378,7 @@
       resultCaveat(data),
       data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo ant popieriaus." : "",
       ...data.rows.map(([label, amount]) => `${label} · ${amount}`),
+      data.employer ? data.employer.join(" · ") : "",
       data.yearContext,
     ].filter(Boolean).join("\n");
   }

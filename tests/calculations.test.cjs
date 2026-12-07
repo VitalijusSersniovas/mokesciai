@@ -8,13 +8,29 @@ const root = path.join(__dirname, '..', 'docs');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const model = vm.runInNewContext(
   read('tax-model.js') + read('comparison.js') + read('spending-data.js') + read('insurance-spending.js') +
-  '\n({ toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights })'
+  '\n({ toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights })'
 );
-const { toCents, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
+const { toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
 
 test('money rounds decimal half-cents upward', () => {
   assert.equal(toCents(1.005), 101);
   assert.equal(toCents(10.075), 1008);
+});
+
+test('employer contributions annualise rounded monthly amounts and accept payslip overrides', () => {
+  const annualGross = 3123.47 * 12;
+  assert.equal(employerContribution2026(annualGross, 'budget', null).cents, 4529 * 12);
+  assert.equal(employerContribution2026(annualGross, 'standard', null).cents, 5529 * 12);
+  for (const gross of [6000, annualGross, 200000]) {
+    const actual = employerContribution2026(gross, 'standard', 38.12);
+    assert.equal(actual.cents, 3812 * 12);
+    assert.equal(actual.estimated, false);
+    assert.equal(employerContribution2026(gross, 'budget', 0).cents, 0);
+  }
+  for (const gross of [6000, 200000]) {
+    assert.equal(employerContribution2026(gross, 'standard', null).cents, null);
+  }
+  assert.equal(employerContribution2026(0, 'standard', null).cents, 0);
 });
 
 test('2025 employment and special NPD use annual amounts', () => {

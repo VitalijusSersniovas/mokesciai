@@ -212,8 +212,10 @@ function readIncome(year, mode = incomeMode.value) {
             + ", įvesk faktines sumas režime „Jau sumokėti mokesčiai“.");
       }
       const amounts = wageTaxes(gross, 0, higher, lower, gross, pensionRate, true, year);
+      const monthlyEmployer = readField(element("employer-monthly"), { decimals: 2 });
       return {
         ...amounts,
+        employer: employerContribution2026(gross, element("employer-profile").value, monthlyEmployer),
         fromNet: isNet,
         enteredNet: isNet ? toCents(annual) : null,
         npd,
@@ -490,6 +492,11 @@ function wageEquivalent(total) {
   return { months, label: value + " mėn." };
 }
 
+function employerAmount(employer) {
+  if (employer.cents === null) return "Suma nenurodyta";
+  return (employer.estimated ? "≈ " : "") + money(employer.cents);
+}
+
 function renderAnnualIncome() {
   const before = result.pensionIncome ?? result.gross ?? null;
   const wages = result.mode === "wages";
@@ -502,6 +509,8 @@ function renderAnnualIncome() {
     element("salary-gross").textContent = money(before);
     element("salary-net").textContent = money(result.net);
     element("salary-tax").textContent = money(taxes);
+    element("salary-employer").textContent = employerAmount(result.employer);
+    element("salary-employer-basis").textContent = result.employer.basis;
     element("salary-saving").hidden = !result.pension;
     element("salary-saving").querySelector("strong").textContent = money(result.pension);
     const amounts = [result.net, taxes, result.pension];
@@ -621,10 +630,12 @@ function reportData(includePurchases) {
   const { lines, total } = totals;
   const budget = includePurchases ? personalBudget(totals) : null;
   const extended = includePurchases && element("full-report").checked;
+  const employer = result.employer ? [element("salary-employer-label").textContent, employerAmount(result.employer)] : null;
   const notes = [
     isEstimatedIncome() ? "Pajamų dalis rodo preliminarią metinę mokestinę prievolę prieš avansų ir išskaičiuotų sumų užskaitymą." : "Suvestinė pagal įvestas sumas ir pirkinius.",
   ];
   if (includePurchases && result.fromNet) notes.push(wageEstimate());
+  if (includePurchases && result.employer) notes.push("Darbdavio įmoka rodoma atskirai nuo tavo asmeninių mokesčių. " + result.employer.basis);
   if (result.mode === "pension") notes.push(includePurchases ? pensionNote() : pensionTaxNote);
   return {
     year: result.year,
@@ -633,9 +644,11 @@ function reportData(includePurchases) {
     example: !!result.example,
     mode: result.caption,
     total: money(total),
+    employer,
     annualIncome: includePurchases && result.mode === "wages" ? [
       ["Atlyginimas ant popieriaus", money(result.gross)],
       ["Atlyginimas į rankas po metinio perskaičiavimo", money(result.net)],
+      employer,
     ] : [],
     budget: budget ? { ...budget, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
     comparison: extended ? priceComparison.reportRows(total) : null,
@@ -652,6 +665,10 @@ function reportData(includePurchases) {
   };
 }
 
+element("edit-employer").addEventListener("click", (event) => {
+  event.preventDefault();
+  revealField(element("employer-profile"));
+});
 element("edit-purchases").addEventListener("click", () => { element("pirkiniai").open = true; });
 incomeMode.addEventListener("change", renderIncomeMode);
 wageBasis.addEventListener("change", changeWageBasis);

@@ -147,6 +147,28 @@ function grossWagesFromPayrollNet(annualNet, higherMonths = 0, lowerMonths = 0, 
   return inferGrossWages(annualNet, higherMonths, lowerMonths, accruedInsuranceGross, pensionRate, useNpd, incomeTaxRules(year), true);
 }
 
+// Both estimates assume the first occupational risk group and the ordinary unemployment rate.
+function employerContribution2026(annualGross, profile, monthlyPaid) {
+  if (monthlyPaid !== null) {
+    return { cents: toCents(monthlyPaid) * 12, estimated: false, basis: "Pagal įvestą mėnesio įmoką iš algalapio." };
+  }
+  const rules = incomeTaxRules(2026);
+  if (annualGross > 0 && annualGross < rules.annualMinimumWage) {
+    return { cents: null, basis: "Atlyginimas mažesnis už MMA, todėl suma priklauso ir nuo įmokų grindų taikymo. Ją gali patikslinti pagal algalapį." };
+  }
+  if (annualGross > rules.wageContributionCeiling) {
+    return { cents: null, basis: "Metinis atlyginimas viršija VSD įmokų lubas. Šiai eilutei naudok faktinį mėnesio įmokų vidurkį." };
+  }
+  const budget = profile === "budget";
+  const rate = budget ? 0.0145 : 0.0177;
+  const monthlyCents = toCents(toCents(annualGross / 12) / 100 * rate);
+  return {
+    cents: monthlyCents * 12,
+    estimated: true,
+    basis: budget ? "Taikytas 1,45 % biudžetinės įstaigos tarifas." : "Taikytas 1,77 % įprastas neterminuotos sutarties tarifas.",
+  };
+}
+
 function wageTaxMonths(annualTaxCents, annualGrossCents) {
   return annualGrossCents > 0 ? 12 * annualTaxCents / annualGrossCents : null;
 }

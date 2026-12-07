@@ -20,16 +20,16 @@
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur keliauja tavo mokesčiai?</title>
   <link rel="stylesheet" href="./styles.css?v=20261207d">
-  <script src="./tax-model.js?v=20261207" defer></script>
+  <script src="./tax-model.js?v=20261207e" defer></script>
   <script src="./spending-data.js?v=20261207c" defer></script>
   <script src="./insurance-spending.js?v=tarifai-20261120" defer></script>
   <script src="./purchases.js?v=20261207d" defer></script>
-  <script src="./report.js?v=20261207c" defer></script>
+  <script src="./report.js?v=20261207e" defer></script>
   <script src="./comparison.js?v=20261207" defer></script>
   <script src="./share-card.js?v=macbook-20261120" defer></script>
   <script src="./sharing.js?v=ataskaita-20261120" defer></script>
   <script src="./defence-fund.js?v=20261207c" defer></script>
-  <script src="./calculator.js?v=20261207d" defer></script>
+  <script src="./calculator.js?v=20261207e" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -108,6 +108,21 @@
                 </div>
               </div>
             </details>
+            </details>
+            <details class="field-details" id="darbdavio-imoka">
+              <summary>Darbdavio įmoka</summary>
+              <div class="field">
+                <label for="employer-profile">Kokį tarifą taikyti?</label>
+                <select id="employer-profile">
+                  <option value="standard">Įprastas neterminuotos sutarties tarifas · 1,77 %</option>
+                  <option value="budget">Biudžetinė įstaiga · 1,45 %</option>
+                </select>
+              </div>
+              <div class="field block-field">
+                <label for="employer-monthly">Darbdavio įmoka pagal algalapį per mėnesį (nebūtina)</label>
+                <div class="money-field"><input id="employer-monthly" inputmode="decimal" autocomplete="off" aria-describedby="employer-help"><span aria-hidden="true">€</span></div>
+                <p class="field-help" id="employer-help">Jei įrašysi darbdavio įmoką („Sodrai įm.“), naudosime šią sumą. Jei ji kinta, įrašyk mėnesio vidurkį.</p>
+              </div>
             </details>
           </div>
 
@@ -249,6 +264,8 @@
           <div class="salary-line"><span>Į rankas po metinio perskaičiavimo</span><strong id="salary-net"></strong></div>
           <details><summary class="salary-line"><span>Atlyginimo mokesčiai ir įmokos</span><strong id="salary-tax"></strong></summary><dl id="salary-lines"></dl></details>
           <div class="salary-line" id="salary-saving" hidden><span>II pakopos pensijų kaupimas</span><strong></strong></div>
+          <div class="salary-line"><span id="salary-employer-label">Darbdavys už tave papildomai sumokėjo</span><strong id="salary-employer"></strong></div>
+          <p class="salary-caption"><span id="salary-employer-basis"></span> <a href="#darbdavio-imoka" id="edit-employer">Patikslinti darbdavio įmoką</a></p>
           <p class="salary-caption" id="salary-entered" hidden></p>
         </section>
 
@@ -486,6 +503,7 @@
           <h3>Mokesčiai ir įmokos</h3>
           <p>Atlyginimui taikomi 2026 m. tarifai ir metinis NPD. Įvedus sumą į rankas, atlyginimas ant popieriaus atkuriamas atsižvelgiant į tai, ar darbdavys taikė NPD. Galutinei metinei GPM prievolei skaičiuojamas priklausantis metinis NPD. Pažymėta II pakopos įmoka naudojama tik šiam perskaičiavimui. Dividendams skaičiuojamas 15 % GPM.</p>
           <p>VSD ir PSD įmokas įvertiname pagal atlyginimą ant popieriaus. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
+          <p>Darbdavio įmoką rodome atskirai nuo tavo asmeninių mokesčių. Mėnesio sumą apvaliname iki centų ir dauginame iš 12. Abu siūlomi tarifai apima 1,31 % nedarbo draudimui ir 0,14 % nelaimingų atsitikimų draudimui. Į 1,77 % tarifą įeina ir po 0,16 % Garantiniam bei Ilgalaikio darbo išmokų fondams. Jei sutartis terminuota, taikoma kita rizikos grupė ar lengvata, įrašyk sumą iš algalapio.</p>
           <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines 2026 m. sumas.</p>
           <p>Pensijos režimas skirtas „Sodros“ ir Lietuvos valstybinėms pensijoms. Užsienio pensijoms ir privačių pensijų fondų išmokoms gali būti taikomos kitos taisyklės.</p>
           <div class="source-links">
@@ -495,7 +513,7 @@
             <a href="https://www.vmi.lt/evmi/pajamu-apmokestinimas-deklaravimas">VMI · Individuali veikla</a>
             <a href="https://www.vmi.lt/evmi/documents/20142/606685/GPM311%2Bnedeklaruojam%C5%B3%2Bneapmokestinam%C5%B3j%C5%B3%2Bpajam%C5%B3%2Bs%C4%85ra%C5%A1as.pdf/9ce22368-e993-b841-97d1-b58d0149b966?t=1581339896006">VMI · Neapmokestinamos pensijos (37 punktas)</a>
             <a href="https://ligoniukasa.lrv.lt/lt/veiklos-sritys/informacija-gyventojams/apie-privalomaji-sveikatos-draudima/psd-dalyviai/valstybes-lesomis-draudziami-gyventojai/">Valstybinė ligonių kasa · Valstybės lėšomis draudžiami gyventojai</a>
-            <a href="https://sodra.lt/aktuali-informacija-draudejams">„Sodra“ · Darbuotojų įmokos</a>
+            <a href="https://sodra.lt/nuo-2026-m-sausio-1-d-taikomi-sodros-imoku-tarifai-turintiems-samdomu-darbuotoju?lang=lt">„Sodra“ · 2026 m. darbuotojo ir darbdavio įmokos</a>
             <a href="https://sodra.lt/formos-ir-sablonai/sam-pranesimo-pildymas-ir-pateikimas/sam-pranesimo-pateikimas-ir-pildymas?lang=lt">„Sodra“ · Priskaičiuotų pajamų deklaravimas</a>
             <a href="https://www.e-tar.lt/rs/legalact/c2654fb001d411f1b96ed27de6271e6a/">VMI · GPM311 taisyklės ir pavyzdžiai</a>
           </div>
