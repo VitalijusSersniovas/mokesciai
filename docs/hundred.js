@@ -3,8 +3,19 @@
 (() => {
   const section = document.getElementById("simtas");
   const fields = [...section.querySelectorAll("select")];
-  const areas = buildSpendingBreakdown(10000);
   const params = new URLSearchParams(location.search);
+  // Links shared before the December release had area codes but no dataset identifier.
+  const legacy = params.get("budget") === "2024-cofog" ||
+    (!params.has("budget") && params.has("area-a") && params.has("area-b"));
+  const areas = legacy ? buildSpendingBreakdown(10000) : budgetPerHundred;
+  const heading = section.querySelector("#hundred-heading");
+  const sourceLabel = legacy ? "Eurostatas · COFOG · 2024 m." : "Finansų ministerija · " + budget2026.period;
+  if (legacy) {
+    heading.textContent = "Kur teko 100 € visų viešųjų išlaidų 2024 m.?";
+    section.querySelector("#hundred-basis").textContent = "Šia nuoroda pasidalyta pagal 2024 m. Lietuvos valdžios sektoriaus išlaidų duomenis.";
+    section.querySelector("#hundred-coverage").textContent = "Šis palyginimas apima konsoliduotas valstybės, savivaldybių ir socialinės apsaugos fondų išlaidas.";
+    section.querySelector("#current-budget").hidden = false;
+  }
   const selected = fields.map((field, i) => {
     field.replaceChildren(...areas.map(area => new Option(area.name, area.code)));
     return areas.find(area => area.code === params.get(field.id))?.code ?? ["GF07", "GF02"][i];
@@ -12,13 +23,24 @@
   if (selected[0] === selected[1]) selected[1] = areas.find(area => area.code !== selected[0]).code;
   fields.forEach((field, i) => { field.value = selected[i]; });
   const source = section.querySelector("#hundred-source");
-  source.href = spendingSource.url;
-  source.textContent = spendingSource.source;
+  source.href = legacy ? spendingSource.url : budget2026.url;
+  source.textContent = sourceLabel;
+  const list = section.querySelector("#budget-areas");
+  for (const area of areas) {
+    const row = document.createElement("div");
+    const name = document.createElement("dt");
+    const amount = document.createElement("dd");
+    name.textContent = area.name;
+    amount.textContent = money(area.subtotal);
+    row.append(name, amount);
+    list.append(row);
+  }
   const status = section.querySelector("#hundred-status");
   const fallback = section.querySelector("#hundred-url");
   const pair = () => fields.map(field => areas.find(area => area.code === field.value));
   function shareUrl() {
     const url = new URL(publicCalculatorUrl);
+    url.searchParams.set("budget", legacy ? "2024-cofog" : "2026-9men");
     fields.forEach(field => url.searchParams.set(field.id, field.value));
     url.hash = "simtas";
     return url.href;
@@ -65,8 +87,8 @@
     ctx.fillText("MANO MOKESČIŲ EURAS", 54, 70);
     ctx.fillStyle = "#fff";
     ctx.font = "750 72px system-ui";
-    ctx.fillText("Kaip Lietuva", 54, 166);
-    ctx.fillText("išleidžia 100 €?", 54, 250);
+    ctx.fillText("Kur teko 100 €", 54, 166);
+    ctx.fillText(legacy ? "viešųjų išlaidų?" : "valstybės biudžeto?", 54, 250, 792);
     rows.forEach((row, i) => {
       const y = 375 + 225 * i;
       ctx.fillStyle = "#13283e";
@@ -82,8 +104,8 @@
     });
     ctx.fillStyle = "#314757";
     ctx.font = "32px system-ui";
-    ctx.fillText("Iš kiekvieno 100 € visų šalies viešųjų išlaidų.", 54, 850, 790);
-    ctx.fillText("Šaltinis – Eurostatas · COFOG · " + spendingYear + " m.", 54, 908);
+    ctx.fillText(legacy ? "Visos valdžios sektoriaus išlaidos." : "Valstybės biudžeto pervesti asignavimai.", 54, 850, 790);
+    ctx.fillText(sourceLabel, 54, 908, 792);
     ctx.font = "600 30px system-ui";
     ctx.fillText(publicCalculatorUrl.replace(/^https?:\/\//, ""), 54, 1000, 790);
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png"));
@@ -97,7 +119,7 @@
       const file = new File([await cardBlob(rows)], "kaip-lietuva-isleidzia-100-euru.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], text: "Kaip Lietuva išleidžia 100 €? " + url });
+          await navigator.share({ files: [file], text: heading.textContent + " " + sourceLabel + " " + url });
           status.textContent = "Kortelė perduota dalijimuisi.";
           return;
         } catch (error) {

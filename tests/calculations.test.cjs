@@ -229,8 +229,8 @@ test('purchasing benchmarks apply the full amount separately to each price', () 
   assert.equal(comparePrice(868327, phone).quantity, 7);
   assert.equal(comparePrice(868327, referencePrices.find((price) => price.label === 'Skalbyklė')).quantity, 26);
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
-  assert.equal(diesel.cents, 217.1);
-  assert.equal(comparePrice(868327, diesel).quantity, 3999.6);
+  assert.equal(diesel.cents, 210);
+  assert.equal(comparePrice(868327, diesel).quantity, 4134.8);
   assert.equal(comparePrice(114899, phone).remaining, 114899);
   assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 20.1);
   assert.ok(referencePrices.every((price) => price.source.date.startsWith('2026')));

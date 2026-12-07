@@ -214,7 +214,7 @@
   function comparisonBasis(data) {
     const date = data.comparison?.priceChecked;
     const basis = "Kiekvienam palyginimui naudojama apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais.";
-    return date ? `${basis} Paskutinė kainos šaltinio patikra ${date}.` : basis;
+    return date ? `${basis} Naujausia nurodytų kainų patikra ${date}.` : basis;
   }
 
   function reportContent(data, photos, expandedSpending = false) {
@@ -243,7 +243,6 @@
         ${data.yearContext ? `<p class="tax-report-year-context">${escapeHtml(data.yearContext)}</p>` : ""}
         ${caveat ? `<p class="tax-report-caveat"><strong>Skaičiavimo pastaba.</strong> ${escapeHtml(caveat)}</p>` : ""}
       </header>
-      ${comparisonSection}
       <section aria-labelledby="tax-report-annual-tax-heading">
         <h2 id="tax-report-annual-tax-heading">${annualTaxHeading}</h2>
         <div class="tax-report-amount"><span>Bendra suma</span><strong>${escapeHtml(data.total)}</strong></div>
@@ -252,7 +251,10 @@
           <tbody>${reportRows(data.rows)}</tbody>
         </table>
       </section>
+      ${data.annualIncome?.length ? '<section><h2>Metinis atlyginimas</h2><table><tbody>' + reportRows(data.annualIncome) + '</tbody></table></section>' : ""}
       ${reportPurchaseDetails(data.purchases)}
+      ${comparisonSection}
+      ${data.budget ? '<section><h2>Kur teko 100 € valstybės biudžeto išlaidų?</h2><p>' + escapeHtml(data.budget.period) + ' · pervesti asignavimai su ES ir kita tarptautine parama. ' + sourceLink({ url: data.budget.url, source: "Finansų ministerija" }) + '</p><table><tbody>' + reportRows(data.budget.rows) + '</tbody></table></section>' : ""}
       ${reportSpendingDetails(data, expandedSpending)}
       ${reportInstitutionBudgets(data.institutions)}
       ${notesSection}`;
@@ -433,11 +435,14 @@
     return [
       [brand, `${data.year} m. mokesčių ataskaita`, preliminaryNotice, data.mode, data.yearContext].filter(Boolean).join("\n"),
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
-      comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
+
       paragraph(annualTaxHeading, [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
       paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).map((item) => [
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount), item.taxes, item.note,
       ].filter(Boolean).join("\n"))),
+      data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
+      comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
+      data.budget ? paragraph("Kur teko 100 € valstybės biudžeto išlaidų?", [data.budget.period + " · pervesti asignavimai su ES ir kita tarptautine parama", ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url]) : "",
       spendingDetails.length ? paragraph("Išlaidų papunkčiai", [
         spendingBasis(data.spendingYear),
         data.spendingPublication?.text,

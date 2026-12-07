@@ -153,7 +153,7 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(images.length, 2);
   const preview = dialog.find((element) => element.tag === 'article');
   assert.match(preview.innerHTML, /src="\.\/media\/palyginimai-maistas\.webp"/u);
-  const comparisonDates = /apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais\. Paskutinė kainos šaltinio patikra 2026-11-19\./u;
+  const comparisonDates = /apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais\. Naujausia nurodytų kainų patikra 2026-11-19\./u;
   assert.match(preview.innerHTML, comparisonDates);
   assert.match(dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value, comparisonDates);
   images.forEach((image) => image.onload());
@@ -174,7 +174,7 @@ test('report dialog gives a direct HTML download and a separate print document',
     './media/palyginimai-paslaugos.webp 0,512',
   ]);
   assert.doesNotMatch(html, /src="\.\/media\//u);
-  assert.ok(html.indexOf('Ką už šią sumą galima įsigyti?') < html.indexOf('Tavo sumokėti mokesčiai ir draudimo įmokos per metus'));
+  assert.ok(html.indexOf('Ką už šią sumą galima įsigyti?') > html.indexOf('Tavo sumokėti mokesčiai ir draudimo įmokos per metus'));
   const footer = dialog.find((element) => element.className === 'tax-export-footer');
   assert.ok(dialog.children.indexOf(preview) < dialog.children.indexOf(footer));
   assert.equal(footer.find((element) => element.textContent === 'Atsisiųsti HTML'), download);

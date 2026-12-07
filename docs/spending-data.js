@@ -221,3 +221,22 @@ function buildGpmBreakdown(cents, year = 2025) {
       : "https://www.vmi.lt/evmi/documents/20142/753727/NB_apzvalga_2025m%2B%281%29.pdf/b9db3445-2e7d-de44-8163-e4dd2e467107?t=1777545236783",
   };
 }
+
+// Finansų ministerija, funkcinė klasifikacija su ES ir kita tarptautine parama.
+// Šaltinio vienetas – tūkst. eurų. Skaičiuojama iš stulpelio „Pervesta asignavimų“.
+const budget2026 = {
+  period: "2026 m. sausis–rugsėjis",
+  total: 17958083.9,
+  url: "https://finmin.lrv.lt/public/canonical/1792732625/28179/LR%202026%20M.%20%209%20M%C4%96N.%20VALSTYB%C4%96S%20BIUD%C5%BDETO%20%20I%C5%A0LAID%C5%B2%20PLANINI%C5%B2%20IR%20FAKTINI%C5%B2%20DUOMEN%C5%B2%20ATASKAITA%20internetui2.pdf",
+  areas: [
+    ["GF10", "Socialinė apsauga", 5441123.2], ["GF04", "Ekonomika", 2781531.4],
+    ["GF09", "Švietimas", 2662999.4], ["GF02", "Gynyba", 2188404.8],
+    ["GF01", "Bendros valstybės paslaugos", 2075598.3], ["GF07", "Sveikatos apsauga", 1361797.6],
+    ["GF03", "Viešoji tvarka ir visuomenės apsauga", 791546.1],
+    ["GF08", "Poilsis, kultūra ir religija", 363475.0],
+    ["GF06", "Būstas ir komunalinis ūkis", 181654.2], ["GF05", "Aplinkos apsauga", 109953.8],
+  ],
+};
+const budgetPerHundred = budget2026.areas.map(([code, name, amount]) => ({
+  code, name, subtotal: Math.round(amount / budget2026.total * 10000),
+}));

@@ -174,9 +174,9 @@ test('price examples disclose the package or volume assumptions and skip missing
   const gas = purchaseForm('gas', 2026);
   gas.chooseBasis('quantity');
   gas.fill('quantity', 50);
-  assert.equal(gas.field('known-price').placeholder, 'Pvz., 99,53');
-  assert.match(gas.field('price-example-basis').textContent, /1,055.*0,53 kg/);
-  assert.equal(gas.result().missingPrice, true);
+  assert.equal(gas.field('known-price').placeholder, 'Pvz., 52,45');
+  assert.match(gas.field('price-example-basis').textContent, /1,049.*0,53 kg/);
+  assert.equal(gas.result().missingPrice, false);
 
   const heated = purchaseForm('heated', 2026);
   assert.equal(heated.field('price-example').hidden, true);
@@ -383,10 +383,10 @@ test('heating and hot water may be entered separately or as one bill', () => {
 test('2026 fuel estimates use dated LEA prices and the restored road diesel tariff', () => {
   const petrol = purchaseForm('petrol', 2026);
   petrol.fill('price', 30);
-  assert.equal(petrol.field('known-quantity').placeholder, 'Pvz., 17,4');
-  assert.equal(petrol.result().excise, 11702);
-  assert.equal(petrol.result().netPrice, 18050);
-  assert.match(petrol.result().estimate, /2026 m\. lapkričio 20 d\. iki 10 val\..*1,729 €\/l/);
+  assert.equal(petrol.field('known-quantity').placeholder, 'Pvz., 18,2');
+  assert.equal(petrol.result().excise, 12269);
+  assert.equal(petrol.result().netPrice, 17483);
+  assert.match(petrol.result().estimate, /2026 m\. gruodžio 7 d\. iki 10 val\..*1,649 €\/l/);
 
   petrol.setYear(2025);
   assert.equal(petrol.field('price').value, '30');
@@ -396,16 +396,16 @@ test('2026 fuel estimates use dated LEA prices and the restored road diesel tari
   const diesel = purchaseForm('diesel', 2026);
   diesel.chooseBasis('quantity');
   diesel.fill('quantity', 50);
-  assert.equal(diesel.field('known-price').placeholder, 'Pvz., 108,55');
-  assert.equal(diesel.result().price, 130260);
+  assert.equal(diesel.field('known-price').placeholder, 'Pvz., 105');
+  assert.equal(diesel.result().price, 126000);
   assert.equal(diesel.result().excise, 33216);
-  assert.equal(diesel.result().netPrice, 74437);
+  assert.equal(diesel.result().netPrice, 70916);
   assert.equal(diesel.result().estimatedTax, 'vat');
 });
 
 test('2026 annualized excise uses 2026 units and selected product category', () => {
   const inputs = [
-    ['gas', 50, null, 22254],
+    ['gas', 50, null, 11795],
     ['beer', 8, 5, 6115],
     ['beerReduced', 8, 5, 3058],
     ['lightWine', 2, null, 3552],
@@ -456,4 +456,42 @@ test('2026 VAT uses the current bill rate and requires reconfirming unavailable 
   other.fill('vat-rate', 0);
   other.setYear(2025);
   assert.equal(other.result().vat, 0);
+});
+
+test('household gas uses MWh for 2026 excise and flags a missing quantity', () => {
+  const gas = purchaseForm('homeGas', 2026);
+  gas.fill('service-price', 30);
+  assert.equal(gas.result().missingExcise, true);
+  gas.fill('gas-mwh', 1);
+  assert.equal(gas.result().excise, 600);
+  assert.equal(gas.result().vat, 6248);
+  gas.setYear(2025);
+  assert.equal(gas.result().excise, 0);
+  assert.equal(gas.result().missingExcise, false);
+});
+
+test('sweetened drinks use the selected sugar band and preserve historic VAT-only purchases', () => {
+  for (const [product, excise] of [['sweetLight', 178], ['sweetHigh', 504]]) {
+    const drink = purchaseForm(product, 2026);
+    drink.chooseBasis('quantity');
+    drink.fill('quantity', 2);
+    drink.fill('known-price', 5);
+    drink.field('included').checked = true;
+    assert.equal(drink.result().includedInDaily, true);
+    assert.equal(drink.result().excise, excise);
+    drink.setYear(2025);
+    assert.equal(drink.result().excise, 0);
+  }
+});
+
+test('changing LPG units across tax years preserves the physical quantity', () => {
+  const gas = purchaseForm('gas', 2026);
+  gas.chooseBasis('quantity');
+  gas.fill('quantity', 50);
+  const excise = gas.result().excise;
+  gas.setYear(2025);
+  assert.equal(gas.field('quantity').value, '26,5');
+  assert.equal(gas.result().excise, excise);
+  gas.setYear(2026);
+  assert.equal(gas.field('quantity').value, '50');
 });

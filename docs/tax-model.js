@@ -1,5 +1,12 @@
 "use strict";
 
+const currentFuel = {
+  date: "2026-12-07",
+  url: "https://www.ena.lt/Naujiena/kdk-20261207/",
+  description: "LEA vidurkis (2026 m. gruodžio 7 d. iki 10 val.)",
+  euroPerLitre: { petrol: 1.649, diesel: 2.100, gas: 1.049 },
+};
+
 const currency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
 const shortCurrency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const money = (cents) => currency.format(cents / 100);

@@ -19,18 +19,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur keliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=metine-suvestine-20261128">
-  <script src="./tax-model.js?v=tarifai-20261120" defer></script>
-  <script src="./spending-data.js?v=metines-sumos-20261120" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261207">
+  <script src="./tax-model.js?v=20261207" defer></script>
+  <script src="./spending-data.js?v=20261207" defer></script>
   <script src="./insurance-spending.js?v=tarifai-20261120" defer></script>
-  <script src="./purchases.js?v=metines-sumos-20261120" defer></script>
-  <script src="./report.js?v=metines-sumos-20261120" defer></script>
-  <script src="./comparison.js?v=tarifai-20261120" defer></script>
+  <script src="./purchases.js?v=20261207" defer></script>
+  <script src="./report.js?v=20261207" defer></script>
+  <script src="./comparison.js?v=20261207" defer></script>
   <script src="./share-card.js?v=macbook-20261120" defer></script>
   <script src="./sharing.js?v=ataskaita-20261120" defer></script>
   <script src="./defence-fund.js?v=tarifai-20261120" defer></script>
-  <script src="./calculator.js?v=metine-suvestine-20261128" defer></script>
-  <script src="./hundred.js?v=1" defer></script>
+  <script src="./calculator.js?v=20261207" defer></script>
+  <script src="./hundred.js?v=20261207" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -41,7 +41,7 @@
       </a>
       <nav aria-label="Puslapio navigacija">
         <a href="#skaiciuokle">Skaičiuoklė</a>
-        <a href="#dalintis">Dalytis</a>
+        <a href="#simtas">Biudžetas</a>
         <a class="nav-method" href="#metodika">Metodika</a>
       </nav>
     </div>
@@ -50,44 +50,17 @@
   <main class="shell">
     <section class="hero" aria-labelledby="main-title">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="flag" aria-hidden="true"></span> Lietuvos mokesčių skaičiuoklė</div>
-        <h1 id="main-title">Kur keliauja<br>tavo <em>mokesčiai?</em></h1>
-        <p>Apskaičiuok savo mokesčius ir įmokas. Pamatyk, kaip ši suma pasiskirstytų pagal viešųjų išlaidų sritis ir ką už ją galėtum įsigyti pagal naujausias patikrintas kainas.</p>
-        <a class="hero-cta" href="#skaiciuokle">Skaičiuoti savo mokesčius <span aria-hidden="true">↓</span></a>
-        <a class="hundred-jump" href="#simtas">Kaip Lietuva išleidžia 100 €?</a>
+        <h1 id="main-title">Kiek mokesčių <em>sumoki per metus?</em></h1>
+        <p>Įrašyk mėnesio atlyginimą arba pirkinių išlaidas. Gausi preliminarią metinę sumą.</p>
+        <a class="hundred-jump" href="#simtas">Kur teko 100 € valstybės biudžeto išlaidų?</a>
       </div>
-      <aside class="initiative-card" aria-labelledby="initiative-name">
-        <img class="initiative-photo" src="./media/vitalijus-sersniovas.webp" width="384" height="576" alt="" decoding="async">
-        <div class="initiative-copy">
-          <div class="initiative-label">Skaičiuoklės iniciatorius</div>
-          <h2 id="initiative-name">Vitalijus Šeršniovas</h2>
-          <p>Seimo narys, išrinktas Utenos apygardoje</p>
-          <a href="https://www.lrs.lt/sip/portal.show?p_a=498&amp;p_asm_id=90913&amp;p_k=1&amp;p_kade_id=10&amp;p_r=35299">Veikla Seime <span aria-hidden="true">→</span></a>
-        </div>
-      </aside>
-    </section>
-
-    <section class="public-share" id="dalintis" aria-labelledby="public-share-heading">
-      <div class="public-share-copy">
-        <h2 id="public-share-heading">Nusiųsk skaičiuoklę draugui</h2>
-        <p>Nuoroda atveria skaičiuoklę. Įvestos sumos ir rezultatai lieka tavo naršyklėje.</p>
-      </div>
-      <div class="public-share-actions">
-        <a class="secondary-button facebook-share" id="facebook-share" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F" target="_blank" rel="noopener noreferrer">Dalytis „Facebook“</a>
-        <button class="secondary-button" id="copy-site-link" type="button">Kopijuoti nuorodą</button>
-        <a class="comparison-action-link" id="email-site-link" href="mailto:?subject=Kur%20keliauja%20tavo%20mokes%C4%8Diai%3F&amp;body=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F">Siųsti el. paštu</a>
-      </div>
-      <div class="site-link-field" id="site-link-field" hidden>
-        <label for="site-link-value">Skaičiuoklės nuoroda</label>
-        <input id="site-link-value" type="url" readonly value="https://vitalijussersniovas.github.io/mokesciai/">
-      </div>
-      <p id="site-share-status" class="field-help share-feedback" role="status"></p>
     </section>
 
     <div class="workspace" id="skaiciuokle">
       <form id="tax-form" novalidate>
         <section class="input-card paper" aria-labelledby="income-heading">
-          <h2 id="income-heading">Pajamos ir įmokos</h2>
+          <h2 id="income-heading">Tavo pajamos</h2>
+          <details class="field-details income-settings"><summary id="income-type-label">Keisti pajamų rūšį</summary>
           <div class="field income-choice">
             <label for="income-mode">Ką nori apskaičiuoti?</label>
             <select id="income-mode" aria-controls="wages-panel pension-panel dividends-panel self-panel paid-panel">
@@ -99,19 +72,21 @@
               <option value="none">Tik pirkinių mokesčiai</option>
             </select>
           </div>
-
+          </details>
           <div id="wages-panel">
+            <div class="field">
+              <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
+              <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" placeholder="Pvz., 1 100" aria-describedby="wage-help"><span aria-hidden="true">€</span></div>
+              <p class="field-help" id="wage-help">Įvesk įprasto mėnesio sumą po mokesčių.</p>
+            </div>
+            <button type="button" class="text-action" id="use-example">Naudoti 1 100 €</button>
+            <details class="field-details"><summary>Atlyginimas ant popieriaus, NPD ir kaupimas</summary>
             <div class="field wage-basis-field">
               <label for="wage-basis">Kokią atlyginimo sumą žinai?</label>
               <select id="wage-basis">
                 <option value="net" selected>Į rankas</option>
                 <option value="gross">Ant popieriaus</option>
               </select>
-            </div>
-            <div class="field">
-              <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
-              <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" aria-describedby="wage-help"><span aria-hidden="true">€</span></div>
-              <p class="field-help" id="wage-help">Įvesk, kiek vidutiniškai gauni į rankas per mėnesį. Kintant atlyginimui ar turint kitų pajamų, įvertis gali skirtis nuo algalapio.</p>
             </div>
             <div class="field block-field" id="wage-npd-field">
               <label for="wage-npd">Ar darbdavys taikė NPD?</label>
@@ -137,6 +112,7 @@
                   <div class="money-field unit-months"><input id="disability-lower" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="disability-help"><span aria-hidden="true">mėn.</span></div>
                 </div>
               </div>
+            </details>
             </details>
           </div>
 
@@ -219,20 +195,24 @@
           </div>
         </section>
 
-        <section class="input-card buying-card paper" id="pirkiniai" aria-labelledby="buying-heading">
-          <h2 id="buying-heading">PVM ir akcizai</h2>
-          <h3 class="other-purchases-heading">Akcizinės prekės ir paslaugos</h3>
-          <p class="field-help buying-description">Įvesk, kiek įprastai išleidi arba nusiperki per mėnesį.</p>
-          <div id="purchase-list"></div>
-          <button id="add-purchase" class="secondary-button add-purchase" type="button"><span aria-hidden="true">+</span> Pridėti prekę ar paslaugą</button>
-          <section class="shop-purchases" aria-labelledby="shop-purchases-heading">
-            <h3 id="shop-purchases-heading">Įprasti pirkiniai parduotuvėse</h3>
-            <p>Maistas, drabužiai, higienos ir buities prekės.</p>
+        <details class="input-card paper purchase-panel" id="pirkiniai">
+          <summary>Pirkiniai ir namų sąskaitos</summary>
+          <button type="button" class="text-action" id="only-purchases">Skaičiuoti tik pirkinių mokesčius</button>
+          <div>
             <div class="field shop-purchases-standard">
-              <label for="vat-standard">Mėnesio išlaidos su 21 % PVM</label>
+              <label for="vat-standard">Kasdieniai pirkiniai per mėnesį</label>
               <div class="money-field"><input id="vat-standard" inputmode="decimal" autocomplete="off" placeholder="Pvz., 200" aria-describedby="vat-help"><span aria-hidden="true">€</span></div>
             </div>
-            <p class="field-help" id="vat-help">Įvesk, kiek vidutiniškai išleidi per mėnesį. Jei sunku prisiminti, pažiūrėk į čekius. Kiekvieną pirkinį įtrauk vieną kartą ir atimk taros užstatą.</p>
+            <p class="field-help" id="vat-help">Maistas, drabužiai ir buities prekės su 21 % PVM. Atimk taros užstatą.</p>
+            <div class="field block-field">
+              <label for="vat-home">Namų sąskaitos per mėnesį</label>
+              <div class="money-field"><input id="vat-home" inputmode="decimal" autocomplete="off" placeholder="Pvz., 121" aria-describedby="home-help"><span aria-hidden="true">€</span></div>
+              <p class="field-help" id="home-help"></p>
+            </div>
+            <details class="field-details"><summary>Degalai, akcizinės prekės ir atskiros paslaugos</summary>
+          <div id="purchase-list"></div>
+          <button id="add-purchase" class="secondary-button add-purchase" type="button"><span aria-hidden="true">+</span> Pridėti prekę ar paslaugą</button>
+            </details>
             <details class="field-details">
               <summary><span class="details-icon" aria-hidden="true">+</span> <span id="reduced-vat-summary">Pirkiniai su 12 % arba 5 % PVM</span></summary>
               <div class="vat-grid">
@@ -250,13 +230,8 @@
                 </div>
               </div>
             </details>
-            <details class="field-details">
-              <summary><span class="details-icon" aria-hidden="true">+</span> Įvesti atskiras prekes</summary>
-              <div id="other-purchase-list"></div>
-              <button id="add-other-purchase" class="secondary-button add-purchase" type="button">Pridėti atskirą prekę</button>
-            </details>
-          </section>
-        </section>
+          </div>
+        </details>
 
         <details class="field-details tax-year-choice">
           <summary><span class="details-icon" aria-hidden="true">+</span> Skaičiuoti už kitus metus</summary>
@@ -266,6 +241,7 @@
               <option value="2026" selected>2026 m.</option>
               <option value="2025">2025 m.</option>
             </select>
+            <p class="field-help" role="status" id="year-change-note"></p>
             <p class="field-help" id="tax-year-help">Jei skaičiuoji už ankstesnius metus, įvesk tų metų pajamas ir išlaidas.</p>
           </div>
         </details>
@@ -277,18 +253,8 @@
         </div>
       </form>
 
-      <section class="result-card" aria-labelledby="result-heading">
+      <section class="result-card" id="personal-result" hidden aria-labelledby="result-heading">
           <p class="result-message stale-message" id="stale-result" hidden>Duomenys pakeisti. Rodomas paskutinis skaičiavimas.</p>
-        <section class="total-card salary-card" id="salary-card" aria-labelledby="salary-heading" hidden>
-          <div class="total-top"><h2 id="salary-heading" tabindex="-1">Tavo atlyginimas per metus</h2><span class="result-period-label" id="salary-year"></span></div>
-          <p class="salary-caption" id="salary-caption"></p>
-          <p>Atlyginimas ant popieriaus</p><strong class="salary-gross" id="salary-gross"></strong>
-          <div class="salary-track" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="salary-line"><span>Į rankas po metinio perskaičiavimo</span><strong id="salary-net"></strong></div>
-          <details><summary class="salary-line"><span>Atlyginimo mokesčiai ir įmokos</span><strong id="salary-tax"></strong></summary><dl id="salary-lines"></dl></details>
-          <div class="salary-line" id="salary-saving" hidden><span>II pakopos pensijų kaupimas</span><strong></strong></div>
-          <p class="salary-caption" id="salary-entered" hidden></p>
-        </section>
         <div class="total-card" id="tax-total-card">
           <div class="total-top">
             <h2 id="result-heading" tabindex="-1">Tavo mokesčiai ir įmokos</h2>
@@ -298,6 +264,17 @@
           <div class="total-note"><span class="total-dot" aria-hidden="true"></span><span id="result-caption"></span></div>
         </div>
         <div class="breakdown paper">
+        <section class="salary-card annual-pay" id="salary-card" aria-labelledby="salary-heading" hidden>
+          <div class="total-top"><h2 id="salary-heading" tabindex="-1">Tavo atlyginimas per metus</h2><span class="result-period-label" id="salary-year"></span></div>
+          <p class="salary-caption" id="salary-caption"></p>
+          <p>Atlyginimas ant popieriaus</p><strong class="salary-gross" id="salary-gross"></strong>
+          <div class="salary-track" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="salary-line"><span>Į rankas po metinio perskaičiavimo</span><strong id="salary-net"></strong></div>
+          <details><summary class="salary-line"><span>Atlyginimo mokesčiai ir įmokos</span><strong id="salary-tax"></strong></summary><dl id="salary-lines"></dl></details>
+          <div class="salary-line" id="salary-saving" hidden><span>II pakopos pensijų kaupimas</span><strong></strong></div>
+          <p class="salary-caption" id="salary-entered" hidden></p>
+        </section>
+
           <p class="result-message result-year-context" id="result-year-context"></p>
           <p class="result-message preliminary-notice"><strong>Skaičiuoklė teikia preliminarius duomenis.</strong></p>
           <p class="result-message" id="amount-kind"></p>
@@ -339,27 +316,61 @@
 
         </div>
         <div class="report-actions paper">
+          <label class="check-field"><input type="checkbox" id="full-report"> Į ataskaitą įtraukti kainų palyginimus ir istorinius išlaidų duomenis</label>
           <div class="report-buttons">
             <button type="button" id="view-report" class="secondary-button report-main-button">Peržiūrėti ataskaitą</button>
             <button type="button" id="share-result" class="secondary-button">Dalytis suvestine</button>
           </div>
           <p id="report-error" class="error report-error" role="alert" tabindex="-1" hidden></p>
-          <p class="field-help" id="report-help">Kol neįvedei savo duomenų, gali atsidaryti pavyzdžio ataskaitą ir suvestinę.</p>
+          <p class="field-help" id="report-help">Ataskaitoje rasi savo įvestų sumų išklotinę.</p>
           <div class="result-links">
+            <a class="comparison-jump" href="#pirkiniai" id="edit-purchases">Keisti mėnesio išlaidas ↑</a>
             <a class="comparison-jump" href="#palyginimas">Peržiūrėti palyginimus ↓</a>
-            <a class="comparison-jump" href="#islaidos">Peržiūrėti išlaidų paskirstymą ↓</a>
+            <a class="comparison-jump" href="#simtas">Peržiūrėti biudžeto išlaidas ↓</a>
           </div>
         </div>
         <p class="sr-only" id="result-announcement" role="status"></p>
       </section>
+    <section class="hundred paper" id="simtas" aria-labelledby="hundred-heading">
+      <h2 id="hundred-heading">Kur teko 100 € valstybės biudžeto išlaidų?</h2>
+      <p id="hundred-basis">2026 m. sausis–rugsėjis. Palygink dvi sritis pagal Finansų ministerijos paskelbtus pervestus asignavimus, įskaitant ES ir kitą tarptautinę paramą.</p>
+      <div class="hundred-pair">
+        <div class="field"><label for="area-a">Pirmoji sritis</label><select id="area-a"></select><output for="area-a"></output><div class="hundred-track" aria-hidden="true"><i></i></div></div>
+        <div class="field"><label for="area-b">Antroji sritis</label><select id="area-b"></select><output for="area-b"></output><div class="hundred-track" aria-hidden="true"><i></i></div></div>
+      </div>
+      <details class="field-details"><summary>Visos dešimt sričių</summary><dl class="budget-list" id="budget-areas"></dl>
+        <p class="field-help" id="hundred-coverage">Tai valstybės biudžeto pervedimai. Savivaldybių, „Sodros“ ir PSDF savarankiškos išlaidos turi atskirus biudžetus. Asmeninės įmokos gavėjo šis palyginimas neparodo.</p></details>
+      <p class="field-help"><a id="current-budget" href="./#simtas" hidden>Atverti 2026 m. valstybės biudžeto palyginimą</a></p>
+      <p class="field-help"><a id="hundred-source"></a></p>
+      <div class="report-buttons"><button class="secondary-button report-main-button" type="button" id="share-hundred">Pasidalyti palyginimu</button><button class="secondary-button" type="button" id="copy-hundred">Kopijuoti palyginimo nuorodą</button></div>
+      <input id="hundred-url" type="url" aria-label="Palyginimo nuoroda kopijavimui" readonly hidden>
+      <p id="hundred-status" role="status"></p>
+    </section>
     </div>
 
-    <section class="comparison paper" id="palyginimas" aria-labelledby="comparison-heading">
+    <section class="public-share" id="dalintis" aria-labelledby="public-share-heading">
+      <div class="public-share-copy">
+        <h2 id="public-share-heading">Nusiųsk skaičiuoklę draugui</h2>
+        <p>Nuoroda atveria skaičiuoklę. Įvestos sumos ir rezultatai lieka tavo naršyklėje.</p>
+      </div>
+      <div class="public-share-actions">
+        <a class="secondary-button facebook-share" id="facebook-share" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F" target="_blank" rel="noopener noreferrer">Dalytis „Facebook“</a>
+        <button class="secondary-button" id="copy-site-link" type="button">Kopijuoti nuorodą</button>
+        <a class="comparison-action-link" id="email-site-link" href="mailto:?subject=Kur%20keliauja%20tavo%20mokes%C4%8Diai%3F&amp;body=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F">Siųsti el. paštu</a>
+      </div>
+      <div class="site-link-field" id="site-link-field" hidden>
+        <label for="site-link-value">Skaičiuoklės nuoroda</label>
+        <input id="site-link-value" type="url" readonly value="https://vitalijussersniovas.github.io/mokesciai/">
+      </div>
+      <p id="site-share-status" class="field-help share-feedback" role="status"></p>
+    </section>
+
+    <section class="comparison paper" id="palyginimas" hidden aria-labelledby="comparison-heading">
       <div class="comparison-header">
         <div>
           <div class="section-kicker">Perkamosios galios palyginimas</div>
           <h2 id="comparison-heading" tabindex="-1">Ką už šią sumą galima įsigyti?</h2>
-          <p>Kiekvienam palyginimui naudojama apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais. Paskutinė kainos šaltinio patikra <time id="comparison-checked" datetime="2026-11-20">2026-11-20</time>.</p>
+          <p>Kiekvienam palyginimui naudojama apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais. Paskutinį kartą degalų kainos atnaujintos <time id="comparison-checked" datetime="2026-12-07">2026-12-07</time>.</p>
         </div>
         <div class="comparison-basis">
           <strong id="comparison-total">—</strong>
@@ -404,20 +415,8 @@
       <p class="comparison-source-note">Prie kiekvienos kainos nurodytas jos šaltinis ir laikotarpis arba patikros data. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
     </section>
 
-    <section class="hundred paper" id="simtas" aria-labelledby="hundred-heading">
-      <h2 id="hundred-heading">Kaip Lietuva išleidžia 100 €?</h2>
-      <p>Pasirink dvi sritis ir palygink, kiek iš kiekvieno 100 € viešųjų išlaidų joms teko.</p>
-      <div class="hundred-pair">
-        <div class="field"><label for="area-a">Pirmoji sritis</label><select id="area-a"></select><output for="area-a"></output><div class="hundred-track" aria-hidden="true"><i></i></div></div>
-        <div class="field"><label for="area-b">Antroji sritis</label><select id="area-b"></select><output for="area-b"></output><div class="hundred-track" aria-hidden="true"><i></i></div></div>
-      </div>
-      <p class="field-help"><a id="hundred-source"></a></p>
-      <div class="report-buttons"><button class="secondary-button report-main-button" type="button" id="share-hundred">Pasidalyti palyginimu</button><button class="secondary-button" type="button" id="copy-hundred">Kopijuoti palyginimo nuorodą</button></div>
-      <input id="hundred-url" type="url" aria-label="Palyginimo nuoroda kopijavimui" readonly hidden>
-      <p id="hundred-status" role="status"></p>
-    </section>
-
-    <section class="spending paper" id="islaidos" aria-labelledby="spending-heading">
+    <details class="spending paper" id="islaidos" aria-label="Istorinė išklotinė">
+      <summary class="section-summary">Istorinė išklotinė · 2024 m. viešosios išlaidos ir draudimo įmokos</summary>
       <div class="spending-header">
         <div class="section-kicker">Lietuva · 2024 m. išlaidų proporcijos</div>
         <h2 id="spending-heading">Viešųjų išlaidų paskirstymas</h2>
@@ -534,9 +533,10 @@
           </div>
         </details>
       </div>
-    </section>
+    </details>
 
-    <section class="comparison paper" id="lrt-finansavimas" aria-labelledby="lrt-heading">
+    <details class="comparison paper" id="lrt-finansavimas" aria-label="Įstaigų palyginimas">
+      <summary class="section-summary">LRT ir kitos įstaigos · 2025 m. vienam gyventojui</summary>
       <div class="comparison-header">
         <div>
           <div class="section-kicker">2025 m. valstybės biudžetas</div>
@@ -549,9 +549,10 @@
         <a href="https://dgs-p.eige.europa.eu/data/view?code=ta_demigr_dem_pop_bal__demo_gind">Eurostatas per EIGE · Vidutinis gyventojų skaičius</a>
         <a href="https://apie.lrt.lt/api/uploads/LRT_ataskaita_2025_full_WEB_3bc8c744e0.pdf#page=96">LRT · 2025 m. finansavimo tvarka</a>
       </div>
-    </section>
+    </details>
 
-    <section class="method" id="metodika" aria-labelledby="method-heading">
+    <details class="method" id="metodika" aria-label="Metodika ir šaltiniai">
+      <summary class="section-summary">Metodika ir šaltiniai</summary>
       <h2 id="method-heading">Metodika ir šaltiniai</h2>
       <div class="method-grid">
         <article class="method-card">
@@ -579,11 +580,12 @@
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Jei benzinui ar dyzelinui įvestos tik išlaidos arba tik kiekis, trūkstamą reikšmę įvertiname pagal pirkiniui nurodytą Lietuvos mažmeninę kainą ir jos datą. Kai kitiems pirkiniams trūksta kainos ar kiekio, rezultatas parodo, kurio mokesčio apskaičiuoti nepavyko.</p>
-          <p>Prie kiekio rodomos orientacinės mėnesio išlaidos pagal eilutėje nurodytą kainą. Pasirinkus kiekį, benzino ir dyzelino PVM įverčiui naudojama vidutinė degalų kaina, kol įvesi savo išlaidas. Kitų prekių PVM apskaičiuojamas pagal įvestas išlaidas.</p>
+          <p>Prie kiekio rodomos orientacinės mėnesio išlaidos pagal eilutėje nurodytą kainą. Pasirinkus kiekį, benzino, dyzelino ir 2026 m. automobilinių dujų PVM įverčiui naudojama vidutinė degalų kaina, kol įvesi savo išlaidas. Kitų prekių PVM apskaičiuojamas pagal įvestas išlaidas.</p>
           <p>2026 m. metiniam pirkinių įverčiui taikome 2026 m. lapkričio 20 d. galiojusius tarifus. Kai tarifas per metus keitėsi, įvertis parodo 12 mėnesių sumą pagal šiuos tarifus.</p>
           <div class="source-links">
             <a href="https://www.vmi.lt/evmi/documents/20142/390965/PVM%C4%AE%2Bkomentaras%2B%28aktuali%2Bredakcija%2B2026-03-27%29.pdf/f6d2b91a-2a6b-19fe-8606-8a163daddb36?t=1774603969952">VMI · 2026 m. PVM tarifai (19 straipsnis)</a>
-            <a href="https://www.ena.lt/Naujiena/kdk-20261120/">Lietuvos energetikos agentūra · 2026-11-20 degalų kainos</a>
+            <a href="https://www.vmi.lt/evmi/akcizu-pakeitimai-nuo-2026-m.">VMI · saldintų gėrimų ir gamtinių dujų akcizai</a>
+            <a href="https://www.ena.lt/Naujiena/kdk-20261207/">Lietuvos energetikos agentūra · 2026-12-07 degalų kainos</a>
             <a href="https://www.e-tar.lt/rs/lasupplement/652b3451a51211f0a34db2fbd35a03b2/434b6a03c05e11f092fda1fd0c194cc5/">Valstybės duomenų agentūra · Automobilių dujų perskaičiavimo koeficientas (EN-01, kodas 1101)</a>
             <a href="https://www.vmi.lt/evmi/lt/lengvatinis-5-proc.-pvm-tarifas-19-str.-">VMI · 5 % PVM</a>
             <a href="https://www.vmi.lt/evmi/documents/20142/391113/PVM%2Bklasifikatorius%2B2025-12-16.pdf/18dadf9b-5b2a-9c17-f262-cc1d2771ff7c?t=1765865860904">VMI · 2025 m. PVM tarifų klasifikatorius</a>
@@ -614,11 +616,11 @@
           <div><dt>Kiti pirkiniai už 121 € per mėnesį (21 % PVM)</dt><dd>121 € × 12 mėnesių × 21 ÷ 121 = 252 € PVM per metus.</dd></div>
         </dl>
       </details>
-    </section>
+    </details>
 
     <noscript><p class="error">Skaičiuoklei reikia „JavaScript“. Įjunk jį savo naršyklėje.</p></noscript>
   </main>
-  <footer><div class="shell footer-inner"><span>Mano mokesčių euras</span><span>Rezultatai preliminarūs</span></div></footer>
+  <footer><div class="shell initiative-credit">Skaičiuoklės iniciatorius · <a href="https://www.lrs.lt/sip/portal.show?p_a=498&amp;p_asm_id=90913&amp;p_k=1&amp;p_kade_id=10&amp;p_r=35299">Vitalijus Šeršniovas</a></div><div class="shell footer-inner"><span>Mano mokesčių euras</span><span>Rezultatai preliminarūs</span></div></footer>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6defc5f9c0554448a1b8657f87553349"}'></script>
 </body>
