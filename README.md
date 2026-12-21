@@ -21,7 +21,7 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 Temos ir pavyzdiniai kiekiai aprašyti `docs/basket.js`. „Sudėk krepšelį už mane“ pasiūlo iki penkių prekių. „Nustebink mane“ keičia jų derinį. Pasiūlymus galima taisyti, grąžinti ankstesnį variantą ar papildyti savo pirkiniais. Pavyzdžiai iliustruoja perkamąją galią. Įvedus kontrolinio pavyzdžio sumas iš toliau pateiktos patikros, pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
 
-Įraše pateikiami visi virtualūs pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Viename PNG telpa iki penkių eilučių. Ilgesniam sąrašui sukuriami keli paveikslėliai su abiem bendromis sumomis ir likučiu. Nuoroda į skaičiuoklę neturi finansinių parametrų. Lankytojas įrašą paskelbia per įrenginio dalijimosi langą arba pats įkelia paveikslėlius ir įklijuoja tekstą.
+Įraše pateikiami visi virtualūs pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Paveikslėlio viršuje išryškinta metinė mokesčių ir įmokų suma. Viename 1 080 × 1 350 taškų PNG telpa iki penkių pirkinių. Keturių ar penkių pirkinių nuotraukas išdėstome dviem eilėmis, o šalia rodome krepšelio vertę ir likutį. Ilgesniam sąrašui sukuriami keli paveikslėliai su viso krepšelio sumomis. Nuoroda į skaičiuoklę neturi finansinių parametrų. Lankytojas įrašą paskelbia per įrenginio dalijimosi langą arba pats įkelia paveikslėlius ir įklijuoja tekstą.
 
 ## Palaikymas
 

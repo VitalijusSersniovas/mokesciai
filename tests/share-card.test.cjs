@@ -147,7 +147,7 @@ test('basket PNG pages show every item, the full balance and the split without p
     assert.equal(canvas.height,1350);
     assert.deepEqual(drawnText.filter(t=>t.startsWith('Prekė ')),items.map(i=>i.label));
     assert.equal(drawnImages.length,n-1);
-    assert.ok(drawnText.includes('būčiau galėjęs įsigyti visa tai!'));
+    assert.ok(drawnText.includes('Už šią sumą būčiau galėjęs įsigyti visa tai!'));
     assert.equal(drawnText.filter(t=>t==='2 vnt. × 3,25 €').length,n);
     for (const value of ['154,00 €','150,00 €','4,00 €']) {
       assert.equal(drawnText.filter(t=>t===value).length,pictures.length);
@@ -158,6 +158,55 @@ test('basket PNG pages show every item, the full balance and the split without p
     assert.ok(drawnPositions.every(({x,y})=>x>=0 && x<=1080 && y>0 && y<1350));
     assert.doesNotMatch(drawnText.join(' '),/private|secret|arba/);
   }
+});
+
+test('annual taxes lead the basket card, with full-size uncropped photos and separate shopping amounts', async () => {
+  for (const n of [1, 2, 3, 4, 5]) {
+    const {makeBasketCards, drawnText, drawnPositions, drawnImages, canvas} = setup();
+    const items = [7, 6, 27, 3, 20].slice(0, n).map((photo, i) => ({
+      label:'Prekė ' + i, photo, quantity:'1 vnt.', price:'10,00 €', amount:'10,00 €',
+    }));
+    const basket = {total:'100,00 €', spent:n*10 + ',00 €', left:(100-n*10) + ',00 €', items};
+    await makeBasketCards({basket, year:2026, phrase:'galėčiau įsigyti'});
+    const size = line => Number(line.font.match(/(\d+)px/)[1]);
+    const total = drawnPositions.find(line => line.value === basket.total);
+    assert.equal(canvas.width, 1080);
+    assert.equal(canvas.height, 1350);
+    assert.ok(drawnText.includes('Per metus sumokėti mokesčiai ir įmokos'));
+    assert.ok(!drawnText.join(' ').includes('darbdavio įmoka'));
+    assert.equal(total.x, canvas.width / 2);
+    assert.ok(total.y < canvas.height / 4 && size(total) >= 110);
+    assert.ok(drawnPositions.every(line => line === total || size(line) < size(total) / 2));
+    assert.equal(drawnImages.length, n);
+    for (const [, , , sw, sh, x, y, w, h] of drawnImages) {
+      assert.ok(Math.abs(sw - 768) < .01 && Math.abs(sh - 512) < .01);
+      assert.ok(Math.abs(w / h - 1.5) < .01);
+      assert.ok(x >= 0 && x + w <= canvas.width && y > total.y && y + h < canvas.height);
+      assert.ok(w >= [0, 680, 450, 295, 320, 320][n]);
+    }
+    if (n >= 4) {
+      assert.equal(new Set(drawnImages.map(image => image[6])).size, 2);
+      assert.equal(new Set(drawnImages.map(image => image[5])).size, 3);
+      assert.equal(new Set(drawnImages.map(image => image[5] + '/' + image[6])).size, n);
+      const last = drawnImages.at(-1);
+      assert.ok(drawnPositions.find(line => line.value === basket.spent).x > last[5] + last[7]);
+    }
+  }
+});
+
+test('long personal product names use two lines and stay between image and calculation', async () => {
+  const {makeBasketCards, drawnPositions} = setup();
+  const label = 'Mano pasirinktas dviratis su amortizatoriais';
+  const items = Array.from({length:5}, (_, i) => ({
+    label:i ? 'Prekė ' + i : label, photo:i || null, quantity:'1 vnt.', price:'12,00 €', amount:'12,00 €',
+  }));
+  await makeBasketCards({basket:{total:'70,00 €', spent:'60,00 €', left:'10,00 €', items}, year:2026, phrase:'galėčiau įsigyti'});
+  const start = drawnPositions.findIndex(line => line.value === 'M');
+  assert.ok(start > 0);
+  const [a, b, calculation] = drawnPositions.slice(start + 1, start + 4);
+  assert.equal(a.value + ' ' + b.value, label);
+  assert.ok(a.y < b.y && b.y < calculation.y);
+  assert.equal(calculation.value, '1 vnt. × 12,00 €');
 });
 
 test('obsolete basket images stop rendering when the user changes a quantity',async()=>{

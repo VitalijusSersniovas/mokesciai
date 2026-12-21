@@ -240,76 +240,168 @@
 
   function basketPostPage(ctx, data, products, images, page, pages) {
     const {basket, phrase, year, example, caveats, url} = data;
-    const {width, height, margin: x} = format;
-    const w = width - 2 * x;
-    const box = (left, top, wide, high, radius, color) => {
-      roundedRect(ctx, left, top, wide, high, radius);
+    const {width, height} = format;
+    const x = 42, w = width - 2 * x, center = width / 2;
+    const top = 432, bottom = 1180, gap = 18;
+    const mint = "#aaf5cd", dark = "#073f39";
+    const box = (left, y, wide, high, radius, color) => {
+      roundedRect(ctx, left, y, wide, high, radius);
       ctx.fillStyle = color;
       ctx.fill();
     };
-    const label = (text, left, top, size, color, maxWidth, align = "left", weight = 700) =>
-      type(ctx, text, left, top, size, color, {maxWidth, align, weight});
+    const label = (text, left, y, size, color, maxWidth, align = "left", weight = 700) =>
+      type(ctx, text, left, y, size, color, {maxWidth, align, weight});
+    const centered = (text, y, size, color, weight) => label(text, center, y, size, color, w, "center", weight);
+
+    // Keep the annual taxes visually separate from the price of this basket.
+    ctx.save();
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = "#15584d";
+    ctx.lineWidth = 3;
+    for (const radius of [171, 201, 231, 261]) {
+      ctx.beginPath();
+      ctx.arc(width + 75, 323, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.fillStyle = colors.background;
-    ctx.fillRect(0,0,width,height);
-    box(x,32,49,49,13,colors.teal);
-    label("€",x+24,68,31,colors.white,43,"center");
-    label("Kur nukeliauja tavo mokesčiai?",x+63,66,26,colors.ink,510);
+    ctx.fillRect(0, 340, width, height - 340);
+    box(x, 23, 48, 48, 13, mint);
+    label("€", x + 24, 58, 32, dark, 40, "center");
+    label("Kur nukeliauja tavo mokesčiai?", x + 62, 57, 28, colors.white, 520);
     const pageTag = pages > 1 ? "   ·   " + (page + 1) + " / " + pages : "";
-    label(year + (example ? " M. PAVYZDYS" : " M. KREPŠELIS") + pageTag,width-x,66,24,colors.teal,370,"right");
-    label("Už per metus sumokėtus mokesčius ir įmokas",x,144,46,colors.ink,w);
-    label(phrase + " visa tai!",x,214,65,colors.teal,w);
-    const single = products.length === 1;
-    const gap = 13;
-    const itemHeight = (586 - (products.length - 1) * gap) / products.length;
-    products.forEach((product, index) => {
-      const top = 250 + (itemHeight + gap) * index;
-      const photoH = single ? 386 : itemHeight;
-      const photoW = photoH * 1.5;
-      const photoX = single ? (width-photoW)/2 : x;
-      box(x,top,w,itemHeight,19,colors.white);
+    label(year + (example ? " M. PAVYZDYS" : " M. KREPŠELIS") + pageTag, width - x, 56, 26, mint, 390, "right");
+    ctx.fillStyle = "#367067";
+    ctx.fillRect(x, 89, w, 2);
+    const shift = basket.employer ? 0 : 25;
+    centered("Per metus sumokėti mokesčiai ir įmokos", 143 + shift, 37, colors.white);
+    centered(basket.total, 258 + shift, 132, mint, 800);
+    if (basket.employer) {
+      const split = "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer;
+      centered(split, 309, 30, colors.white, 500);
+    }
+    centered("Už šią sumą " + phrase + " visa tai!", 403, 47, colors.ink);
+
+    function photo(product, left, y, wide) {
+      // Preserve the full 3:2 tile, even for tall items like a scooter.
+      const high = wide / 1.5;
       ctx.save();
-      roundedRect(ctx,photoX,top,photoW,photoH,18);
+      roundedRect(ctx, left, y, wide, high, 20);
       ctx.clip();
-      const image = product.photo == null ? null : images.get(Math.floor(product.photo/4));
+      const image = product.photo == null ? null : images.get(Math.floor(product.photo / 4));
       if (image) {
-        drawSheetTile(ctx, image, {tile:product.photo%4}, photoX,top,photoW,photoH);
+        drawSheetTile(ctx, image, {tile:product.photo % 4}, left, y, wide, high);
       } else {
         ctx.fillStyle = colors.lightTeal;
-        ctx.fillRect(photoX,top,photoW,photoH);
-        label(Array.from(product.label)[0].toLocaleUpperCase("lt"),photoX+photoW/2,top+photoH*.67,
-          Math.min(115,photoH*.58),colors.teal,photoW-16,"center");
+        ctx.fillRect(left, y, wide, high);
+        label(Array.from(product.label)[0].toLocaleUpperCase("lt"), left + wide / 2, y + high * .66,
+          Math.min(140, high * .58), colors.teal, wide - 16, "center");
       }
       ctx.restore();
-      const start = x + (single ? 24 : photoW + 22);
-      const end = width-x-22;
-      const max = end - start;
-      const middle = top + (single ? photoH + (itemHeight - photoH) / 2 : itemHeight / 2);
-      const large = products.length <= 2;
-      label(product.label,start,middle-(large ? 19 : 6),large ? 41 : 34,colors.ink,max);
-      label(product.quantity + " × " + product.price,start,middle+(large ? 47 : 34),large ? 33 : 28,colors.muted,max*.57,"left",600);
-      label(product.amount,end,middle+(large ? 47 : 34),large ? 42 : 36,colors.teal,max*.40,"right");
-    });
+    }
 
-    box(x,866,w,280,25,colors.teal);
-    const start = x+28, end = width-x-28;
-    const labelValue = (name, value, top, size, color, weight) => {
-      label(name,start,top,size,color,485,"left",weight);
-      label(value,end,top,size,color,396,"right",700);
-    };
-    labelValue(pages > 1 ? "Viso krepšelio vertė" : "Krepšelio vertė",basket.spent,914,34,colors.white,700);
-    labelValue("Dar liktų",basket.left,955,30,"#a4f6cf",600);
-    ctx.fillStyle = "#478576";
-    ctx.fillRect(start,975,end-start,2);
-    const split = basket.employer ? "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer
-      : "Mano metiniai mokesčiai ir įmokos";
-    label(split,start,1020,28,colors.lightTeal,end-start,"left",600);
-    labelValue("Bendra metinė suma",basket.total,1100,47,colors.white,700);
-    label("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""),x,1186,23,colors.muted,w,"left",500);
-    label("O ką įsigytum tu?",x,1241,34,colors.teal,340);
+    function caption(product, middle, base, available, size) {
+      // Give long names two lines. Split at a space near the middle if possible.
+      const title = product.label;
+      ctx.font = canvasFont(700, size);
+      if (ctx.measureText(title).width > available * 1.2) {
+        const chars = Array.from(title);
+        const mid = Math.floor(chars.length / 2);
+        let cut = mid;
+        for (let d = 0; d < mid / 2; d++) {
+          if (chars[mid - d] === " ") { cut = mid - d; break; }
+          if (chars[mid + d] === " ") { cut = mid + d; break; }
+        }
+        label(chars.slice(0, cut).join(""), middle, base - 16, 27, colors.ink, available, "center");
+        label(chars.slice(cut).join("").trimStart(), middle, base + 13, 27, colors.ink, available, "center");
+      } else {
+        label(title, middle, base, size, colors.ink, available, "center");
+      }
+    }
+
+    const cost = pages > 1 ? "Viso krepšelio vertė" : "Krepšelio vertė";
+    const calculation = product => product.quantity + " × " + product.price;
+    if (products.length >= 4) {
+      const col = (w - 2 * gap) / 3;
+      const row = (bottom - top - gap) / 2;
+      products.forEach((product, index) => {
+        const left = x + index % 3 * (col + gap);
+        const y = top + Math.floor(index / 3) * (row + gap);
+        const mid = left + col / 2;
+        box(left, y, col, row, 22, colors.white);
+        photo(product, left, y, col);
+        caption(product, mid, y + row - 108, col - 16, 32);
+        label(calculation(product), mid, y + row - 65, 29, colors.muted, col - 18, "center", 500);
+        label(product.amount, mid, y + row - 17, 41, colors.teal, col - 20, "center");
+      });
+
+      // The unoccupied part of the second row holds the two basket amounts.
+      const left = x + (products.length - 3) * (col + gap);
+      const y = bottom - row, wide = width - left - x, mid = left + wide / 2;
+      box(left, y, wide, row, 22, "#d5eee0");
+      drawBasketIcon(ctx, mid, y + 60);
+      label(cost, mid, y + 143, 32, dark, wide - 28, "center");
+      label(basket.spent, mid, y + 199, 48, dark, wide - 28, "center");
+      ctx.fillStyle = "#9dcab6";
+      ctx.fillRect(left + 30, y + 230, wide - 60, 2);
+      label("Dar liktų", mid, y + 281, 31, colors.teal, wide - 28, "center", 500);
+      label(basket.left, mid, y + 334, 44, colors.teal, wide - 28, "center");
+    } else {
+      const row = (bottom - top - 102 - gap * products.length) / products.length;
+      const single = products.length === 1;
+      const photoW = (single ? row - 160 : row) * 1.5;
+      products.forEach((product, index) => {
+        const y = top + (row + gap) * index;
+        const mid = single ? center : x + (w + photoW) / 2;
+        const available = w - (single ? 0 : photoW) - 48;
+        const base = y + (single ? row - 115 : row / 2 - 43);
+        box(x, y, w, row, 22, colors.white);
+        photo(product, single ? center - photoW / 2 : x, y, photoW);
+        caption(product, mid, base, available, 42);
+        label(calculation(product), mid, base + 49, 34, colors.muted, available, "center", 500);
+        label(product.amount, mid, base + 102, 47, colors.teal, available, "center");
+      });
+      box(x, bottom - 102, w, 102, 20, "#d5eee0");
+      ctx.fillStyle = "#9dcab6";
+      ctx.fillRect(center - 1, bottom - 84, 2, 66);
+      for (const [index, title, amount] of [[0, cost, basket.spent], [1, "Dar liktų", basket.left]]) {
+        const mid = x + w * (.25 + index / 2);
+        label(title, mid, bottom - 65, 29, dark, w / 2 - 36, "center", 500);
+        label(amount, mid, bottom - 17, 43, dark, w / 2 - 36, "center");
+      }
+    }
+
+    centered("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""), 1219, 25, colors.muted, 500);
+    ctx.fillStyle = "#c5d5ca";
+    ctx.fillRect(x, 1241, w, 2);
+    label("O ką įsigytum tu?", x, 1290, 35, colors.teal, 364);
     const host = publicHost(url);
-    if (host) label(host,width-x,1241,26,colors.teal,w-353,"right");
-    label("Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51",
-      x,1300,22,colors.muted,w,"left",500);
+    if (host) label(host, width - x, 1290, 29, colors.teal, w - 380, "right");
+    centered("Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51",
+      1328, 24, colors.muted, 500);
+  }
+
+  function drawBasketIcon(ctx, x, y) {
+    ctx.save();
+    ctx.lineWidth = 6;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.strokeStyle = colors.teal;
+    ctx.beginPath();
+    ctx.moveTo(x - 43, y - 9);
+    ctx.lineTo(x + 43, y - 9);
+    ctx.moveTo(x - 36, y - 9);
+    ctx.lineTo(x - 26, y + 29);
+    ctx.lineTo(x + 26, y + 29);
+    ctx.lineTo(x + 36, y - 9);
+    for (const side of [-1, 1]) {
+      ctx.moveTo(x + side * 25, y - 9);
+      ctx.lineTo(x + side * 9, y - 32);
+      ctx.moveTo(x + side * 9, y + 4);
+      ctx.lineTo(x + side * 9, y + 16);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   async function makeBasketCards(data, stillCurrent = () => true) {
