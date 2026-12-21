@@ -110,6 +110,12 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
   display:block; color:var(--danger); background:#fff2f3; font-weight:600; font-size:.92rem; padding:12px; border-radius:9px; margin:10px 0
 }
 .field-error { padding:4px 0; background:none }
+.report-error a {
+  display:flex; align-items:center; justify-content:center; width:fit-content; max-width:100%;
+  min-height:46px; margin-top:11px; padding:10px 14px; background:white; border:1px solid currentColor;
+  border-radius:9px; text-align:center; text-decoration:none; line-height:1.28
+}
+@media (max-width:600px) { .report-error a { width:100% } }
 .result-message,.stale-message,.stale #asmeninis-biudzetas::before { color:#794006; background:#fff4de }
 .stale #asmeninis-biudzetas::before { content:"Rodomas ankstesnis skaičiavimas. Patikrink įvestus duomenis." }
 
