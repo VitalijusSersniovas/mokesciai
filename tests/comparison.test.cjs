@@ -5,8 +5,8 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'docs', name), 'utf8');
-const { comparePrice, formatUnitPrice, referencePrices } = vm.runInNewContext(
-  require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices })'
+const { comparePrice, formatUnitPrice, referencePrices, tankCount } = vm.runInNewContext(
+  require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices, tankCount })'
 );
 
 test('divisible purchases are rounded down to the affordable tenth', () => {
@@ -61,3 +61,9 @@ test('MacBook Air comparison uses a dated retail price and whole laptops', () =>
   assert.equal(comparePrice(1060834, laptop).remaining, 128203);
 });
 
+
+test('tank quantities use the correct Lithuanian plural form', () => {
+  for (const [n, unit] of [[0,'bakų'], [1,'bakas'], [11,'bakų'], [20,'bakų'], [21,'bakas'], [82,'bakai'], [115,'bakų']]) {
+    assert.equal(tankCount(n), n + ' ' + unit);
+  }
+});

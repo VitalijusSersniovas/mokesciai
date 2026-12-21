@@ -107,6 +107,12 @@ function formatUnitPrice(price) {
   return unitPriceFormat.format(price.cents / 100) + " / " + price.unit;
 }
 
+function tankCount(count) {
+  const teen = count % 100 >= 11 && count % 100 <= 19;
+  const unit = teen || count % 10 === 0 ? "bakų" : count % 10 === 1 ? "bakas" : "bakai";
+  return quantityFormat.format(count) + " " + unit;
+}
+
 function comparePrice(total, price) {
   // Use integer ten-thousandths of a euro so exact price boundaries are kept.
   const scale = price.whole ? 1 : 10;
@@ -209,7 +215,7 @@ function installPriceComparison(section) {
       detail.textContent = price.detail ?? price.type;
       photo.dataset.sheet = comparisonSheets[Math.floor(price.photo / 4)];
       photo.dataset.tile = String(price.photo % 4);
-      trigger.textContent = formatUnitPrice(price);
+      trigger.textContent = price.whole ? compactMoney(price.cents) : formatUnitPrice(price);
       trigger.setAttribute("aria-label", price.label + " · " + trigger.textContent + " · kainos šaltinis");
       kind.textContent = price.source.kind;
       source.replaceChildren();
@@ -221,7 +227,7 @@ function installPriceComparison(section) {
       }
       source.append("· " + price.source.date);
       const result = comparePrice(total, price);
-      quantity.textContent = result.value;
+      quantity.textContent = price.tank ? tankCount(result.quantity) : result.value;
       const showNote = price.whole && total > 0;
       amountNote.hidden = !showNote;
       if (showNote) {
@@ -264,7 +270,7 @@ function installPriceComparison(section) {
           shortLabel: price.tank ? price.label : undefined,
           label: [price.label, price.detail].filter(Boolean).join(" · "),
           photo: price.photo,
-          quantity: comparePrice(total, price).value,
+          quantity: price.tank ? tankCount(comparePrice(total, price).quantity) : comparePrice(total, price).value,
           price: formatUnitPrice(price),
           date: price.source.date,
           source: price.source.name,

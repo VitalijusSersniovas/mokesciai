@@ -19,8 +19,8 @@ const calculatedParts = {
   GPM: ["Pajamų mokestis", "#1766ab"],
   "Dividendų GPM": ["Pajamų mokestis", "#1766ab"],
   "GPM ir kiti mokesčiai": ["Pagal įvestą sumą", "#1766ab"],
-  PVM: ["Prekių ir paslaugų kainose", "#d48713"],
-  Akcizai: ["Degalų ir kitų prekių kainose", "#d35245"],
+  PVM: ["Pirkinių kainose", "#d48713"],
+  Akcizai: ["Degalams ir kitoms prekėms", "#d35245"],
   VSD: ["Socialinis draudimas", "#0c866c"],
   PSD: ["Sveikatos draudimas", "#7351ab"],
 };
@@ -55,7 +55,8 @@ function expandFieldDetails(field) {
 
 function revealField(field) {
   expandFieldDetails(field);
-  field.focus();
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: "center", inline: "nearest" });
 }
 
 function markFieldError(field, message) {
@@ -173,6 +174,7 @@ function showBlockedAction(field, message, action) {
     event.preventDefault();
     revealField(field);
   });
+  reportHelp.textContent = "";
   reportErrorField = field;
   reportError.replaceChildren(action + " Rasta įvesties klaida. " + message + " ", link);
   reportError.hidden = false;
@@ -400,8 +402,11 @@ function renderPurchaseSummary(caveats) {
     if (item.exciseFree && item.quantity > 0) {
       const rate = document.createElement("strong");
       rate.className = "unit-drop";
-      rate.textContent = compactMoney(Math.round(item.price / item.quantity)) + " → "
-        + compactMoney(Math.round(item.exciseFree.price / item.quantity)) + " už " + item.unit;
+      const units = { l: "litrą", kg: "kilogramą", "pak.": "pakelį", "vnt.": "vienetą", ml: "mililitrą", g: "gramą" };
+      const perUnit = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 3});
+      const pricePerUnit = cents => perUnit.format(cents / (100 * item.quantity));
+      rate.textContent = pricePerUnit(item.price) + " → " + pricePerUnit(item.exciseFree.price)
+        + " už " + (units[item.unit] || item.unit);
       header.append(rate);
     }
     const amounts = document.createElement("dl");
@@ -603,6 +608,7 @@ function renderChart(lines, total) {
   });
   element("tax-list").replaceChildren(...rows);
   element("tax-ring").setAttribute("aria-hidden", "true");
+  element("tax-ring").style.setProperty("--stack", slices.length ? "linear-gradient(to right, " + slices.join(", ") + ")" : "#dce6e3");
   element("tax-ring").style.background = slices.length ? "conic-gradient(" + slices.join(", ") + ")" : "#dce6e3";
 }
 function renderAllocation(totals) {
