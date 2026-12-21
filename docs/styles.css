@@ -161,9 +161,7 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 #purchase-results>li { display:grid; grid-template-columns:minmax(0,.39fr) minmax(0,1fr); gap:8px 18px; align-items:center; border-top:1px solid var(--line); padding:18px 0 }
 #purchase-results>li:first-child { margin-top:18px }
 #purchase-results>li:last-child { padding-bottom:0 }
-.annual-prices { gap:9px; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); align-items:stretch }
-.unit-drop,.saving { color:var(--teal); font-size:.96rem; font-weight:650 }
-.unit-drop { display:block; margin-top:4px }
+.annual-prices { gap:9px; align-items:stretch }
 #purchase-results>li>p { grid-column:2 }
 .comparison-basis { text-align:right; color:var(--muted); font-size:.84rem }
 .comparison-basis strong,.price-quantity,.institution-budget-annual strong,output { display:block; font-size:1.4rem; letter-spacing:-.034em; font-weight:720; color:var(--teal) }
@@ -287,7 +285,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .price-card { padding-inline:9px }
   .price-photo { margin-inline:-9px }
   .annual-prices,.institution-budget-grid { grid-template-columns:1fr }
-  .annual-prices>div { flex-direction:row; align-items:center; padding:10px; font-size:.9rem }
+  .annual-prices>div { flex-direction:row; align-items:center; padding:10px; font-size:.9rem; gap:3px 8px }
   .annual-prices dd { text-align:right; font-size:1.04rem }
   .annual-prices { gap:5px }
   .budget-list>div { font-size:.94rem }

@@ -18,15 +18,6 @@ function fuelSnapshot(rows) {
 }
 const currentFuel = fuelSnapshot(fuelWeek);
 
-// A scenario at constant pre-tax price. The VAT base falls by the excise amount.
-// Keep exact cents until display; sales prices that lack an excise or price cannot be modelled.
-function withoutExcise(price, excise, vatRate) {
-  if (price == null || excise == null || price <= 0 || excise < 0) return null;
-  const saved = Math.round(excise * (100 + vatRate) / 100);
-  if (saved > price) return null;
-  return { price: price - saved, saved };
-}
-
 const currency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
 const shortCurrency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const money = (cents) => currency.format(cents / 100);

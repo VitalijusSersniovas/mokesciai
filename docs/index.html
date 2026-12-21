@@ -19,16 +19,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur nukeliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221c">
-  <script src="./tax-model.js?v=20261221a" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261221d">
+  <script src="./tax-model.js?v=20261221d" defer></script>
   <script src="./spending-data.js?v=20261221a" defer></script>
   <script src="./insurance-spending.js?v=20261221a" defer></script>
-  <script src="./purchases.js?v=20261221a" defer></script>
-  <script src="./report.js?v=20261221a" defer></script>
+  <script src="./purchases.js?v=20261221d" defer></script>
+  <script src="./report.js?v=20261221d" defer></script>
   <script src="./comparison.js?v=20261221b" defer></script>
   <script src="./share-card.js?v=20261221a" defer></script>
   <script src="./sharing.js?v=20261221a" defer></script>
-  <script src="./calculator.js?v=20261221b" defer></script>
+  <script src="./calculator.js?v=20261221d" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -301,8 +301,7 @@
     </div>
     <div id="results-more">
     <section class="paper subpanel" id="purchase-summary" hidden>
-      <h2>Kiek kainuotų be akcizo?</h2>
-      <p class="description">Skaičiuojame, kad pardavėjo kaina be mokesčių nesikeistų. Panaikinus akcizą, sumažėtų ir PVM.</p>
+      <h2>Kiek per metus kainuotų pirkiniai be mokesčių?</h2>
       <ul id="purchase-results"></ul>
     </section>
     <section class="comparison paper" id="palyginimas" hidden aria-labelledby="comparison-heading">
@@ -458,6 +457,7 @@
         </article>
         <article class="method-card">
           <h3>PVM ir akcizai</h3>
+          <p>Kainą be mokesčių gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Degalams naudojame penkių paskelbtų dienų kainų vidurkį. Jį gali pakeisti savo kaina. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Įvedus išlaidas ir vieneto kainą, kiekį apskaičiuojame dalydami. Įvedus kiekį ir vieneto kainą, išlaidas apskaičiuojame daugindami. Jei vieneto kainą palieki tuščią, naudojame prie prekės nurodytą kainos orientyrą, kai toks yra.</p>

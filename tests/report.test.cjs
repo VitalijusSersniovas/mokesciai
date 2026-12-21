@@ -226,28 +226,17 @@ test('additional comparison illustration sheets are available in the full report
   assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 2);
 });
 
-test('annual gross and net purchase prices are labelled in preview, download, print and text', async () => {
+test('the same two annual prices appear in preview, download, print and text', async () => {
   const { document, report, files } = setup();
+  const purchases = fs.readFileSync(path.join(__dirname, '..', 'docs', 'purchases.js'), 'utf8');
+  const row = vm.runInNewContext(require('./fixtures/fuel-week.cjs')() + '\n' + purchases + '\npurchaseResultRow', { window: {} });
   report.open({
     ...data,
     comparison: null,
     purchases: [
-      {
-        name: 'Bešvinis benzinas',
-        amounts: [['Iš viso per metus su mokesčiais', '240,00 €'], ['Tikra kaina be mokesčių', '≈ 112,17 €']],
-        taxes: 'Akcizas ≈ 86,18 € · PVM 41,65 €',
-      },
-      {
-        name: 'Vynas',
-        amounts: [['Iš viso per metus su mokesčiais', 'Kaina neįvesta'], ['Tikra kaina be mokesčių', 'Neapskaičiuota']],
-        taxes: 'PVM neskaičiuotas',
-        note: 'Įvesk pirkimo kainą.',
-      },
-      {
-        name: 'Buitinė elektra',
-        amounts: [['Iš viso per metus su mokesčiais', '480,00 €'], ['Tikra kaina be mokesčių', '396,69 €']],
-        taxes: 'PVM 83,31 €',
-      },
+      row({ name: 'Bešvinis benzinas', price: 420000, netPrice: 206356, estimatedTax: 'excise' }),
+      row({ name: 'Vynas', price: null, netPrice: null }),
+      row({ name: 'Buitinė elektra', price: 48000, netPrice: 39669, vatOnly: true }),
     ],
   });
   const dialog = document.body.find((element) => element.tag === 'dialog');
@@ -255,15 +244,20 @@ test('annual gross and net purchase prices are labelled in preview, download, pr
   const preview = dialog.find((element) => element.tag === 'article');
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   for (const html of [preview.innerHTML, await files[0].text(), printCopy.innerHTML]) {
-    assert.match(html, /<dt>Iš viso per metus su mokesčiais<\/dt><dd>240,00 €<\/dd>.*<dt>Tikra kaina be mokesčių<\/dt><dd>≈ 112,17 €<\/dd>/u);
-    assert.match(html, /Akcizas ≈ 86,18 € · PVM 41,65 €/u);
-    assert.match(html, /Mėnesio kiekius ir išlaidas padauginome iš 12\./u);
-    assert.match(html, /<dd>Kaina neįvesta<\/dd>.*<dd>Neapskaičiuota<\/dd>/u);
-    assert.match(html, /<p>PVM neskaičiuotas<\/p>\s*<p>Įvesk pirkimo kainą\.<\/p>/u);
-    assert.match(html, /<dt>Tikra kaina be mokesčių<\/dt><dd>396,69 €<\/dd>/u);
+    const groups = Array.from(html.matchAll(/<dl class="tax-report-purchase-amounts">([\s\S]*?)<\/dl>/gu), m => m[1]);
+    assert.equal(groups.length, 3);
+    for (const group of groups) {
+      assert.deepEqual(Array.from(group.matchAll(/<dt>(.*?)<\/dt>/gu), m => m[1]), ['Pilna kaina', 'Kaina be mokesčių']);
+    }
+    assert.match(groups[0], /<dd>4\s200,00\s€<\/dd>.*<dd>≈ 2\s063,56\s€<\/dd>/u);
+    assert.match(groups[1], /<dd>Kaina neįvesta<\/dd>.*<dd>Neapskaičiuota<\/dd>/u);
+    assert.match(html, /Pirkimo kaina nenurodyta\./u);
+    assert.match(groups[2], /<dd>480,00\s€<\/dd>.*<dd>396,69\s€<\/dd>/u);
+    assert.doesNotMatch(html, /be akcizo|be PVM|sutaupytum|<p>undefined<\/p>/iu);
   }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
-  assert.match(text, /Bešvinis benzinas\nIš viso per metus su mokesčiais · 240,00 €\nTikra kaina be mokesčių · ≈ 112,17 €/u);
+  assert.match(text, /Bešvinis benzinas\nPilna kaina · 4\s200,00\s€\nKaina be mokesčių · ≈ 2\s063,56\s€\nVynas/u);
+  assert.doesNotMatch(text, /be akcizo|be PVM|sutaupytum/iu);
 });
 
 test('preview, print, HTML and copy show the current budget without rendering obsolete data', async () => {

@@ -2,6 +2,24 @@
 
 const purchaseMonthsPerYear = 12;
 
+// Shared by the calculator, report preview, print, HTML and plain text.
+function purchaseResultRow(item) {
+  const estimated = item.estimatedTax || item.estimatedCigarette;
+  const gross = item.price === null ? "Kaina neįvesta" : (item.estimatedTax === "vat" ? "≈ " : "") + money(item.price);
+  const net = item.netPrice === null ? "Neapskaičiuota" : (estimated ? "≈ " : "") + money(item.netPrice);
+  let note = "";
+  if (item.netPrice === null) {
+    if (item.price === null) note = "Pirkimo kaina nenurodyta. Į sumą įtrauktas apskaičiuotas akcizas.";
+    else if (item.missingExcise) note = "Akcizo dalis nežinoma.";
+    else note = "Apskaičiuoti mokesčiai viršija kainą.";
+  }
+  return {
+    name: item.key === "sweetHigh" || item.key === "sweetLight" ? "Saldinti gėrimai · " + item.name : item.name,
+    amounts: [["Pilna kaina", gross], ["Kaina be mokesčių", net]],
+    note,
+  };
+}
+
 (() => {
   const groups = {
     fuel: "Degalai",
@@ -212,7 +230,6 @@ const purchaseMonthsPerYear = 12;
     return {
       key, vatRate, quantity, unit: products[key] ? productUnit(key, rules)[0] : "MWh",
       unitCost: quantity > 0 && price !== null ? price / quantity : null,
-      exciseFree: vatOnly || missingExcise || taxExceedsPrice ? null : withoutExcise(priceCents, exciseCents, vatRate),
       name: key === "intermediate" && extra !== null
         ? product.label + " · " + extra.toLocaleString("lt-LT", { maximumFractionDigits: 15 }) + " %"
         : product.label,

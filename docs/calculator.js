@@ -341,74 +341,20 @@ function purchaseCaveats() {
   if (!result.hasExpenses) return "Pirkinių neįvedei. PVM ir akcizai neįskaičiuoti.";
   if (result.purchases.some((item) => item.missingPrice)) warnings.push("Pirkiniams be kainos PVM neapskaičiuotas.");
   if (result.purchases.some((item) => item.missingExcise)) warnings.push("Kai kuriems pirkiniams be kiekio akcizas neapskaičiuotas.");
-  if (result.purchases.some((item) => item.estimatedTax)) warnings.push("Kai kurių pirkinių kainos, kiekiai arba dujų svoris įvertinti pagal prie pirkinio nurodytas prielaidas.");
+  if (result.purchases.some((item) => item.estimatedTax)) warnings.push("Apytikslės pirkinių sumos pažymėtos ženklu ≈.");
   if (result.purchases.some((item) => item.minCigarette)) warnings.push("Cigaretėms be kainos rodoma mažiausia akcizo suma.");
   if (result.purchases.some((item) => item.estimatedCigarette)) warnings.push("Cigarečių akcizui įvertinti naudojame pakelio pirkimo kainą. Įstatyme vertybinė akcizo dalis skaičiuojama nuo didžiausios mažmeninės kainos.");
   return warnings.join(" ");
 }
 
-function purchaseTaxSummary(item) {
-  const vat = item.missingPrice ? "PVM neskaičiuotas" : "PVM " + (item.estimatedTax === "vat" ? "≈ " : "") + money(item.vat);
-  if (item.vatOnly) return vat;
-  let excise = "Akcizas neskaičiuotas";
-  if (!item.missingExcise) {
-    const approximation = item.estimatedTax === "excise" || item.estimatedCigarette;
-    excise = (item.minCigarette ? "Mažiausias akcizas " : "Akcizas ") + (approximation ? "≈ " : "") + money(item.excise);
-  }
-  return excise + " · " + vat;
-}
-
-function purchaseResultRow(item) {
-  const estimated = item.estimatedTax || item.estimatedCigarette;
-  const gross = item.price === null ? "Kaina neįvesta" : (item.estimatedTax === "vat" ? "≈ " : "") + money(item.price);
-  const net = item.netPrice === null ? "Neapskaičiuota" : (estimated ? "≈ " : "") + money(item.netPrice);
-  let missing = "";
-  if (item.netPrice === null) {
-    if (item.price === null) missing = "Pirkimo kaina nenurodyta. Į sumą įtrauktas apskaičiuotas akcizas.";
-    else if (item.missingExcise) missing = "Akcizo dalis nežinoma.";
-    else missing = "Apskaičiuoti mokesčiai viršija kainą.";
-  }
-  return {
-    name: item.name,
-    amounts: [
-      ["Per metus su mokesčiais", gross],
-      ...(item.exciseFree ? [["Be akcizo, su PVM", money(item.exciseFree.price)]] : []),
-      [item.vatOnly ? "Be PVM" : "Be PVM ir akcizo", net],
-    ],
-    taxes: purchaseTaxSummary(item),
-    note: [missing || item.estimate, item.exciseFree ? "Jei kaina be mokesčių nesikeistų, per metus sutaupytum apie " + money(item.exciseFree.saved) + "." : ""].filter(Boolean).join(" "),
-  };
-}
-
 function renderPurchaseSummary(caveats) {
-  const section = element("purchase-summary");
-  section.hidden = !result.purchases.length;
-  const hasExcise = result.purchases.some(item => !item.vatOnly);
-  section.querySelector("h2").textContent = hasExcise ? "Kiek kainuotų be akcizo?" : "Kiek kainuotų be PVM?";
-  section.querySelector(".description").textContent = hasExcise
-    ? "Jei pardavėjo kaina be mokesčių nesikeistų, panaikinus akcizą sumažėtų ir PVM."
-    : "Metinės išlaidos su PVM ir be jo.";
+  element("purchase-summary").hidden = !result.purchases.length;
   const list = element("purchase-results");
   list.replaceChildren(...result.purchases.map(item => {
     const row = document.createElement("li");
     const data = purchaseResultRow(item);
-    const header = document.createElement("div");
     const name = document.createElement("h3");
-    name.textContent = item.key === "sweetHigh" || item.key === "sweetLight" ? "Saldinti gėrimai · " + data.name : data.name;
-    const hint = document.createElement("p");
-    hint.className = "field-help";
-    hint.textContent = data.taxes;
-    header.append(name, hint);
-    if (item.exciseFree && item.quantity > 0) {
-      const rate = document.createElement("strong");
-      rate.className = "unit-drop";
-      const units = { l: "litrą", kg: "kilogramą", "pak.": "pakelį", "vnt.": "vienetą", ml: "mililitrą", g: "gramą" };
-      const perUnit = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 3});
-      const pricePerUnit = cents => perUnit.format(cents / (100 * item.quantity));
-      rate.textContent = pricePerUnit(item.price) + " → " + pricePerUnit(item.exciseFree.price)
-        + " už " + (units[item.unit] || item.unit);
-      header.append(rate);
-    }
+    name.textContent = data.name;
     const amounts = document.createElement("dl");
     amounts.className = "annual-prices";
     for (const [label, amount] of data.amounts) {
@@ -420,13 +366,8 @@ function renderPurchaseSummary(caveats) {
       pair.append(key, val);
       amounts.append(pair);
     }
-    row.append(header, amounts);
-    if (item.exciseFree) {
-      const saved = document.createElement("p");
-      saved.className = "saving";
-      saved.textContent = "Be akcizo per metus sutaupytum apie " + money(item.exciseFree.saved) + ".";
-      row.append(saved);
-    } else if (data.note) {
+    row.append(name, amounts);
+    if (data.note) {
       const explain = document.createElement("p");
       explain.className = "field-help";
       explain.textContent = data.note;

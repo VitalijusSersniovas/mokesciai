@@ -8,7 +8,7 @@ const read = file => readFileSync(new URL('../docs/' + file, import.meta.url), '
 const model = read('tax-model.js');
 const prices = fuelRows(model);
 const code = [model,read('comparison.js'),read('spending-data.js'),read('insurance-spending.js')].join('\n');
-const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,withoutExcise})');
+const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel})');
 
 test('published five-day prices are chronological and used for fuel cards and tanks', () => {
   const last = prices.at(-1)[0];
@@ -46,8 +46,6 @@ test('personal petrol tank uses a weighted price and the same 50 litres in the c
   assert.equal(items[0].cents,8500);
   assert.equal(items.find(i=>i.label==='Benzinas').cents,170);
   assert.equal(items[0].source.url,'');
-  assert.equal(api.withoutExcise(null,340,21),null);
-  assert.equal(api.withoutExcise(100,99,21),null);
 });
 test('official annual branch totals and personal allocation balance in cents', () => {
   const plan=api.currentBudget;

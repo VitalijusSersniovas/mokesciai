@@ -171,14 +171,12 @@
     if (!purchases?.length) return "";
     return `<section aria-labelledby="tax-report-purchases-heading">
       <h2 id="tax-report-purchases-heading">Metinės sumos pagal prekę ar paslaugą</h2>
-      <p>Mėnesio kiekius ir išlaidas padauginome iš 12. Be akcizo sumažėtų ir PVM, jei pardavėjo kaina be mokesčių nesikeistų.</p>
       <ul class="tax-report-purchases" role="list">
         ${purchases.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
           <dl class="tax-report-purchase-amounts">
             ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
           </dl>
-          <p>${escapeHtml(item.taxes)}</p>
           ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}
         </li>`).join("")}
       </ul>
@@ -318,6 +316,8 @@
     .tax-report-institutions a { overflow-wrap: anywhere; }
     @media screen and (max-width: 560px) {
       .tax-report-document .tax-report-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tax-report-purchase-amounts { grid-template-columns: 1fr; }
+      .tax-report-purchase-amounts > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     }
     @media print {
       @page { margin: 15mm; }
@@ -400,7 +400,7 @@
 
       paragraph(annualTaxHeading, [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
       paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).map((item) => [
-        item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount), item.taxes, item.note,
+        item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount), item.note,
       ].filter(Boolean).join("\n"))),
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
       comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",

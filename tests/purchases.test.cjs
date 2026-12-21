@@ -93,7 +93,8 @@ function purchaseForm(product = 'petrol', initialYear = 2025) {
     year = selectedYear;
     editor.refresh();
   };
-  return { field, fill, chooseBasis, setYear, result: () => editor.read()[0] };
+  const result = () => editor.read()[0];
+  return { field, fill, chooseBasis, setYear, result, summary: () => ctx.purchaseResultRow(result()) };
 }
 
 test('new purchase rows start without a choice or active price fields', () => {
@@ -563,7 +564,23 @@ test('wine and cigarette spending alone use dated estimates for excise', () => {
   }
 });
 
-test('diesel without excise keeps VAT on the remaining taxable value', () => {
+test('petrol, purchases and services show just the full and net annual prices', () => {
+  for (const [key, field, amount, gross, net] of [
+    ['petrol', 'price', 350, '4 200,00 €', '≈ 2 063,56 €'],
+    ['electricity', 'service-price', 40, '480,00 €', '396,69 €'],
+    ['other', 'price', 12.10, '145,20 €', '120,00 €'],
+  ]) {
+    const form = purchaseForm(key, 2026);
+    form.fill(field, amount);
+    const row = form.summary();
+    const pairs = Array.from(row.amounts, ([name, value]) => [name, value.replace(/\s/gu, ' ')]);
+    assert.deepEqual(pairs, [['Pilna kaina', gross], ['Kaina be mokesčių', net]]);
+    assert.equal(row.note, '');
+    assert.ok(!('taxes' in row));
+  }
+});
+
+test('annual diesel cost excludes both excise and VAT from the net price', () => {
   const purchase = purchaseForm('diesel', 2026);
   purchase.fill('price','100');
   purchase.fill('unit-price','2,00');
@@ -573,9 +590,8 @@ test('diesel without excise keeps VAT on the remaining taxable value', () => {
   assert.equal(item.vat, 20826);
   assert.equal(item.excise, 33216);
   assert.equal(item.netPrice, 65958);
-  assert.equal(item.exciseFree.price, 79809);
-  assert.equal(item.exciseFree.saved, 40191);
-  assert.equal(item.exciseFree.price + item.exciseFree.saved, item.price);
+  assert.equal(item.netPrice + item.excise + item.vat, item.price);
+  assert.ok(!('exciseFree' in item));
 });
 
 test('changing from euros to litres in either direction uses the most recent amount', () => {
@@ -604,7 +620,7 @@ test('gas requires a consistent monthly amount, quantity and unit price', () => 
   const item = gas.result();
   assert.equal(item.quantity,6);
   assert.equal(item.excise,300);
-  assert.equal(item.exciseFree.saved,363);
+  assert.equal(item.netPrice,39369);
   gas.fill('gas-mwh',1);
   assert.throws(gas.result, error => error.field === 'purchase-1-unit-price');
 });
@@ -615,6 +631,7 @@ test('drinks with a reference price calculate both taxes without entering a seco
   drink.fill('quantity','1,5');
   const row = drink.result();
   assert.equal(row.price,3060);
-  assert.ok(row.excise && row.vat && row.exciseFree.price > row.netPrice);
+  assert.ok(row.excise && row.vat);
+  assert.equal(row.netPrice, row.price - row.excise - row.vat);
   assert.equal(row.estimatedTax, 'vat');
 });
