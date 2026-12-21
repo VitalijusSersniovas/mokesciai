@@ -86,21 +86,19 @@
     const sourceWidth = width / scale;
     const sourceHeight = height / scale;
     const sourceX = (product.tile % 2) * tileWidth + (tileWidth - sourceWidth) / 2;
-    const sourceY = Math.floor(product.tile / 2) * tileHeight + (tileHeight - sourceHeight) * (product.focusY ?? 0.5);
+    const sourceY = Math.floor(product.tile / 2) * tileHeight + (tileHeight - sourceHeight) / 2;
     context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
   }
 
   function drawProduct(context, image, product, index, count) {
+    // Give each product its entire 3:2 tile, including the edges of taller objects.
     const single = count === 1;
-    const horizontal = count === 2 || count === 3;
-    const columns = count === 4 ? 2 : 1;
-    const rows = Math.ceil(count / columns);
-    const width = (format.width - 2 * format.margin - (columns - 1) * format.gap) / columns;
-    const height = (648 - (rows - 1) * format.gap) / rows;
-    const photoWidth = horizontal ? Math.round(height * 1.4) : width;
-    const photoHeight = horizontal ? height : single ? 455 : 184;
-    const x = format.margin + (index % columns) * (width + format.gap);
-    const y = 317 + Math.floor(index / columns) * (height + format.gap);
+    const height = (648 - (count - 1) * format.gap) / count;
+    const photoHeight = single ? 486 : height;
+    const photoWidth = photoHeight * 1.5;
+    const width = single ? photoWidth : format.width - 2 * format.margin;
+    const x = (format.width - width) / 2;
+    const y = 317 + index * (height + format.gap);
     context.save();
     roundedRect(context, x, y, width, height, 23);
     context.clip();
@@ -114,13 +112,14 @@
     context.strokeStyle = colors.border;
     context.stroke();
 
-    const inset = x + (horizontal ? photoWidth : 0) + 22;
-    const center = y + (horizontal ? 0 : photoHeight) + (horizontal ? height : height - photoHeight) / 2;
-    const maxWidth = x + width - inset - 22;
-    type(context, product.label, inset, center - (single ? 16 : 12), single ? 45 : horizontal ? 36 : 29,
-      colors.ink, { weight: 700, maxWidth });
-    type(context, product.quantity, inset, center + (single ? 67 : horizontal ? 60 : 46),
-      single ? 80 : horizontal ? 64 : 50, colors.teal, { weight: 800, maxWidth });
+    const inset = single ? format.width / 2 : x + photoWidth + 26;
+    const center = y + (single ? photoHeight + (height - photoHeight) / 2 : height / 2);
+    const maxWidth = single ? width - 44 : width - photoWidth - 52;
+    const align = single ? "center" : "left";
+    type(context, product.label, inset, center - 13, single ? 42 : 36,
+      colors.ink, { weight: 700, maxWidth, align });
+    type(context, product.quantity, inset, center + (count === 4 ? 51 : 58),
+      single ? 72 : count === 4 ? 56 : 64, colors.teal, { weight: 800, maxWidth, align });
   }
 
   function drawHeading(context, example, phrase, count) {
@@ -209,7 +208,6 @@
         quantity: item.quantity,
         sheet: Math.floor(item.photo / 4),
         tile: item.photo % 4,
-        focusY: item.photo === 6 ? 0 : 0.5,
       };
     });
 

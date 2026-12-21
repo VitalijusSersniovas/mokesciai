@@ -237,9 +237,9 @@ progress { width:100%; margin-top:10px; accent-color:var(--teal) }
 .share-choices { position:sticky; bottom:10px; z-index:2; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; justify-content:space-between; margin:12px auto 18px; max-width:540px; background:white; padding:9px 10px 9px 20px; border:1px solid #9cc8bb; border-radius:16px; box-shadow:0 5px 24px #0e4b3726; color:var(--teal) }
 .share-choices button { width:auto; margin:0; padding:10px 16px; font-size:.98rem }
 .share-card-ready { display:grid; grid-template-columns:minmax(0, .76fr) minmax(0,1.24fr); gap:clamp(16px,3vw,34px); align-items:center; border-radius:16px; padding:var(--pad); background:var(--wash); border:1px solid var(--line); margin-bottom:16px }
-#share-card-preview { display:block; width:100%; max-width:470px; border-radius:13px; box-shadow:0 4px 17px #162e2814; margin:auto }
+#share-card-preview { display:block; aspect-ratio:auto 4/5; width:100%; max-width:470px; border-radius:13px; box-shadow:0 4px 17px #162e2814; margin:auto }
 .share-card-tools h3 { font-size:1.32rem; margin-bottom:16px }
-.share-card-tools textarea { margin:12px 0; padding:12px; font:inherit; line-height:1.4; color:var(--ink); width:100%; resize:vertical; display:block; border:1px solid #adc3bf; border-radius:10px }
+.share-card-tools textarea { field-sizing:content; max-height:32rem; margin:12px 0; padding:12px; font:inherit; line-height:1.4; color:var(--ink); width:100%; resize:vertical; display:block; border:1px solid #adc3bf; border-radius:10px }
 .share-card-tools .calculate { width:auto; font-size:.95rem; margin:0; padding:10px 16px }
 #share-card-status { font-weight:650; color:var(--teal); margin-bottom:14px }
 .initiative-credit { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px; padding:0 0 22px; border-bottom:1px solid var(--line); margin-bottom:16px }

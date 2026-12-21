@@ -116,7 +116,9 @@ test('one to four chosen comparisons fit the post and preserve their order and w
     assert.equal(drawnImages.length, count);
     assert.deepEqual(drawnText.filter(t => t.startsWith('Pasirinkimas')), items.map(i => i.label));
     assert.doesNotMatch(drawnText.join(' '), /private/);
-    for (const [, , , , , x, y, w, h] of drawnImages) {
+    for (const [, , , sw, sh, x, y, w, h] of drawnImages) {
+      assert.ok(Math.abs(sw - 768) < 0.01 && Math.abs(sh - 512) < 0.01);
+      assert.equal(w / h, 1.5);
       assert.ok(x >= 0 && x + w <= canvas.width && y > 285 && y + h < 990);
     }
   }
