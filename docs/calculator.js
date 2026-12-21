@@ -12,6 +12,7 @@ const reportHelp = element("report-help");
 const reportError = element("report-error");
 const staleResult = element("stale-result");
 const priceComparison = installPriceComparison(element("palyginimas"), () => resultCardSharing.reset());
+const shoppingBasket = installBasket(() => resultCardSharing.reset());
 const taxYear = 2026;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
@@ -192,6 +193,7 @@ function markResultStale() {
   staleResult.hidden = false;
   element("results-more").classList.add("stale");
   element("stale-comparison").hidden = false;
+  element("basket-panel").inert = true;
   renderInsuranceStatus();
   reportHelp.textContent = "Atidarant ataskaitą arba suvestinę, suma bus perskaičiuota pagal naujausius duomenis.";
 }
@@ -401,6 +403,7 @@ function renderPurchaseSummary(caveats) {
 }
 
 function openLinkedSection() {
+  if (location.hash === "#krepselis") shoppingBasket.show();
   const anchors = {
     "#simtas": "skaiciuokle", "#islaidos": "skaiciuokle", "#spending-overview": "skaiciuokle", "#spending-heading": "skaiciuokle",
     "#spending-list": "skaiciuokle", "#spending-overview-tab": "skaiciuokle", "#spending-insurance-tab": "contributions",
@@ -651,7 +654,10 @@ function renderResult(announce = false) {
   comparisonCaveats.textContent = caveats;
   comparisonCaveats.hidden = !caveats || !result.hasExpenses;
 
-  priceComparison.update({ total, includesEmployer: result.employer?.cents != null, example: !!result.example, purchases: result.purchases, hasExpenses: result.hasExpenses }, announce);
+  const comparison = {total, employer: totals.employer, includesEmployer: result.employer?.cents != null,
+    employerMissing: result.employer?.cents === null, example: !!result.example, purchases: result.purchases};
+  priceComparison.update(comparison, announce);
+  shoppingBasket.update(comparison);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
   renderInsuranceStatus();
   if (announce) {
@@ -762,6 +768,7 @@ element("clear-values").addEventListener("click", () => {
   for (const input of form.querySelectorAll("input:not([type=checkbox])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
   priceComparison.clearSelection();
+  shoppingBasket.clear();
   wageInputs.net = wageInputs.gross = "";
   wageEntryBasis = "net";
   exampleIncome = false;
@@ -843,6 +850,7 @@ function calculateResult({ scroll = false, blockedAction = "", silent = false } 
     resultCardSharing.reset();
     staleResult.hidden = true;
     element("stale-comparison").hidden = true;
+    element("basket-panel").inert = false;
     showFundShares = false;
     renderResult(!silent);
     reportHelp.textContent = "";
@@ -892,7 +900,8 @@ const resultCardSharing = installResultCardSharing(() => {
     year: result.year,
     example: !!result.example,
     includesEmployer: result.employer?.cents != null,
-    comparison: priceComparison.selectedRows(total),
+    comparison: shoppingBasket.active() ? null : priceComparison.selectedRows(total),
+    basket: shoppingBasket.active() ? shoppingBasket.snapshot() : null,
     caveats: [
       result.employer?.cents === null ? employerContext() : "",
       !result.hasExpenses ? "Pirkinių mokesčiai neįtraukti."
@@ -902,6 +911,7 @@ const resultCardSharing = installResultCardSharing(() => {
   };
 });
 
+for (const link of document.querySelectorAll('a[href="#krepselis"]')) link.addEventListener("click", shoppingBasket.show);
 installPublicLinkSharing();
 renderIncomeMode();
 renderInstitutions();

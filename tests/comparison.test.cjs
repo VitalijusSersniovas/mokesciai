@@ -69,7 +69,7 @@ test('tank quantities use the correct Lithuanian plural form', () => {
 });
 
 test('the 12 new comparisons use distinct illustrations, identifiable sources and whole tickets or packs', () => {
-  const added = referencePrices.filter(item => item.photo >= 16);
+  const added = referencePrices.filter(item => item.photo >= 16 && item.photo < 28);
   assert.equal(new Set(added.map(item => item.photo)).size, 12);
   for (const item of added) {
     assert.ok(item.source.url.startsWith('https://'));

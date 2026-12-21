@@ -10,10 +10,18 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 - Įprastus 21 % PVM pirkinius galima suvesti viena suma. Jeigu akcizinė prekė pateko į tą pačią sumą, pažymėk tai jos kortelėje. PVM nuo tos pačios išlaidos skaičiuojamas vieną kartą.
 - Prie kiekvieno pirkinio ir paslaugos rodome dvi metines sumas „Pilna kaina“ ir „Kaina be mokesčių“. Antrąją gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą. Bendros PVM ir akcizų sumos rodomos mokesčių suvestinėje.
 - Eilutėje „Iš viso per metus“ sudedame visų įvestų pirkinių ir paslaugų metines kainas centų tikslumu. Po abiem sumomis matomas jų skirtumas – metinis PVM ir akcizai. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
-- Kiekvienam perkamumo palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą. Rodoma, kiek pilnų vienetų įmanoma įsigyti.
+- Režime „Kiek galėčiau įsigyti?“ kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą. Rodoma, kiek pilnų vienetų įmanoma įsigyti.
 - Įrašui galima pažymėti 1–4 palyginimus. Paveikslėlis ir tekstas kuriami naršyklėje. Juose pateikiama metinė suma, pasirinkti kiekiai ir paaiškinimai. Pasirinkto kuro kiekis priklauso nuo įvestos litro kainos. Savo įrašą lankytojas skelbia pats.
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
+
+## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
+
+„Susikurk savo krepšelį“ naudoja vieną bendrą metinį biudžetą. Darbdavio dalis į jį jau įskaičiuota, jei žinoma. Visiems pasirinktiems pirkiniams taikomos kainos su mokesčiais. Kiekiai įvedami sveikais vienetais. Kai vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Pasikeitus pajamoms arba degalų kainai, kiekiai išsaugomi, o trūkstant lėšų dalijimasis sustabdomas.
+
+Temos ir pavyzdiniai kiekiai aprašyti `docs/basket.js`. „Sudėk krepšelį už mane“ pasiūlo iki penkių prekių. „Nustebink mane“ keičia jų derinį. Pasiūlymus galima taisyti, grąžinti ankstesnį variantą ar papildyti savo pirkiniais. Pavyzdžiai iliustruoja perkamąją galią. Įvedus kontrolinio pavyzdžio sumas iš toliau pateiktos patikros, pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
+
+Įraše pateikiami visi virtualūs pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Viename PNG telpa iki penkių eilučių. Ilgesniam sąrašui sukuriami keli paveikslėliai su abiem bendromis sumomis ir likučiu. Nuoroda į skaičiuoklę neturi finansinių parametrų. Lankytojas įrašą paskelbia per įrenginio dalijimosi langą arba pats įkelia paveikslėlius ir įklijuoja tekstą.
 
 ## Palaikymas
 

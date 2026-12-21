@@ -22,6 +22,7 @@
     "./media/palyginimai-maisto-prekes.webp",
     "./media/palyginimai-laisvalaikis.webp",
     "./media/palyginimai-technika.webp",
+    "./media/palyginimai-keliones.webp",
   ];
 
   function roundedRect(context, x, y, width, height, radius) {
@@ -237,5 +238,104 @@
     });
   }
 
+  function basketPostPage(ctx, data, products, images, page, pages) {
+    const {basket, phrase, year, example, caveats, url} = data;
+    const {width, height, margin: x} = format;
+    const w = width - 2 * x;
+    const box = (left, top, wide, high, radius, color) => {
+      roundedRect(ctx, left, top, wide, high, radius);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    const label = (text, left, top, size, color, maxWidth, align = "left", weight = 700) =>
+      type(ctx, text, left, top, size, color, {maxWidth, align, weight});
+    ctx.fillStyle = colors.background;
+    ctx.fillRect(0,0,width,height);
+    box(x,32,49,49,13,colors.teal);
+    label("€",x+24,68,31,colors.white,43,"center");
+    label("Kur nukeliauja tavo mokesčiai?",x+63,66,26,colors.ink,510);
+    const pageTag = pages > 1 ? "   ·   " + (page + 1) + " / " + pages : "";
+    label(year + (example ? " M. PAVYZDYS" : " M. KREPŠELIS") + pageTag,width-x,66,24,colors.teal,370,"right");
+    label("Už per metus sumokėtus mokesčius ir įmokas",x,144,46,colors.ink,w);
+    label(phrase + " visa tai!",x,214,65,colors.teal,w);
+    const single = products.length === 1;
+    const gap = 13;
+    const itemHeight = (586 - (products.length - 1) * gap) / products.length;
+    products.forEach((product, index) => {
+      const top = 250 + (itemHeight + gap) * index;
+      const photoH = single ? 386 : itemHeight;
+      const photoW = photoH * 1.5;
+      const photoX = single ? (width-photoW)/2 : x;
+      box(x,top,w,itemHeight,19,colors.white);
+      ctx.save();
+      roundedRect(ctx,photoX,top,photoW,photoH,18);
+      ctx.clip();
+      const image = product.photo == null ? null : images.get(Math.floor(product.photo/4));
+      if (image) {
+        drawSheetTile(ctx, image, {tile:product.photo%4}, photoX,top,photoW,photoH);
+      } else {
+        ctx.fillStyle = colors.lightTeal;
+        ctx.fillRect(photoX,top,photoW,photoH);
+        label(Array.from(product.label)[0].toLocaleUpperCase("lt"),photoX+photoW/2,top+photoH*.67,
+          Math.min(115,photoH*.58),colors.teal,photoW-16,"center");
+      }
+      ctx.restore();
+      const start = x + (single ? 24 : photoW + 22);
+      const end = width-x-22;
+      const max = end - start;
+      const middle = top + (single ? photoH + (itemHeight - photoH) / 2 : itemHeight / 2);
+      const large = products.length <= 2;
+      label(product.label,start,middle-(large ? 19 : 6),large ? 41 : 34,colors.ink,max);
+      label(product.quantity + " × " + product.price,start,middle+(large ? 47 : 34),large ? 33 : 28,colors.muted,max*.57,"left",600);
+      label(product.amount,end,middle+(large ? 47 : 34),large ? 42 : 36,colors.teal,max*.40,"right");
+    });
+
+    box(x,866,w,280,25,colors.teal);
+    const start = x+28, end = width-x-28;
+    const labelValue = (name, value, top, size, color, weight) => {
+      label(name,start,top,size,color,485,"left",weight);
+      label(value,end,top,size,color,396,"right",700);
+    };
+    labelValue(pages > 1 ? "Viso krepšelio vertė" : "Krepšelio vertė",basket.spent,914,34,colors.white,700);
+    labelValue("Dar liktų",basket.left,955,30,"#a4f6cf",600);
+    ctx.fillStyle = "#478576";
+    ctx.fillRect(start,975,end-start,2);
+    const split = basket.employer ? "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer
+      : "Mano metiniai mokesčiai ir įmokos";
+    label(split,start,1020,28,colors.lightTeal,end-start,"left",600);
+    labelValue("Bendra metinė suma",basket.total,1100,47,colors.white,700);
+    label("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""),x,1186,23,colors.muted,w,"left",500);
+    label("O ką įsigytum tu?",x,1241,34,colors.teal,340);
+    const host = publicHost(url);
+    if (host) label(host,width-x,1241,26,colors.teal,w-353,"right");
+    label("Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51",
+      x,1300,22,colors.muted,w,"left",500);
+  }
+
+  async function makeBasketCards(data, stillCurrent = () => true) {
+    const items = data.basket?.items;
+    if (!items?.length || !data.basket.total) throw new Error("Pirmiausia pasirink prekę.");
+    const sheetsUsed = new Set(items.filter(p => p.photo != null).map(p => Math.floor(p.photo / 4)));
+    const images = new Map(await Promise.all([...sheetsUsed].map(async index =>
+      [index, await loadSheet(sheets[index]).catch(() => null)])));
+    const pages = Math.ceil(items.length / 5);
+    const pictures = [];
+    // Balance the pages and reuse a single canvas when the basket has many rows.
+    const canvas = document.createElement("canvas");
+    canvas.width = format.width;
+    canvas.height = format.height;
+    const ctx = canvas.getContext("2d");
+    for (let page = 0; page < pages; page++) {
+      if (!stillCurrent()) return [];
+      const products = items.slice(Math.floor(page*items.length/pages), Math.floor((page+1)*items.length/pages));
+      basketPostPage(ctx,data,products,images,page,pages);
+      pictures.push(await new Promise((resolve,reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Paveikslėlio paruošti nepavyko.")), "image/png");
+      }));
+    }
+    return pictures;
+  }
+
+  window.makeBasketCards = makeBasketCards;
   window.makeTaxShareCard = makeTaxShareCard;
 })();

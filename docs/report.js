@@ -16,6 +16,7 @@
     "./media/palyginimai-maisto-prekes.webp",
     "./media/palyginimai-laisvalaikis.webp",
     "./media/palyginimai-technika.webp",
+    "./media/palyginimai-keliones.webp",
   ];
   const photoIndices = new Map([
     ["Bulvės", 0],

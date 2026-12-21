@@ -36,7 +36,7 @@ function setup() {
   const document = { createElement() { return canvas; } };
   const window = {};
   vm.runInNewContext(source, { document, window, URL, Image });
-  return { canvas, makeCard: window.makeTaxShareCard, drawnText, drawnPositions, drawnImages, imageUrls };
+  return { canvas, makeBasketCards: window.makeBasketCards, makeCard: window.makeTaxShareCard, drawnText, drawnPositions, drawnImages, imageUrls };
 }
 
 const comparison = {
@@ -82,7 +82,7 @@ test('PNG card rejects incomplete comparison before requesting media', async () 
   const { makeCard, imageUrls } = setup();
   await assert.rejects(makeCard({ comparison: { ...comparison, items: [] } }), /trūksta/);
   await assert.rejects(makeCard({comparison: {...comparison, items: [...comparison.items, comparison.items[0]]}}), /iki 4/);
-  for (const photo of [undefined, -1, 28, '8']) {
+  for (const photo of [undefined, -1, 32, '8']) {
     const items = comparison.items.map((item, index) => index === 2 ? { ...item, photo } : item);
     await assert.rejects(makeCard({ comparison: { ...comparison, items } }), /iliustracijos/);
   }
@@ -133,4 +133,36 @@ test('share text lists exactly the selected alternatives, includes basis, and om
   ]}, year:2026, url:'https://example.org/', salary:'private', example:true}, 'būčiau galėjęs įsigyti');
   assert.match(post, /Pavyzdinis skaičiavimas.*7 000 €.*su darbdavio įmoka.*būčiau galėjęs įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
   assert.doesNotMatch(post, /private|secret/);
+});
+
+test('basket PNG pages show every item, the full balance and the split without personal details', async () => {
+  for (const n of [1,2,3,4,5,6,9,10,11,31]) {
+    const {makeBasketCards,canvas,drawnText,drawnPositions,drawnImages} = setup();
+    const items = Array.from({length:n}, (_,i)=>({label:'Prekė '+(i+1), photo:i ? i : null, price:'3,25 €',amount:'6,50 €',quantity:'2 vnt.'}));
+    const basket={total:'154,00 €',own:'104,00 €',employer:'50,00 €',left:'4,00 €',spent:'150,00 €',items};
+    const pictures=await makeBasketCards({basket,year:2026,example:true,phrase:'būčiau galėjęs įsigyti',
+      url:'https://example.org/private?salary=secret',name:'private customer',caveats:'Pirkinių mokesčiai neįtraukti.'});
+    assert.equal(pictures.length,Math.ceil(n/5));
+    assert.ok(pictures.every(p=>p.type==='image/png'));
+    assert.equal(canvas.height,1350);
+    assert.deepEqual(drawnText.filter(t=>t.startsWith('Prekė ')),items.map(i=>i.label));
+    assert.equal(drawnImages.length,n-1);
+    assert.ok(drawnText.includes('būčiau galėjęs įsigyti visa tai!'));
+    assert.equal(drawnText.filter(t=>t==='2 vnt. × 3,25 €').length,n);
+    for (const value of ['154,00 €','150,00 €','4,00 €']) {
+      assert.equal(drawnText.filter(t=>t===value).length,pictures.length);
+    }
+    for(const text of ['PAVYZDYS','104,00 €  +  darbdavio įmoka 50,00 €','preliminarus']) {
+      assert.equal(drawnText.filter(t=>t.includes(text)).length,pictures.length);
+    }
+    assert.ok(drawnPositions.every(({x,y})=>x>=0 && x<=1080 && y>0 && y<1350));
+    assert.doesNotMatch(drawnText.join(' '),/private|secret|arba/);
+  }
+});
+
+test('obsolete basket images stop rendering when the user changes a quantity',async()=>{
+  const {makeBasketCards,drawnText}=setup();
+  const pics=await makeBasketCards({basket:{items:[{photo:null,label:'A'}],total:'1 €'}},()=>false);
+  assert.equal(pics.length,0);
+  assert.equal(drawnText.length,0);
 });

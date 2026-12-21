@@ -185,6 +185,7 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .price-photo[data-sheet="groceries"] { background-image:url("./media/palyginimai-maisto-prekes.webp") }
 .price-photo[data-sheet="leisure"] { background-image:url("./media/palyginimai-laisvalaikis.webp") }
 .price-photo[data-sheet="tech"] { background-image:url("./media/palyginimai-technika.webp") }
+.price-photo[data-sheet="travel"] { background-image:url("./media/palyginimai-keliones.webp") }
 .price-photo[data-tile="0"] { background-position: left top; }
 .price-photo[data-tile="1"] { background-position: right top; }
 .price-photo[data-tile="2"] { background-position: left bottom; }

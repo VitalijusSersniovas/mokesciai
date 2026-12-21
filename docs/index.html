@@ -20,16 +20,19 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur nukeliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261221g">
+  <link rel="stylesheet" href="./styles.css?v=20261221h">
+  <link rel="stylesheet" href="./basket.css?v=20261221h">
   <script src="./tax-model.js?v=20261221d" defer></script>
   <script src="./spending-data.js?v=20261221f" defer></script>
   <script src="./insurance-spending.js?v=20261221a" defer></script>
   <script src="./purchases.js?v=20261221f" defer></script>
-  <script src="./report.js?v=20261221f" defer></script>
-  <script src="./comparison.js?v=20261221f" defer></script>
-  <script src="./share-card.js?v=20261221g" defer></script>
-  <script src="./sharing.js?v=20261221f" defer></script>
-  <script src="./calculator.js?v=20261221f" defer></script>
+  <script src="./report.js?v=20261221h" defer></script>
+  <script src="./comparison.js?v=20261221h" defer></script>
+  <script src="./basket.js?v=20261221h" defer></script>
+  <script src="./basket-ui.js?v=20261221h" defer></script>
+  <script src="./share-card.js?v=20261221h" defer></script>
+  <script src="./sharing.js?v=20261221h" defer></script>
+  <script src="./calculator.js?v=20261221h" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -39,7 +42,7 @@
         <span class="brand-icon" aria-hidden="true">€</span> Mokesčių skaičiuoklė
       </a>
       <nav aria-label="Puslapio meniu">
-        <a href="#palyginimas">Pirkiniai</a><a href="#asmeninis-biudzetas">Paskirstymas</a><a href="#metodika">Metodika</a>
+        <a href="#krepselis">Krepšelis</a><a href="#asmeninis-biudzetas">Paskirstymas</a><a href="#metodika">Metodika</a>
       </nav>
     </div>
   </header>
@@ -297,7 +300,7 @@
           </details>
           </details>
           <nav class="result-links" aria-label="Tavo rezultatai">
-            <a href="#palyginimas">Ką galėtum įsigyti? ↓</a><a href="#asmeninis-biudzetas">Kur tektų mokesčiai? ↓</a>
+            <a href="#krepselis">Susikurk savo krepšelį ↓</a><a href="#asmeninis-biudzetas">Kur tektų mokesčiai? ↓</a>
           </nav>
         </div>
         <p class="sr-only" id="result-announcement" role="status"></p>
@@ -310,31 +313,134 @@
       <div id="purchase-total"></div>
     </section>
     <section class="comparison paper" id="palyginimas" hidden aria-labelledby="comparison-heading">
-      <div class="comparison-header">
+      <div id="krepselis" class="comparison-header">
         <div>
           <h2 id="comparison-heading" tabindex="-1">Ką už tai galėtum įsigyti?</h2>
-          <p>Kiekvienas pavyzdys rodo, ką galėtum nusipirkti už visą sumą.</p>
+          <p id="basket-intro">Išsirink prekes ir paslaugas už savo metinių mokesčių ir įmokų sumą.</p>
         </div>
         <div class="comparison-basis">
           <strong id="comparison-total">—</strong>
           <span id="comparison-caption">Metinė suma</span>
         </div>
       </div>
-      <p class="stale-message comparison-stale" id="stale-comparison" hidden>Palyginimui naudojamas paskutinis skaičiavimas.</p>
+      <p class="stale-message comparison-stale" id="stale-comparison" hidden>Rodomas ankstesnis skaičiavimas. Patikrink įvestas sumas, kad galėtum tęsti.</p>
       <p class="field-help" id="comparison-caveats" hidden></p>
-      <p class="pick-prompt">Pažymėk iki 4 nuotraukų ir sukurk įrašą „Facebook“ ar kitam socialiniam tinklui.</p>
-      <div class="choice-area">
-        <ul id="price-grid" class="price-grid" aria-label="Palyginimai pagal prekę arba paslaugą"></ul>
-        <div class="comparison-actions">
-          <button id="more-prices" type="button" class="secondary-button" aria-controls="price-grid" aria-expanded="false">Daugiau palyginimų</button>
+      <div class="compare-mode" role="group" aria-label="Pasirink palyginimo būdą">
+        <button id="mode-basket" type="button" aria-pressed="true" aria-controls="basket-panel">Susikurk savo krepšelį</button>
+        <button id="mode-individual" type="button" aria-pressed="false" aria-controls="individual-panel">Kiek galėčiau įsigyti?</button>
+      </div>
+      <section id="basket-panel" aria-label="Pirkinių krepšelis">
+        <div class="basket-bar" id="basket-bar">
+          <div class="basket-balance" role="status" aria-atomic="true">
+            <span id="basket-left-label">Dar gali išleisti</span>
+            <strong id="basket-left">—</strong>
+          </div>
+          <div class="basket-meter">
+            <span>Krepšelio vertė <strong id="basket-meter-total">—</strong></span>
+            <progress id="basket-progress" max="100" value="0" aria-label="Panaudota metinės sumos dalis"></progress>
+          </div>
+          <button type="button" id="basket-jump" aria-controls="basket-receipt">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+            Krepšelis <span id="basket-count">0</span>
+          </button>
         </div>
-        <div id="share-choices" class="share-choices" hidden>
-          <strong id="choice-count" role="status"></strong>
-          <button id="prepare-share-card" class="calculate" type="button" aria-controls="share-card-ready">Paruošti įrašą</button>
+        <div class="basket-build" id="basket-build">
+          <div class="field">
+            <label for="basket-theme">Kam norėtum išleisti?</label>
+            <select id="basket-theme">
+              <option value="all">Visi pirkiniai</option>
+              <option value="family">Šeimai</option>
+              <option value="travel">Kelionėms</option>
+              <option value="home">Namams</option>
+              <option value="tech">Technologijoms</option>
+              <option value="car">Automobiliui</option>
+            </select>
+          </div>
+          <button type="button" class="calculate" id="basket-auto">Sudėk krepšelį už mane</button>
+          <button type="button" class="secondary-button" id="basket-surprise">Nustebink mane</button>
         </div>
+        <p id="basket-advice" role="status" class="field-help"></p>
+        <div class="basket-layout">
+          <div class="basket-store">
+            <details class="basket-custom" id="basket-custom">
+              <summary>Pridėti savo pirkinį</summary>
+              <div class="basket-custom-fields">
+                <div class="field"><label for="basket-name">Pirkinio pavadinimas</label><div class="money-field"><input type="text" id="basket-name" maxlength="60" placeholder="Pvz., dviratis" autocomplete="off"></div></div>
+                <div class="field"><label for="basket-price">Vieneto kaina</label><div class="money-field"><input id="basket-price" inputmode="decimal" placeholder="Pvz., 350" autocomplete="off"><span aria-hidden="true">€</span></div></div>
+                <button class="secondary-button" id="basket-add" type="button">Pridėti</button>
+              </div>
+              <p id="basket-custom-error" class="error" role="alert" hidden></p>
+              <p class="field-help">Jei dalysiesi krepšeliu, įraše matysis tavo įrašytas pavadinimas ir kaina.</p>
+            </details>
+            <ul id="basket-catalog" aria-label="Prekės ir paslaugos"></ul>
+            <button type="button" id="basket-more" class="secondary-button" aria-expanded="false" aria-controls="basket-catalog">Rodyti daugiau</button>
+          </div>
+          <section id="basket-receipt" aria-labelledby="basket-title">
+            <div class="section-top">
+              <h3 id="basket-title" tabindex="-1">Mano krepšelis</h3>
+              <button type="button" class="text-btn" id="basket-clear" hidden>Ištuštinti</button>
+            </div>
+            <button type="button" class="text-btn" id="basket-undo" hidden>Grąžinti ankstesnį krepšelį</button>
+            <p class="field-help" id="basket-empty">Prie prekės spausk „+“ arba leisk skaičiuoklei pasiūlyti derinį.</p>
+            <ul id="basket-lines" aria-label="Mano pasirinkti pirkiniai"></ul>
+            <dl class="basket-amounts">
+              <div id="basket-own-row"><dt>Tavo mokesčiai ir įmokos</dt><dd id="basket-own">—</dd></div>
+              <div id="basket-employer-row"><dt>Darbdavio įmoka</dt><dd id="basket-employer">—</dd></div>
+              <div class="basket-total"><dt>Bendra metinė suma</dt><dd id="basket-budget">—</dd></div>
+              <div><dt>Krepšelio vertė</dt><dd id="basket-spent">—</dd></div>
+              <div class="basket-remaining" id="basket-remaining"><dt id="basket-end-label">Dar gali išleisti</dt><dd id="basket-end">—</dd></div>
+            </dl>
+            <p id="basket-limit" role="alert" class="error" hidden></p>
+            <p class="field-help" id="basket-note"></p>
+            <button type="button" class="calculate" id="share-basket" aria-controls="share-card-ready" disabled>Paruošti „Facebook“ įrašą</button>
+            <button type="button" class="text-btn" id="basket-back">Rinktis toliau ↑</button>
+          </section>
+        </div>
+      </section>
+      <div id="individual-panel" hidden>
+        <p class="pick-prompt">Pažymėk iki 4 nuotraukų ir sukurk įrašą „Facebook“ ar kitam socialiniam tinklui.</p>
+        <div class="choice-area">
+          <ul id="price-grid" class="price-grid" aria-label="Palyginimai pagal prekę arba paslaugą"></ul>
+          <div class="comparison-actions">
+            <button id="more-prices" type="button" class="secondary-button" aria-controls="price-grid" aria-expanded="false">Daugiau palyginimų</button>
+          </div>
+          <div id="share-choices" class="share-choices" hidden>
+            <strong id="choice-count" role="status"></strong>
+            <button id="prepare-share-card" class="calculate" type="button" aria-controls="share-card-ready">Paruošti įrašą</button>
+          </div>
+        </div>
+        <details class="custom-comparison">
+          <summary><span class="details-icon" aria-hidden="true">+</span> Palyginti su savo pirkiniu</summary>
+          <div class="custom-fields">
+            <div class="field"><label for="custom-name">Ką norėtum įsigyti?</label><div class="money-field"><input type="text" maxlength="60" id="custom-name" placeholder="Pvz., automobilį" autocomplete="off"></div></div>
+            <div class="field">
+              <label for="custom-price">Vieneto kaina</label>
+              <div class="money-field"><input id="custom-price" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="custom-price-help"><span aria-hidden="true">€</span></div>
+            </div>
+            <div class="field">
+              <label for="custom-unit">Matavimo vienetas</label>
+              <select id="custom-unit">
+                <option value="whole">vnt.</option>
+                <option value="weight">kg</option>
+                <option value="volume">l</option>
+                <option value="energy">kWh</option>
+                <option value="month">mėn.</option>
+              </select>
+            </div>
+            <output id="custom-equivalent" aria-label="Kiekis pagal tavo kainą">—</output>
+          </div>
+          <progress id="wish-progress" max="100" value="0" hidden aria-label="Pirkinio kainos dalis"></progress><p class="field-help" id="custom-price-help">Įvesk dabartinę vieneto kainą su mokesčiais.</p>
+        </details>
       </div>
       <div id="share-card-ready" class="share-card-ready" hidden>
-        <img id="share-card-preview" alt="Įrašo paveikslėlis su metine suma ir pasirinktais palyginimais">
+        <div class="share-art">
+          <img id="share-card-preview" alt="Įrašo paveikslėlis su metine suma ir pasirinktais palyginimais">
+          <div class="share-pager" id="share-pager" hidden>
+            <button id="share-previous" type="button" class="secondary-button" aria-label="Ankstesnis paveikslėlis">←</button>
+            <span id="share-page-number" role="status"></span>
+            <button id="share-next" type="button" class="secondary-button" aria-label="Kitas paveikslėlis">→</button>
+          </div>
+        </div>
         <div class="share-card-tools">
           <h3 id="share-card-heading" tabindex="-1">Tavo įrašo peržiūra</h3>
           <div class="field">
@@ -347,39 +453,19 @@
           </div>
           <label for="share-card-text" class="sr-only">Įrašo tekstas</label>
           <textarea id="share-card-text" rows="8" readonly></textarea>
-          <p>Nukopijuok tekstą, atsisiųsk paveikslėlį ir abu pridėk prie naujo „Facebook“ įrašo.</p>
+          <p id="share-card-how"></p>
           <div class="public-share-actions">
-            <button id="share-card-native" class="calculate" type="button" hidden>Dalytis iš įrenginio</button>
+            <button id="share-card-native" class="calculate" type="button" hidden>Dalytis „Facebook“ ar kitur</button>
             <button id="share-card-copy" type="button" class="secondary-button">Kopijuoti tekstą</button>
+            <button id="share-copy-image" type="button" class="secondary-button" hidden>Kopijuoti paveikslėlį</button>
             <a id="share-card-download" class="secondary-button" download="mano-mokesciu-rezultatas.png">Atsisiųsti paveikslėlį</a>
             <a class="comparison-action-link" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Atidaryti „Facebook“</a>
           </div>
-          <p class="field-help">Atlyginimas ir pirkinių sąrašas į įrašą nepatenka. Įrašas bus paskelbtas tik tau patvirtinus socialiniame tinkle.</p>
+          <p class="field-help" id="share-privacy"></p>
+          <button type="button" class="text-btn" id="edit-basket" hidden>Keisti krepšelį ↑</button>
         </div>
       </div>
       <p id="share-card-status" class="field-help share-feedback" role="status"></p>
-      <details class="custom-comparison">
-        <summary><span class="details-icon" aria-hidden="true">+</span> Palyginti su savo pirkiniu</summary>
-        <div class="custom-fields">
-          <div class="field"><label for="custom-name">Ką norėtum įsigyti?</label><div class="money-field"><input type="text" maxlength="60" id="custom-name" placeholder="Pvz., automobilį" autocomplete="off"></div></div>
-          <div class="field">
-            <label for="custom-price">Vieneto kaina</label>
-            <div class="money-field"><input id="custom-price" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="custom-price-help"><span aria-hidden="true">€</span></div>
-          </div>
-          <div class="field">
-            <label for="custom-unit">Matavimo vienetas</label>
-            <select id="custom-unit">
-              <option value="whole">vnt.</option>
-              <option value="weight">kg</option>
-              <option value="volume">l</option>
-              <option value="energy">kWh</option>
-              <option value="month">mėn.</option>
-            </select>
-          </div>
-          <output id="custom-equivalent" aria-label="Kiekis pagal tavo kainą">—</output>
-        </div>
-        <progress id="wish-progress" max="100" value="0" hidden aria-label="Pirkinio kainos dalis"></progress><p class="field-help" id="custom-price-help">Įvesk dabartinę vieneto kainą su mokesčiais.</p>
-      </details>
       <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Šaltinį rasi prie kainos. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
     </section>
 
@@ -459,7 +545,7 @@
 
 
         <button type="button" id="share-result" class="secondary-button">Dalytis savo suvestine</button>
-        <a class="comparison-action-link" href="#palyginimas">Pasirinkti, ką rodyti „Facebook“ įraše ↑</a>
+        <a class="comparison-action-link" href="#krepselis">Sukurti krepšelį ir dalytis „Facebook“ ↑</a>
 
       </div>
     </section>
