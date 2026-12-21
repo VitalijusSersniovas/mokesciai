@@ -32,6 +32,10 @@ function offerMean(offers) {
       kind: "Trijų pardavėjų kainų vidurkis · " + offers.map(([name, cents]) => name + " " + money(cents)).join(", ")},
   };
 }
+function comparisonOffer(photo, label, detail, type, cents, unit, name, url, kind = "Pardavėjo kaina su PVM") {
+  return { photo, label, detail, type, cents, unit, whole: true, source: {name, url, kind, date: "2026-12-21"} };
+}
+
 const referencePrices = [
   { photo: 2, label: "Pienas", detail: "2,5 % riebumo, 2 l pakuotės", type: "Maistas", cents: (259 + 239) / 4, unit: "l",
     source: {name:"„Rimi“", kind:"Dviejų pieno kainų vidurkis. „Dvaro“ 2,59 € ir „Rokiškio naminis“ 2,39 € už 2 l.", date:"2026-12-21",url:"https://www.rimi.lt/e-parduotuve/lt/produktai/pieno-produktai-ir-kiausiniai/pienas/c/SH-11-8"} },
@@ -77,6 +81,31 @@ const referencePrices = [
       ["Novastar", 114900, "https://www.novastar.lt/telefonai/ismanieji-telefonai/iphone/mg6j4hxfsa/apple-iphone-17-256-gb-juodas-ismanusis-telefonas"],
     ]),
   },
+  comparisonOffer(16, "Ruginė duona, 500 g", "Tamsi, su saulėgrąžomis", "Maistas", 195, "vnt.", "„Rimi“",
+    "https://www.rimi.lt/e-parduotuve/lt/produktai/duonos-gaminiai-/duona/juoda-duona/tamsi-rugine-duona-su-saulegrazomis-500g/p/998785"),
+  comparisonOffer(17, "Kiaušiniai, 10 vnt.", "„Rimi“, M dydžio, ant kraiko laikomų vištų", "Maistas", 249, "pak.", "„Rimi“",
+    "https://www.rimi.lt/e-parduotuve/lt/produktai/pieno-produktai-ir-kiausiniai/kiausiniai/2---ant-kraiko-laikomu-vistu-kiausiniai-/ant-kr-laik-vistu-kiaus-rimi-m-10-vnt-/p/803267"),
+  comparisonOffer(18, "Sviestas, 200 g", "„Smetoniškas“, 82 % riebumo", "Maistas", 319, "pak.", "„Rimi“",
+    "https://www.rimi.lt/e-parduotuve/lt/produktai/pieno-produktai-ir-kiausiniai/sviestas/sviestas/smetoniskas-sviestas-82-rieb-200-g/p/220769"),
+  comparisonOffer(19, "Kavos pupelės, 1 kg", "Skrudintos „Rimi“ kavos pupelės", "Maistas", 1999, "pak.", "„Rimi“",
+    "https://www.rimi.lt/e-parduotuve/lt/produktai/bakaleja/kava-ir-kakava/kavos-pupeles/skrudintos-kavos-pupeles-rimi-1-kg/p/815693"),
+  comparisonOffer(20, "Kino bilietas", "Vilniaus Senamiesčio „Pasaka“", "Laisvalaikis", 875, "vnt.", "Kino teatras „Pasaka“",
+    "https://pasaka.lt/puslapiai/kainos", "Įprastas bilietas nuo pirmadienio iki ketvirtadienio"),
+  comparisonOffer(21, "Bilietas į baseiną, 2 val.", "Anykščių „Bangenis“, su pirtimis", "Laisvalaikis", 1400, "vnt.", "„Bangenis“",
+    "https://bangenis.lt/paslaugu-kainos/vienkartiniu-bilietu-kainos/", "Bilietas suaugusiajam savaitgalį"),
+  comparisonOffer(22, "30 d. bilietas Vilniuje", "Autobusai ir troleibusai", "Transportas", 3800, "vnt.", "JUDU",
+    "https://judu.lt/viesojo-transporto-keleiviams/bilietu-rusys-ir-kainos/", "30 dienų bilietas be nuolaidos"),
+  comparisonOffer(23, "Bilietas į delfinų pasirodymą", "Lietuvos jūrų muziejus, Klaipėda", "Laisvalaikis", 1200, "vnt.", "Lietuvos jūrų muziejus",
+    "https://www.muziejus.lt/sites/default/files/documents/2026-07/Delfinariumas.pdf#page=1", "Bilietas suaugusiajam nuo spalio iki balandžio"),
+  comparisonOffer(24, "55″ televizorius", "„Samsung U8092“, 4K", "Technika", 32999, "vnt.", "„Elesen“",
+    "https://www.elesen.lt/tv/televizoriai/46-iki-57/ue55u8092huxxh/samsung-u8092-55-4k-uhd-led-lcd-juodas-televizorius"),
+  comparisonOffer(25, "PlayStation 5 Slim", "Digital Edition, 825 GB", "Technika", Math.round((94399 + 96685 + 104999) / 3), "vnt.", "Kaina24.lt",
+    "https://www.kaina24.lt/p/sony-playstation-5-ps5-digital-edition-2023/",
+    "Trijų kainų vidurkis · Baitukas.lt 943,99 €, Multo.eu 966,85 €, Pigu.lt 1 049,99 € be narystės"),
+  comparisonOffer(26, "Siurblys robotas", "„Xiaomi S40C“", "Buitis", 14999, "vnt.", "„Elesen“",
+    "https://www.elesen.lt/namu-prieziuros-technika/dulkiu-siurbliai/dulkiu-siurbliai-robotai/bhr9664eufss40c/xiaomi-vacuum-s40c-wet-dry-baltas-dulkiu-siurblys-robotas"),
+  comparisonOffer(27, "Elektrinis paspirtukas", "„Inokim Quick 4 Hero“", "Transportas", 39999, "vnt.", "„Elesen“",
+    "https://www.elesen.lt/inokim"),
 ];
 
 // A user's priced litres take precedence in all views, including print and share.
@@ -98,7 +127,7 @@ function pricedComparisons(purchases = []) {
   const picks = ["iPhone 17","Apple MacBook Air","Skalbyklė","Pienas","Elektra"].map(label => items.find(i=>i.label === label));
   return [tank, ...picks, ...items.filter(item => !picks.includes(item))];
 }
-const comparisonSheets = ["food", "services", "everyday", "household"];
+const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech"];
 
 const quantityFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
 const unitPriceFormat = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
@@ -125,7 +154,7 @@ function comparePrice(total, price) {
   };
 }
 
-function installPriceComparison(section) {
+function installPriceComparison(section, onSelectionChange) {
   const list = section.querySelector(".price-grid");
   const totalLabel = section.querySelector("#comparison-total");
   const caption = section.querySelector("#comparison-caption");
@@ -142,6 +171,20 @@ function installPriceComparison(section) {
   const customName = section.querySelector("#custom-name");
   const progress = section.querySelector("#wish-progress");
   const featuredCount = 6;
+  const selected = new Set();
+  const limit = 4;
+  const choices = section.querySelector("#share-choices");
+  const count = section.querySelector("#choice-count");
+  function syncSelection(notify = true) {
+    choices.hidden = !selected.size;
+    count.textContent = "Pažymėta " + selected.size + " iš " + limit;
+    cards.forEach(({card, check}, index) => {
+      check.checked = selected.has(index);
+      check.disabled = check.hidden || (!check.checked && selected.size === limit);
+      card.dataset.chosen = String(check.checked);
+    });
+    if (notify) onSelectionChange();
+  }
   const cards = pricedComparisons().map((price, index) => {
     const card = document.createElement("li");
     card.className = "price-card";
@@ -171,10 +214,24 @@ function installPriceComparison(section) {
     const trigger = document.createElement("summary");
     trigger.className = "unit-price";
     info.append(trigger, detail, amountNote, kind, source);
-    card.append(photo, quantity, label, info);
+    const pick = document.createElement("label");
+    pick.className = "price-pick";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.autocomplete = "off";
+    check.addEventListener("change", () => {
+      if (check.checked && selected.size < limit) selected.add(index);
+      else selected.delete(index);
+      syncSelection();
+    });
+    pick.append(photo, check);
+    card.append(pick, quantity, label, info);
     list.append(card);
-    return { photo, quantity, amountNote, card, kind, source, label, detail, trigger };
+    return { check, photo, quantity, amountNote, card, kind, source, label, detail, trigger };
   });
+
+  const moreLabel = "Visi palyginimai (" + cards.length + ")";
+  more.textContent = moreLabel;
 
   function showCustomComparison(total) {
     progress.hidden = true;
@@ -207,11 +264,12 @@ function installPriceComparison(section) {
   function render(animate) {
     const { total } = sum;
     totalLabel.textContent = roundedMoney(total);
-    caption.textContent = sum.example ? "Pavyzdys" : "Per metus";
+    caption.textContent = (sum.example ? "Pavyzdys" : "Per metus") + (sum.includesEmployer ? " · su darbdavio įmoka" : "");
     const prices = pricedComparisons(sum.purchases);
-    cards.forEach(({ photo, quantity, amountNote, label, detail, source, kind, trigger }, index) => {
+    cards.forEach(({ check, photo, quantity, amountNote, label, detail, source, kind, trigger }, index) => {
       const price = prices[index];
       label.textContent = price.label;
+      check.setAttribute("aria-label", "Įtraukti į įrašą · " + price.label);
       detail.textContent = price.detail ?? price.type;
       photo.dataset.sheet = comparisonSheets[Math.floor(price.photo / 4)];
       photo.dataset.tile = String(price.photo % 4);
@@ -227,6 +285,8 @@ function installPriceComparison(section) {
       }
       source.append("· " + price.source.date);
       const result = comparePrice(total, price);
+      check.hidden = !total || (price.whole && !result.quantity);
+      if (check.hidden) selected.delete(index);
       quantity.textContent = price.tank ? tankCount(result.quantity) : result.value;
       const showNote = price.whole && total > 0;
       amountNote.hidden = !showNote;
@@ -236,6 +296,7 @@ function installPriceComparison(section) {
           : "Liktų " + money(result.remaining);
       }
     });
+    syncSelection(false);
     showCustomComparison(total);
     if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const previous = list.getAnimations?.().find((animation) => animation.id === "price-reveal");
@@ -247,9 +308,9 @@ function installPriceComparison(section) {
 
   more.addEventListener("click", () => {
     const showAll = more.getAttribute("aria-expanded") === "false";
-    cards.slice(featuredCount).forEach(({ card }) => { card.hidden = !showAll; });
+    cards.slice(featuredCount).forEach(({ card, check }) => { card.hidden = !showAll && !check.checked; });
     more.setAttribute("aria-expanded", String(showAll));
-    more.textContent = showAll ? "Rodyti mažiau" : "Daugiau palyginimų";
+    more.textContent = showAll ? "Rodyti mažiau" : moreLabel;
   });
 
   customName.addEventListener("input", () => showCustomComparison(sum.total));
@@ -261,13 +322,26 @@ function installPriceComparison(section) {
       sum = next;
       render(animate);
     },
+    clearSelection() {
+      selected.clear();
+      syncSelection();
+    },
+    selectedRows(total) {
+      const rows = this.reportRows(total);
+      // Only public product names and computed quantities go into the post.
+      const items = [...selected].map(index => {
+        const {shortLabel, quantity, photo} = rows.items[index];
+        return { label: shortLabel, shortLabel, quantity, photo };
+      });
+      return {total: rows.total, basis: rows.basis, items};
+    },
     reportRows(total) {
       return {
         total: money(total),
-        basis: "Bendra mokesčių ir įmokų suma",
+        basis: sum.includesEmployer ? "Mokesčiai ir įmokos kartu su darbdavio įmoka" : "Bendra mokesčių ir įmokų suma",
         priceChecked: comparisonPriceChecked,
         items: pricedComparisons(sum.purchases).map((price) => ({
-          shortLabel: price.tank ? price.label : undefined,
+          shortLabel: price.label,
           label: [price.label, price.detail].filter(Boolean).join(" · "),
           photo: price.photo,
           quantity: price.tank ? tankCount(comparePrice(total, price).quantity) : comparePrice(total, price).value,

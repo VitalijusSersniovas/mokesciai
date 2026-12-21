@@ -28,7 +28,7 @@ test('fuel comparisons use the dated 2026 LEA prices with diesel featured and pe
   assert.equal(petrol.cents, 167.7);
   assert.equal(comparePrice(1677, petrol).value, '10 l');
   assert.equal(petrol.source.date, featured[2].source.date);
-  assert.ok(!referencePrices.some((price) => price.type === 'Susisiekimas'));
+  assert.ok(referencePrices.some((price) => price.type === 'Transportas'));
 });
 
 test('the regulated electricity price refers to the 2026 second-half tariff', () => {
@@ -65,5 +65,17 @@ test('MacBook Air comparison uses a dated retail price and whole laptops', () =>
 test('tank quantities use the correct Lithuanian plural form', () => {
   for (const [n, unit] of [[0,'bakų'], [1,'bakas'], [11,'bakų'], [20,'bakų'], [21,'bakas'], [82,'bakai'], [115,'bakų']]) {
     assert.equal(tankCount(n), n + ' ' + unit);
+  }
+});
+
+test('the 12 new comparisons use distinct illustrations, identifiable sources and whole tickets or packs', () => {
+  const added = referencePrices.filter(item => item.photo >= 16);
+  assert.equal(new Set(added.map(item => item.photo)).size, 12);
+  for (const item of added) {
+    assert.ok(item.source.url.startsWith('https://'));
+    assert.equal(item.source.date, '2026-12-21');
+    assert.ok(item.source.name && item.source.kind && item.detail && item.whole);
+    assert.equal(comparePrice(item.cents - 1, item).quantity, 0);
+    assert.equal(comparePrice(item.cents * 2, item).quantity, 2);
   }
 });

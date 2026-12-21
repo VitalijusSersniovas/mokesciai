@@ -100,7 +100,8 @@ const currentBudget = validateBudget(budget2026);
 function personalBudget(totals, plan = currentBudget) {
   if (plan !== currentBudget) validateBudget(plan);
   const insurance = totals.vsd + totals.psd;
-  const taxes = totals.total - insurance;
+  const employer = totals.employer ?? 0;
+  const taxes = totals.total - insurance - employer;
   const gpm = totals.gpm ?? 0;
   const excise = totals.excise ?? 0;
   const split = buildGpmBreakdown(gpm, plan.year);
@@ -117,10 +118,13 @@ function personalBudget(totals, plan = currentBudget) {
   const unknownGpm = totals.gpm === null && totals.manual;
   const method = plan.period + ". Savivaldybių GPM daliai taikome savivaldybių išlaidų proporcijas, likusiai sumai – valstybės biudžeto proporcijas. Tai iliustracija."
     + (unknownGpm ? " GPM įvestas kartu su kitais mokesčiais, todėl jų savivaldybių dalies išskirti negalime." : "");
-  return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal, insuranceCents: insurance, defence, areas,
+  return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal, insuranceCents: insurance, employerCents: employer, defence, areas,
     title: "Kur galėtų nukeliauti tavo mokesčiai?",
     basis: "Mokesčiai be draudimo įmokų – " + money(taxes) + ".",
-    insurance: insurance ? "Draudimo įmokos atskirai – " + money(insurance) + "." : "",
+    insurance: [
+      insurance ? "VSD ir PSD – " + money(insurance) + "." : "",
+      employer ? "Darbdavio įmoka – " + money(employer) + "." : "",
+    ].filter(Boolean).join(" "),
     method,
   };
 }

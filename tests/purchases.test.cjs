@@ -12,6 +12,9 @@ const amounts = rows => Array.from(totals(rows).amounts, ([, value]) => value.re
 
 test('only final annual purchase prices are added, with no row for an empty list', () => {
   assert.equal(totals([]), null);
+  assert.match(totals([{price: 121, netPrice: 100}]).taxes, /^0,21\s€/);
+  assert.match(totals([{price: 200, netPrice: 200}]).taxes, /^0,00\s€/);
+  assert.equal(totals([{price: 100, netPrice: null}]).taxes, null);
   const bill = {price: 600000, netPrice: 495868};
   const fuel = {price: 420000, netPrice: 206356, estimatedTax: 'excise'};
   assert.deepEqual(amounts([bill]), ['6 000,00 €', '4 958,68 €']);
@@ -26,6 +29,7 @@ test('each column carries its own estimate marker and never shows a partial sum 
   assert.deepEqual(amounts([bill, {price: 1000, netPrice: null}]), ['110,00 €', 'Neapskaičiuota']);
   const partial = [bill, {price: null, netPrice: null}];
   assert.deepEqual(amounts(partial), ['Neapskaičiuota', 'Neapskaičiuota']);
+  assert.equal(totals(partial).taxes, null);
   assert.match(totals(partial).note, /trūksta/);
 });
 

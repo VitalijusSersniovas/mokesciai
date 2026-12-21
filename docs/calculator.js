@@ -11,7 +11,7 @@ const wageMonthsFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits:
 const reportHelp = element("report-help");
 const reportError = element("report-error");
 const staleResult = element("stale-result");
-const priceComparison = installPriceComparison(element("palyginimas"));
+const priceComparison = installPriceComparison(element("palyginimas"), () => resultCardSharing.reset());
 const taxYear = 2026;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
@@ -23,6 +23,7 @@ const calculatedParts = {
   Akcizai: ["Degalams ir kitoms prekėms", "#d35245"],
   VSD: ["Socialinis draudimas", "#0c866c"],
   PSD: ["Sveikatos draudimas", "#7351ab"],
+  "Darbdavio įmoka": ["Už tave moka darbdavys", "#a23b76"],
 };
 let autoTimer;
 let exampleIncome = true;
@@ -266,13 +267,18 @@ function readIncome(year, mode = incomeMode.value) {
         caption: "Individuali veikla pagal pažymą · metinė prievolė",
       };
     }
-    case "paid":
+    case "paid": {
+      const paidByEmployer = readField(element("paid-employer"), {decimals: 2});
       return {
+        employer: paidByEmployer === null ? undefined : {
+          cents: toCents(paidByEmployer), estimated: false, basis: "Pagal įvestą metinę darbdavio įmokų sumą.",
+        },
         tax: toCents(readMoney("paid-tax")),
         vsd: toCents(readMoney("paid-vsd")),
         psd: toCents(readMoney("paid-psd")),
         caption: "Faktinės pajamų mokesčių ir įmokų sumos",
       };
+    }
     default:
       return { tax: 0, vsd: 0, psd: 0, caption: "Tik pirkinių mokesčiai" };
   }
@@ -313,7 +319,10 @@ function annualLines() {
       group: "buying",
     },
   );
-  const rank = {PVM: 1, Akcizai: 2, VSD: 3, PSD: 4};
+  if (result.employer?.cents != null) {
+    lines.push({ label: "Darbdavio įmoka", cents: result.employer.cents, group: "employer" });
+  }
+  const rank = {PVM: 1, Akcizai: 2, VSD: 3, PSD: 4, "Darbdavio įmoka": 5};
   return lines.sort((a,b) => (rank[a.label] || 0) - (rank[b.label] || 0));
 }
 
@@ -364,6 +373,14 @@ function renderPurchaseRow(row, data) {
     amounts.append(pair);
   }
   row.append(name, amounts);
+  if (data.taxes != null) {
+    const difference = document.createElement("div");
+    difference.className = "purchase-tax-difference";
+    const total = document.createElement("strong");
+    total.textContent = data.taxes;
+    difference.append("Per metus už prekes ir paslaugas sumokėta mokesčių", total);
+    row.append(difference);
+  }
   if (data.note) {
     const explain = document.createElement("p");
     explain.className = "field-help";
@@ -410,7 +427,8 @@ function annualTotals() {
   const vsd = lines.find((line) => line.label === "VSD")?.cents ?? 0;
   const psd = lines.find((line) => line.label === "PSD")?.cents ?? 0;
   const excise = lines.find(line => line.label === "Akcizai")?.cents ?? 0;
-  return { lines, total, gpm, vsd, psd, excise, manual: result.mode === "paid" };
+  const employer = lines.find(line => line.group === "employer")?.cents ?? 0;
+  return { lines, total, gpm, vsd, psd, excise, employer, manual: result.mode === "paid" };
 }
 
 const breakdownPercentage = new Intl.NumberFormat("lt-LT", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -482,9 +500,9 @@ function wageEquivalent(total) {
   return { months, label: value + " mėn." };
 }
 
-function employerAmount(employer) {
-  if (employer.cents === null) return "Suma nenurodyta";
-  return (employer.estimated ? "≈ " : "") + money(employer.cents);
+function employerContext() {
+  if (!result.employer) return "";
+  return result.employer.cents == null ? "Darbdavio įmoka neįskaičiuota." : "Darbdavio įmoka įskaičiuota į bendrą sumą.";
 }
 
 function renderAnnualIncome() {
@@ -496,8 +514,9 @@ function renderAnnualIncome() {
   if (wages) {
     element("salary-gross").textContent = roundedMoney(before);
     element("salary-net").textContent = roundedMoney(result.net);
-    element("salary-employer").textContent = employerAmount(result.employer);
-    element("salary-employer-basis").textContent = result.employer.basis;
+    element("salary-employer-basis").textContent = result.employer.cents == null
+      ? employerContext() + " " + result.employer.basis
+      : result.employer.basis + " Iš atlyginimo į rankas šios įmokos neatimame.";
     element("salary-saving").hidden = !result.pension;
     element("salary-saving").querySelector("strong").textContent = money(result.pension);
     const entered = element("salary-entered");
@@ -524,7 +543,8 @@ function renderAnnualIncome() {
 
 function resultYearContext() {
   const scope = result.mode === "none" ? "Tik įvesti pirkiniai." : !result.hasExpenses ? "Tik pajamos." : "Pagal įvestas pajamas ir pirkinius.";
-  return (result.example ? "Pavyzdinis atlyginimas. " : "") + scope + " Taikomi " + result.year + " m. tarifai. Mėnesio sumas dauginame iš 12.";
+  return [result.example ? "Pavyzdinis atlyginimas." : "", scope, employerContext(),
+    "Taikomi " + result.year + " m. tarifai. Mėnesio sumas dauginame iš 12."].filter(Boolean).join(" ");
 }
 
 function renderChart(lines, total) {
@@ -561,9 +581,8 @@ function renderAllocation(totals) {
   element("allocation-basis").textContent = data.taxes
     ? "Pagal biudžetų planus paskirstome " + money(data.taxes) + " mokesčių. Sumos apytikslės."
     : "Paskirstomų mokesčių pagal pateiktus duomenis nėra.";
-  element("allocation-insurance").textContent = data.insuranceCents
-    ? "Atskirai – " + money(totals.vsd) + " socialiniam ir " + money(totals.psd) + " sveikatos draudimui." : "";
-  element("allocation-insurance").hidden = !data.insuranceCents;
+  element("allocation-insurance").textContent = data.insurance ? "Į bendrą sumą taip pat įeina įmokos. " + data.insurance : "";
+  element("allocation-insurance").hidden = !data.insurance;
   element("allocation-method").textContent = data.method;
   element("allocation-source").href = data.url;
   element("municipal-source").href = data.municipalUrl;
@@ -599,6 +618,7 @@ function renderResult(announce = false) {
   const caveats = purchaseCaveats();
   const automatic = isEstimatedIncome();
   element("result-heading").textContent = result.mode === "none" ? "Pirkinių mokesčiai per metus"
+    : result.employer?.cents != null ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
     : !result.hasExpenses ? "Pajamų mokesčiai ir įmokos per metus" : "Mokesčiai ir įmokos per metus";
   element("total-amount").textContent = "≈ " + roundedMoney(total);
   element("total-amount").title = money(total);
@@ -631,7 +651,7 @@ function renderResult(announce = false) {
   comparisonCaveats.textContent = caveats;
   comparisonCaveats.hidden = !caveats || !result.hasExpenses;
 
-  priceComparison.update({ total, example: !!result.example, purchases: result.purchases, hasExpenses: result.hasExpenses }, announce);
+  priceComparison.update({ total, includesEmployer: result.employer?.cents != null, example: !!result.example, purchases: result.purchases, hasExpenses: result.hasExpenses }, announce);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
   renderInsuranceStatus();
   if (announce) {
@@ -669,12 +689,11 @@ function reportData(includePurchases) {
   const { lines, total } = totals;
   const budget = includePurchases ? personalBudget(totals) : null;
   const extended = includePurchases && element("full-report").checked;
-  const employer = includePurchases && result.employer ? [element("salary-employer-label").textContent, employerAmount(result.employer)] : null;
   const notes = [
     isEstimatedIncome() ? "Tai metinis įvertis, o ne papildoma mokėtina suma." : "Suvestinė pagal įvestas sumas ir pirkinius.",
   ];
   if (includePurchases && result.fromNet) notes.push(wageEstimate());
-  if (includePurchases && result.employer) notes.push("Darbdavio įmoka rodoma atskirai nuo tavo asmeninių mokesčių. " + result.employer.basis);
+  if (includePurchases && result.employer) notes.push(result.employer.basis);
   if (result.mode === "pension") notes.push(includePurchases ? pensionNote() : pensionTaxNote);
   return {
     year: result.year,
@@ -684,11 +703,10 @@ function reportData(includePurchases) {
     example: !!result.example,
     mode: result.caption,
     total: money(total),
-    employer,
+    includesEmployer: result.employer?.cents != null,
     annualIncome: includePurchases && result.mode === "wages" ? [
       ["Atlyginimas ant popieriaus", money(result.gross)],
       ["Atlyginimas į rankas po metinio perskaičiavimo", money(result.net)],
-      employer,
     ] : [],
     budget: budget ? { ...budget, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
     comparison: extended ? priceComparison.reportRows(total) : null,
@@ -743,6 +761,7 @@ element("clear-values").addEventListener("click", () => {
   form.reset();
   for (const input of form.querySelectorAll("input:not([type=checkbox])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
+  priceComparison.clearSelection();
   wageInputs.net = wageInputs.gross = "";
   wageEntryBasis = "net";
   exampleIncome = false;
@@ -805,7 +824,7 @@ function calculateResult({ scroll = false, blockedAction = "", silent = false } 
       purchases.push({ name, price, vat, excise: 0, vatOnly: true, netPrice: price - vat });
     }
     const mode = incomeMode.value === "wages" && !wageInput.value.trim() && purchases.length ? "none" : incomeMode.value;
-    if (mode === "paid" && !["paid-tax", "paid-vsd", "paid-psd"].some(id => element(id).value.trim())) {
+    if (mode === "paid" && !["paid-tax", "paid-vsd", "paid-psd", "paid-employer"].some(id => element(id).value.trim())) {
       showError(element("paid-tax"), "Įrašyk bent vieną faktiškai sumokėtą sumą.");
     }
     if (mode === "pension" && !element("pension-income").value.trim() && !purchases.length) {
@@ -872,8 +891,13 @@ const resultCardSharing = installResultCardSharing(() => {
   return {
     year: result.year,
     example: !!result.example,
-    comparison: priceComparison.reportRows(total),
-    caveats: purchaseCaveats(),
+    includesEmployer: result.employer?.cents != null,
+    comparison: priceComparison.selectedRows(total),
+    caveats: [
+      result.employer?.cents === null ? employerContext() : "",
+      !result.hasExpenses ? "Pirkinių mokesčiai neįtraukti."
+        : result.purchases.some(item => item.missingPrice || item.missingExcise) ? "Įtraukta tik dalis pirkinių mokesčių." : "",
+    ].filter(Boolean).join(" "),
     url: publicCalculatorUrl,
   };
 });

@@ -278,3 +278,17 @@ test('wage comparison uses the same total as the summary, including purchase tax
   assert.equal(wageTaxMonths(wageTaxesAndContributions + purchaseTaxes, 2181817).toFixed(1), '5.8');
   assert.equal(wageTaxMonths(1060834, 0), null);
 });
+
+test('employer payments count once and stay outside distribution by government functions', () => {
+  const employer = employerContribution2026(6472.80 * 12, 'budget', null).cents;
+  assert.equal(employer, 9386 * 12);
+  const base = { total: 820673, vsd: 248209, psd: 138378, gpm: 275912, excise: 33216 };
+  for (const contribution of [0, 35088, employer]) {
+    const total = base.total + contribution;
+    const plan = personalBudget({...base, total, employer: contribution});
+    assert.equal(plan.taxes, 434086);
+    assert.equal(plan.insuranceCents, 386587);
+    assert.equal(plan.employerCents, contribution);
+    assert.equal(plan.areas.reduce((sum, item) => sum + item.cents, 0) + plan.insuranceCents + contribution, total);
+  }
+});

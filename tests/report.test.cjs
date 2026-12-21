@@ -212,18 +212,22 @@ test('additional comparison illustration sheets are available in the full report
       { ...data.comparison.items[0], label: 'Skalbyklė', photo: 9 },
       { ...data.comparison.items[0], label: 'Internetas', photo: 13 },
       { ...data.comparison.items[1], photo: 16 },
+      { ...data.comparison.items[1], photo: 22 },
+      { ...data.comparison.items[1], photo: 27 },
+      { ...data.comparison.items[1], photo: 28 },
     ],
   };
   report.open({ ...data, comparison });
   assert.deepEqual(images.map((image) => image.src), [
     './media/palyginimai-kasdiena.webp', './media/palyginimai-namai.webp',
+    './media/palyginimai-maisto-prekes.webp', './media/palyginimai-laisvalaikis.webp', './media/palyginimai-technika.webp',
   ]);
   images.forEach((image) => image.onload());
   await new Promise(setImmediate);
   const html = await files[0].text();
   assert.match(html, /Skalbyklė/u);
   assert.match(html, /Internetas/u);
-  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 2);
+  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 5);
 });
 
 test('the same two annual prices appear in preview, download, print and text', async () => {
@@ -278,7 +282,8 @@ test('one annual total follows all purchases in preview, download, print and cop
   for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
     assert.equal(output.split('Iš viso per metus').length, 2);
     const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
-    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 €/u);
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 € Per metus už prekes ir paslaugas sumokėta mokesčių (?:· )?≈ 3 177,76 €/u);
+    assert.equal(visible.split("Per metus už prekes ir paslaugas sumokėta mokesčių").length, 2);
   }
 });
 

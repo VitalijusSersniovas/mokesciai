@@ -19,6 +19,9 @@
     "./media/palyginimai-paslaugos.webp",
     "./media/palyginimai-kasdiena.webp",
     "./media/palyginimai-namai.webp",
+    "./media/palyginimai-maisto-prekes.webp",
+    "./media/palyginimai-laisvalaikis.webp",
+    "./media/palyginimai-technika.webp",
   ];
 
   function roundedRect(context, x, y, width, height, radius) {
@@ -87,18 +90,23 @@
     context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
   }
 
-  function drawProduct(context, image, product, index) {
-    const width = (format.width - 2 * format.margin - format.gap) / 2;
-    const height = 314;
-    const photoHeight = 180;
-    const x = format.margin + (index % 2) * (width + format.gap);
-    const y = 317 + Math.floor(index / 2) * (height + format.gap);
+  function drawProduct(context, image, product, index, count) {
+    const single = count === 1;
+    const horizontal = count === 2 || count === 3;
+    const columns = count === 4 ? 2 : 1;
+    const rows = Math.ceil(count / columns);
+    const width = (format.width - 2 * format.margin - (columns - 1) * format.gap) / columns;
+    const height = (648 - (rows - 1) * format.gap) / rows;
+    const photoWidth = horizontal ? Math.round(height * 1.4) : width;
+    const photoHeight = horizontal ? height : single ? 455 : 184;
+    const x = format.margin + (index % columns) * (width + format.gap);
+    const y = 317 + Math.floor(index / columns) * (height + format.gap);
     context.save();
     roundedRect(context, x, y, width, height, 23);
     context.clip();
     context.fillStyle = colors.white;
     context.fillRect(x, y, width, height);
-    drawSheetTile(context, image, product, x, y, width, photoHeight);
+    drawSheetTile(context, image, product, x, y, photoWidth, photoHeight);
     context.restore();
 
     roundedRect(context, x, y, width, height, 23);
@@ -106,13 +114,16 @@
     context.strokeStyle = colors.border;
     context.stroke();
 
-    const inset = x + 20;
-    type(context, product.label, inset, y + 215, 27, colors.ink, { weight: 700, maxWidth: width - 40 });
-    type(context, product.quantity, inset, y + 270, 49, colors.teal, { weight: 800, maxWidth: width - 40 });
-    type(context, [product.price, product.date].filter(Boolean).join(" · "), inset, y + 298, 17, colors.muted, { weight: 500, maxWidth: width - 40 });
+    const inset = x + (horizontal ? photoWidth : 0) + 22;
+    const center = y + (horizontal ? 0 : photoHeight) + (horizontal ? height : height - photoHeight) / 2;
+    const maxWidth = x + width - inset - 22;
+    type(context, product.label, inset, center - (single ? 16 : 12), single ? 45 : horizontal ? 36 : 29,
+      colors.ink, { weight: 700, maxWidth });
+    type(context, product.quantity, inset, center + (single ? 67 : horizontal ? 60 : 46),
+      single ? 80 : horizontal ? 64 : 50, colors.teal, { weight: 800, maxWidth });
   }
 
-  function drawHeading(context, example) {
+  function drawHeading(context, example, phrase, count) {
     const x = format.margin;
     context.fillStyle = colors.lightTeal;
     context.beginPath();
@@ -125,9 +136,11 @@
     type(context, "€", x + 23, 79, 31, colors.white, { weight: 800, align: "center" });
     type(context, "Kur nukeliauja tavo mokesčiai?", x + 60, 78, 25, colors.ink, { weight: 700, maxWidth: 550 });
     type(context, example ? "PAVYZDYS" : "PRELIMINARUS REZULTATAS", format.width - x, 78, 17, colors.teal, { weight: 800, align: "right" });
-    type(context, "Ką už šią sumą", x, 179, 72, colors.ink, { weight: 800 });
-    type(context, "galima įsigyti?", x, 251, 72, colors.teal, { weight: 800 });
-    type(context, "Skaičiuoklę dar tobuliname. Kiekvienai prekei skiriama visa suma.", x, 289, 23, colors.muted, { weight: 500 });
+    const maxWidth = format.width - 2 * x;
+    type(context, "Už per metus sumokėtus mokesčius ir įmokas", x, 161, 52, colors.ink, { weight: 800, maxWidth });
+    type(context, phrase + "…", x, 238, 70, colors.teal, { weight: 800, maxWidth });
+    type(context, count > 1 ? "Tai atskiri pasirinkimai. Kiekvienam skirta visa suma." : "Palyginimui skirta visa metinė suma.",
+      x, 285, 26, colors.muted, { weight: 500, maxWidth });
   }
 
   function publicHost(value) {
@@ -164,14 +177,12 @@
     const period = comparison.period === "month" ? "Mėnesio vidurkis" : "Metinė suma";
     const title = Number.isInteger(year) ? `${period} · ${year} m.` : period;
     type(context, title, x + 28, 1037, 24, colors.lightTeal, { weight: 700 });
-    type(context, comparison.basis, x + 28, 1070, 20, colors.lightTeal, { weight: 500 });
+    type(context, comparison.basis, x + 28, 1070, 25, colors.lightTeal, { weight: 500, maxWidth: width - 56 });
     type(context, comparison.total, x + 28, 1130, 58, colors.white, { weight: 800, maxWidth: width - 56 });
 
     if (caveat) drawCaveat(context, caveat);
     const footerOffset = caveat?.offset ?? 0;
-    const priceNote = comparison.priceChecked
-      ? `Iliustraciniai palyginimai. Degalų duomenys iki ${comparison.priceChecked}.`
-      : "Iliustraciniai palyginimai pagal nurodytas kainas.";
+    const priceNote = comparison.note || "Skaičiavimas preliminarus. Skaičiuoklę dar tobuliname.";
     type(context, priceNote, x, 1201 + footerOffset, 22, colors.muted, { weight: 500, maxWidth: width });
     context.strokeStyle = colors.border;
     context.beginPath();
@@ -180,26 +191,22 @@
     context.stroke();
     const host = publicHost(url);
     if (host) type(context, host, x, 1265 + footerOffset, 26, colors.teal, { weight: 700, maxWidth: width });
-    type(context, "Vitalijus Šeršniovas, skaičiuoklės iniciatorius", x, (host ? 1300 : 1265) + footerOffset, 20, colors.muted, { weight: 500 });
+    type(context, "Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51", x, (host ? 1300 : 1265) + footerOffset, 20, colors.muted, { weight: 500, maxWidth: width });
   }
 
-  async function makeTaxShareCard({ example = false, comparison, url, year, caveats } = {}) {
+  async function makeTaxShareCard({ example = false, comparison, url, year, caveats, phrase = "galėčiau įsigyti" } = {}) {
     if (!comparison?.total || !comparison?.basis || !Array.isArray(comparison.items)) {
       throw new Error("Rezultato kortelei reikia apskaičiuotos sumos ir prekių palyginimų.");
     }
-    const featured = [...comparison.items.slice(0, 4)];
-    if (featured.length !== 4) {
-      throw new Error("Rezultato kortelei trūksta vieno iš prekių palyginimų.");
-    }
-    const items = featured.map((item) => {
+    if (!comparison.items.length) throw new Error("Įrašui trūksta bent vieno palyginimo.");
+    if (comparison.items.length > 4) throw new Error("Vienam įrašui pasirink iki 4 palyginimų.");
+    const items = comparison.items.map((item) => {
       if (!item?.label || !item.quantity || !Number.isInteger(item.photo) || item.photo < 0 || item.photo >= sheets.length * 4) {
         throw new Error("Rezultato kortelei trūksta palyginimo duomenų arba iliustracijos.");
       }
       return {
         label: item.shortLabel || item.label.split(" · ", 1)[0],
         quantity: item.quantity,
-        price: item.price,
-        date: item.date,
         sheet: Math.floor(item.photo / 4),
         tile: item.photo % 4,
         focusY: item.photo === 6 ? 0 : 0.5,
@@ -213,15 +220,16 @@
     if (!context || typeof canvas.toBlob !== "function") {
       throw new Error("Ši naršyklė nepalaiko PNG kortelės kūrimo.");
     }
-    const caveat = layoutCaveat(context, caveats);
+    const shortNote = caveats && caveats.length <= 93 ? "Preliminaru. " + caveats : "";
+    const caveat = shortNote ? null : layoutCaveat(context, caveats);
     if (caveat) canvas.height += caveat.offset;
     const neededSheets = [...new Set(items.map((item) => item.sheet))];
     const images = new Map(await Promise.all(neededSheets.map(async (sheet) => [sheet, await loadSheet(sheets[sheet])])));
     context.fillStyle = colors.background;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    drawHeading(context, example);
-    items.forEach((item, index) => drawProduct(context, images.get(item.sheet), item, index));
-    drawTotal(context, comparison, url, year, caveat);
+    drawHeading(context, example, phrase, items.length);
+    items.forEach((item, index) => drawProduct(context, images.get(item.sheet), item, index, items.length));
+    drawTotal(context, {...comparison, note: shortNote}, url, year, caveat);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {

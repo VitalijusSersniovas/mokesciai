@@ -3,7 +3,9 @@
 
   const brand = "Kur nukeliauja tavo mokesčiai?";
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis. Skaičiuoklę dar tobuliname.";
-  const annualTaxHeading = "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
+  const annualTaxHeading = data => data.includesEmployer
+    ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
+    : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
   const institutionHeading = "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
@@ -11,6 +13,9 @@
     "./media/palyginimai-paslaugos.webp",
     "./media/palyginimai-kasdiena.webp",
     "./media/palyginimai-namai.webp",
+    "./media/palyginimai-maisto-prekes.webp",
+    "./media/palyginimai-laisvalaikis.webp",
+    "./media/palyginimai-technika.webp",
   ];
   const photoIndices = new Map([
     ["Bulvės", 0],
@@ -56,7 +61,7 @@
   }
 
   function productName(item) {
-    return item.label.split(" · ", 1)[0];
+    return item.shortLabel || item.label.split(" · ", 1)[0];
   }
 
   function comparisonPhotoIndex(item) {
@@ -172,6 +177,7 @@
       <dl class="tax-report-purchase-amounts">
         ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
       </dl>
+      ${item.taxes != null ? `<div class="tax-report-purchase-difference">Per metus už prekes ir paslaugas sumokėta mokesčių <strong>${escapeHtml(item.taxes)}</strong></div>` : ""}
       ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}`;
   }
 
@@ -219,7 +225,7 @@
         ${caveat ? `<p class="tax-report-caveat"><strong>Skaičiavimo pastaba.</strong> ${escapeHtml(caveat)}</p>` : ""}
       </header>
       <section aria-labelledby="tax-report-annual-tax-heading">
-        <h2 id="tax-report-annual-tax-heading">${annualTaxHeading}</h2>
+        <h2 id="tax-report-annual-tax-heading">${annualTaxHeading(data)}</h2>
         <div class="tax-report-amount"><span>Bendra suma</span><strong>${escapeHtml(data.total)}</strong></div>
         <table>
           <thead><tr><th scope="col">Mokestis arba įmoka</th><th scope="col">Suma</th></tr></thead>
@@ -272,6 +278,8 @@
     .tax-report-purchase-amounts dd { margin: 0; font-size: 1.05rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .tax-report-purchase-amounts > div + div dd { color: #0b5b50; }
     .tax-report-purchase-total { border-top: 2px solid #0b5b50; padding-top: 10px; break-inside: avoid; }
+    .tax-report-purchase-difference { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px 12px; padding:9px 12px; border:1px solid #e4c486; background:#fff3d9; color:#49300c; font-weight:650; border-radius:7px; }
+    .tax-report-purchase-difference strong { font-size:1.28rem; font-variant-numeric:tabular-nums; }
     .tax-report-purchase-total h3 { margin: 0 0 6px; font-size: 1.1rem; }
     .tax-report-purchase-total dt { font-weight: 650; }
     .tax-report-purchase-total dd { font-size: 1.15rem; }
@@ -392,7 +400,6 @@
       resultCaveat(data),
       data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo " + (data.wageBasis || "ant popieriaus") + "." : "",
       ...data.rows.map(([label, amount]) => `${label} · ${amount}`),
-      data.employer ? data.employer.join(" · ") : "",
       data.yearContext,
     ].filter(Boolean).join("\n");
   }
@@ -411,9 +418,10 @@
       [brand, `${data.year} m. mokesčių ataskaita`, preliminaryNotice, data.mode, data.yearContext].filter(Boolean).join("\n"),
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
 
-      paragraph(annualTaxHeading, [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
+      paragraph(annualTaxHeading(data), [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
       paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
-        item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount), item.note,
+        item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount),
+        item.taxes != null ? "Per metus už prekes ir paslaugas sumokėta mokesčių · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
       comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
@@ -627,7 +635,7 @@
       linkActions.append(copyLink, ...calculatorSocialPlatforms.map((platform) => makeCalculatorSocialLink(url, platform)));
       section.append(makeParagraph("Nuoroda atveria skaičiuoklę."), linkActions, linkField);
     }
-    const summary = selectableText(summaryText({ ...data, wageEquivalent: undefined, employer: null }), "Mokesčių suvestinė dalijimuisi");
+    const summary = selectableText(summaryText({ ...data, wageEquivalent: undefined }), "Mokesčių suvestinė dalijimuisi");
     summary.hidden = true;
     const copySummary = makeButton("Kopijuoti mokesčių suvestinę");
     copySummary.addEventListener("click", () => copyText(summary, status, "Mokesčių suvestinė nukopijuota."));

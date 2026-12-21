@@ -48,7 +48,6 @@ const comparison = {
     { label: 'Elektra · Namų ūkiams', quantity: '501,5 kWh', price: '0,1994 € / kWh', date: '2025 m.', photo: 4 },
     { label: 'Dyzelinas', quantity: '66,3 l', price: '1,507 € / l', date: '2025 m.', photo: 3 },
     { label: 'Danties plombavimas · Helio plomba', quantity: '1 vnt.', price: '60,00 € / vnt.', date: '2025 m.', photo: 5 },
-    { label: 'Internetas', quantity: '7 mėn.', price: '12,70 € / mėn.', date: '2025 m.', photo: 13 },
   ],
 };
 
@@ -72,17 +71,18 @@ test('PNG card maps product photos and only shows public comparison data', async
   ]);
   const productLabels = ['Pienas', 'Elektra', 'Dyzelinas', 'Danties plombavimas'];
   assert.deepEqual(drawnText.filter((value) => productLabels.includes(value)), productLabels);
-  for (const value of ['PAVYZDYS', '100,00 €', 'Metinė suma · 2025 m.', 'example.org', '63,6 l', 'Vitalijus Šeršniovas, skaičiuoklės iniciatorius']) {
+  for (const value of ['PAVYZDYS', '100,00 €', 'Metinė suma · 2025 m.', 'example.org', '63,6 l', 'Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51']) {
     assert.ok(drawnText.includes(value));
   }
-  assert.ok(drawnText.includes('Iliustraciniai palyginimai. Degalų duomenys iki 2026-11-19.'));
+  assert.ok(drawnText.includes('Skaičiavimas preliminarus. Skaičiuoklę dar tobuliname.'));
   assert.doesNotMatch(drawnText.join('\n'), /private|salary|secret|Never share|Internetas/);
 });
 
 test('PNG card rejects incomplete comparison before requesting media', async () => {
   const { makeCard, imageUrls } = setup();
   await assert.rejects(makeCard({ comparison: { ...comparison, items: [] } }), /trūksta/);
-  for (const photo of [undefined, -1, 16, '8']) {
+  await assert.rejects(makeCard({comparison: {...comparison, items: [...comparison.items, comparison.items[0]]}}), /iki 4/);
+  for (const photo of [undefined, -1, 28, '8']) {
     const items = comparison.items.map((item, index) => index === 2 ? { ...item, photo } : item);
     await assert.rejects(makeCard({ comparison: { ...comparison, items } }), /iliustracijos/);
   }
@@ -94,7 +94,7 @@ test('PNG card wraps calculation caveats and keeps the month, year and attributi
   const caveats = 'Daliai pirkinių PVM neapskaičiuotas, nes trūksta galutinių kainų. Cigarečių akcizas rodomas kaip apatinė riba, kai nepateikta didžiausia mažmeninė kaina. Šių pirkinių mokesčių sumos yra dalinės.';
   await makeCard({ caveats, comparison: { ...comparison, period: 'month' }, year: 2025, url: 'https://example.org/' });
   const label = drawnText.indexOf('Skaičiavimo pastaba');
-  const footer = drawnText.indexOf('Iliustraciniai palyginimai pagal nurodytas kainas.');
+  const footer = drawnText.indexOf('Skaičiavimas preliminarus. Skaičiuoklę dar tobuliname.');
   assert.ok(label > drawnText.indexOf('100,00 €'));
   assert.ok(footer - label >= 4);
   assert.equal(drawnText.slice(label + 1, footer).join(' '), caveats);
@@ -102,4 +102,33 @@ test('PNG card wraps calculation caveats and keeps the month, year and attributi
   assert.ok(canvas.height > 1350);
   assert.ok(drawnPositions.slice(label + 1, footer).every(({ font }) => font.includes('23px')));
   assert.ok(drawnPositions.every(({ x, y }) => x >= 0 && x < canvas.width && y < canvas.height));
+});
+
+test('one to four chosen comparisons fit the post and preserve their order and wording', async () => {
+  for (const count of [1,2,3,4]) {
+    const {makeCard, canvas, drawnText, drawnImages} = setup();
+    const items = [27,18,23,13].slice(0, count).map((photo, i) => ({
+      photo, label: 'Pasirinkimas ' + i, quantity: (i + 1) + ' vnt.', price: 'private price', date: 'private date',
+    }));
+    await makeCard({comparison: {...comparison, items}, phrase: 'būčiau galėjusi įsigyti', caveats: 'Pirkinių mokesčiai neįtraukti.'});
+    assert.ok(drawnText.includes('būčiau galėjusi įsigyti…'));
+    assert.equal(canvas.height, 1350);
+    assert.equal(drawnImages.length, count);
+    assert.deepEqual(drawnText.filter(t => t.startsWith('Pasirinkimas')), items.map(i => i.label));
+    assert.doesNotMatch(drawnText.join(' '), /private/);
+    for (const [, , , , , x, y, w, h] of drawnImages) {
+      assert.ok(x >= 0 && x + w <= canvas.width && y > 285 && y + h < 990);
+    }
+  }
+});
+
+test('share text lists exactly the selected alternatives, includes basis, and omits private inputs', () => {
+  const script = fs.readFileSync(path.join(__dirname, '..', 'docs', 'sharing.js'), 'utf8');
+  const share = vm.runInNewContext(script + '\nshareCardText', { document: {querySelector() {return {href:'https://example.org/'}}} });
+  const post = share({comparison: {total:'7 000 €', basis:'Su darbdavio įmoka', items: [
+    {shortLabel:'Duona', quantity:'90 vnt.', price:'private'},
+    {shortLabel:'Elektra', quantity:'42 kWh', source:'secret'},
+  ]}, year:2026, url:'https://example.org/', salary:'private', example:true}, 'būčiau galėjęs įsigyti');
+  assert.match(post, /Pavyzdinis skaičiavimas.*7 000 €.*su darbdavio įmoka.*būčiau galėjęs įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
+  assert.doesNotMatch(post, /private|secret/);
 });

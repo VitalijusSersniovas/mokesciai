@@ -163,6 +163,8 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .annual-prices { gap:9px; align-items:stretch }
 #purchase-results>li>p,#purchase-total>p { grid-column:2 }
 #purchase-total { border-top:2px solid var(--teal); padding-bottom:0; break-inside:avoid }
+.purchase-tax-difference { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 15px; background:#fff3d9; border:1px solid #e4c486; color:#49300c; font-weight:650; padding:14px 18px; border-radius:10px }
+.purchase-tax-difference strong { font-size:clamp(1.38rem,2vw,1.75rem); letter-spacing:-.03em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
 #purchase-total h3 { font-size:1.28rem }
 #purchase-total dt { font-weight:600 }
 #purchase-total dd { font-size:clamp(1.12rem,1.8vw,1.45rem); font-weight:750; font-variant-numeric:tabular-nums }
@@ -180,6 +182,9 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .price-photo[data-sheet="services"] { background-image: url("./media/palyginimai-paslaugos.webp"); }
 .price-photo[data-sheet="everyday"] { background-image: url("./media/palyginimai-kasdiena.webp"); }
 .price-photo[data-sheet="household"] { background-image: url("./media/palyginimai-namai.webp"); }
+.price-photo[data-sheet="groceries"] { background-image:url("./media/palyginimai-maisto-prekes.webp") }
+.price-photo[data-sheet="leisure"] { background-image:url("./media/palyginimai-laisvalaikis.webp") }
+.price-photo[data-sheet="tech"] { background-image:url("./media/palyginimai-technika.webp") }
 .price-photo[data-tile="0"] { background-position: left top; }
 .price-photo[data-tile="1"] { background-position: right top; }
 .price-photo[data-tile="2"] { background-position: left bottom; }
@@ -216,12 +221,41 @@ progress { width:100%; margin-top:10px; accent-color:var(--teal) }
 .institution-budget:first-child { background:var(--mint) }
 .institution-budget-annual { margin-top:7px }
 .institution-budget a,.contrib-source,.source-links a { display:inline-block; margin:7px 12px 0 0; font-size:.9rem }
-.report-buttons,.public-share-actions,.share-card-ready { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.report-buttons,.public-share-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
 .report-buttons a { display:inline-flex; align-items:center; margin-left:auto }
 .public-share { margin:16px 0; padding:16px; background:var(--wash); border-radius:12px }
 .public-share h2 { font-size:1.15rem }
 .public-share-actions,.site-link-field,.share-card-ready { margin-top:14px }
-#prepare-share-card { padding:8px }
+.pick-prompt { color:var(--teal); margin-top:17px; font-size:.96rem; font-weight:650 }
+.price-pick { display:block; position:relative; cursor:pointer }
+.price-pick input { position:absolute; top:9px; right:-3px; margin:0; width:24px; height:24px; box-shadow:0 0 0 3px white,0 1px 5px 3px #142e4038; border-radius:3px; cursor:pointer }
+.price-pick input:disabled { cursor:default; opacity:.5 }
+.price-pick:has(input:disabled) { cursor:default }
+.price-card[data-chosen="true"] { outline:3px solid var(--teal); background:var(--mint) }
+.price-pick:focus-within { outline:3px solid var(--teal); outline-offset:3px; border-radius:10px }
+.price-pick:hover .price-photo { filter:brightness(.94) }
+.share-choices { position:sticky; bottom:10px; z-index:2; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; justify-content:space-between; margin:12px auto 18px; max-width:540px; background:white; padding:9px 10px 9px 20px; border:1px solid #9cc8bb; border-radius:16px; box-shadow:0 5px 24px #0e4b3726; color:var(--teal) }
+.share-choices button { width:auto; margin:0; padding:10px 16px; font-size:.98rem }
+.share-card-ready { display:grid; grid-template-columns:minmax(0, .76fr) minmax(0,1.24fr); gap:clamp(16px,3vw,34px); align-items:center; border-radius:16px; padding:var(--pad); background:var(--wash); border:1px solid var(--line); margin-bottom:16px }
+#share-card-preview { display:block; width:100%; max-width:470px; border-radius:13px; box-shadow:0 4px 17px #162e2814; margin:auto }
+.share-card-tools h3 { font-size:1.32rem; margin-bottom:16px }
+.share-card-tools textarea { margin:12px 0; padding:12px; font:inherit; line-height:1.4; color:var(--ink); width:100%; resize:vertical; display:block; border:1px solid #adc3bf; border-radius:10px }
+.share-card-tools .calculate { width:auto; font-size:.95rem; margin:0; padding:10px 16px }
+#share-card-status { font-weight:650; color:var(--teal); margin-bottom:14px }
+.initiative-credit { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px; padding:0 0 22px; border-bottom:1px solid var(--line); margin-bottom:16px }
+.initiative-credit img { object-fit:cover; object-position:50% 24%; border-radius:50%; border:3px solid white; box-shadow:0 0 0 1px #cadcd4 }
+.initiative-credit a { display:inline-block; font-size:1.35rem; font-weight:750; letter-spacing:-.03em; text-decoration-thickness:1px; text-underline-offset:4px }
+@media (max-width:740px) {
+  .share-card-ready { grid-template-columns:1fr; padding:13px }
+  #share-card-preview { max-width:320px }
+  .share-choices { gap:8px; padding:6px 6px 6px 10px; font-size:.84rem }
+  .share-choices button { padding:8px 10px; font-size:.9rem; min-height:44px }
+  .share-card-tools .public-share-actions>* { flex:1 1 200px; text-align:center }
+  .initiative-credit { flex-wrap:nowrap; gap:13px }
+  .initiative-credit img { flex:none; width:68px; height:68px }
+  .initiative-credit a { font-size:1.1rem }
+  .initiative-credit p { font-size:.84rem }
+}
 .method { background:white; border:1px solid var(--line); border-radius:var(--radius) }
 .method-grid { align-items:start }
 .method-card:last-child { grid-column:1/-1 }
@@ -314,6 +348,8 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .report-buttons .secondary-button { flex-basis:100% }
 }
 @media print {
+  .pick-prompt,.price-pick input,.share-choices,.share-card-ready,#share-card-status { display:none }
+  .price-card[data-chosen="true"] { outline:none }
   .site-header,.hero,footer,#tax-form,.result-links,.report-actions,.comparison-actions,.method,button { display:none }
   .workspace { display:block }
   .paper,.total-card { color:black; background:white; box-shadow:none }
