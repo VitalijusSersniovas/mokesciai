@@ -100,7 +100,7 @@ function installResultCardSharing(readResult) {
     if (!file) return;
     const currentRevision = revision;
     try {
-      await navigator.share({ title: "Mano mokesčių euras", files: [file] });
+      await navigator.share({ title: "Kur nukeliauja tavo mokesčiai?", files: [file] });
       if (revision === currentRevision) status.textContent = "Kortelė perduota įrenginio dalijimosi funkcijai.";
     } catch (error) {
       if (revision === currentRevision && error.name !== "AbortError") {

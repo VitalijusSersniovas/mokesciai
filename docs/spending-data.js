@@ -1,45 +1,41 @@
 "use strict";
 
-const institutionBudgetYear = 2025;
-const institutionBudgetPopulation = 2_889_128;
-const institutionBudgetUsed = [
-  {
-    name: "LRT išlaikymas", used: 7_964_198_257,
-    source: "LRT biudžeto vykdymo ataskaita",
-    url: "https://apie.lrt.lt/api/uploads/BVA_su_audito_isvada_2025_500f22d407.pdf#page=4",
-  },
-  {
-    name: "Bendrasis pagalbos centras (112)", used: 1_488_784_447,
-    source: "PAGD biudžeto vykdymo ataskaita",
-    url: "https://pagd.lrv.lt/public/canonical/1773840046/8172/PAGD%20MBVAR%2020251231.pdf#page=41",
-  },
-  {
-    name: "Seimo kanceliarija", used: 5_429_300_000,
-    source: "Valstybės biudžeto vykdymas · 8 priedas",
-    url: "https://finmin.lrv.lt/public/canonical/1773984051/26904/Priedas_Nr._8_VBV_2025%20m.pdf",
-  },
-  {
-    name: "Lietuvos nacionalinis muziejus", used: 1_698_340_000,
-    source: "Valstybės biudžeto vykdymas · 8 priedas",
-    url: "https://finmin.lrv.lt/public/canonical/1773984051/26904/Priedas_Nr._8_VBV_2025%20m.pdf",
-  },
+// Approved appropriations, in thousands of euros. Different institutions are comparisons only.
+const institutionBudgetYear = 2026;
+const institutionBudgetPopulation = 2_892_346;
+const institutionPopulationDate = "2026-12-01";
+const institutionBudgetSource = "https://finmin.lrv.lt/public/canonical/1768883452/26648/2026-01-20_Dideja_mazeja.pdf";
+const institutionPlans = [
+  ["LRT", 79642, 19], ["Bendrasis pagalbos centras (112)", 10557.3, 6, "https://bpc.lrv.lt/public/canonical/1779098528/2444/2026-1.pdf"], ["Seimo kanceliarija", 58842, 1],
+  ["Prezidento kanceliarija", 10081, 1], ["Vyriausybės kanceliarija", 22801, 2],
+  ["Policijos departamentas", 364184, 16], ["Priešgaisrinės apsaugos ir gelbėjimo departamentas", 198019, 16],
+  ["Valstybės kontrolė", 10767, 2], ["Vyriausioji rinkimų komisija", 8973, 2],
+  ["Lietuvos nacionalinis muziejus", 18130, 22],
 ];
 
 function institutionBudgetRows() {
-  return institutionBudgetUsed.map((item) => {
-    const annualCents = item.used / institutionBudgetPopulation;
-    return {
-      ...item,
-      used: compactMoney(item.used),
-      annual: money(Math.round(annualCents)),
-    };
-  });
+  return institutionPlans.map(([name, thousands, page, url]) => ({
+    name, used: compactMoney(thousands * 100000),
+    annual: money(Math.round(thousands * 100000 / institutionBudgetPopulation)),
+    source: (url ? "BPC · I ketv. metinis planas · " : "Finansų ministerija · ") + institutionBudgetYear + " m. planas",
+    url: (url || institutionBudgetSource) + "#page=" + page,
+  }));
 }
 
+// Valstybės gynybos fondo įstatymo 4 straipsnyje nustatytos dalys tūkstantosiomis.
+const defenceFundRates = {
+  2025: { gpmRate: null, exciseRate: 41 },
+  2026: { gpmRate: 20, exciseRate: 80 },
+};
+
+// Municipal shares of GPM after the statutory fund deduction, in millionths.
+const municipalGpmRates = { 2025: 506_400, 2026: 504_400 };
 function buildGpmBreakdown(cents, year = 2025) {
-  const defenceShare = Number(year) === 2026 ? 20_000 : 0;
+  if (!Object.hasOwn(municipalGpmRates, year) || !Object.hasOwn(defenceFundRates, year))
+    throw new RangeError("Nėra patikrintų GPM dalybų taisyklių. Metai " + year);
+  const defenceShare = (defenceFundRates[year].gpmRate ?? 0) * 1000;
   // 2026 m. 50,44 % savivaldybėms skaičiuojami nuo likučio, atskaičius 2 % Gynybos fondui.
-  const municipalShare = defenceShare ? 494_312 : 506_400;
+  const municipalShare = Math.round((1_000_000 - defenceShare) * municipalGpmRates[year] / 1_000_000);
   const destinations = [
     ["Visų savivaldybių biudžetams", municipalShare],
     ["Valstybės biudžetui", 1_000_000 - municipalShare - defenceShare],
@@ -65,33 +61,66 @@ function buildGpmBreakdown(cents, year = 2025) {
   };
 }
 
-// Finansų ministerija, funkcinė klasifikacija su ES ir kita tarptautine parama.
-// Šaltinio vienetas – tūkst. eurų. Skaičiuojama iš stulpelio „Pervesta asignavimų“.
+// Use the SAME full-year planning period for both sets of functional weights.
+// Do not add up the raw budgets. Each tax cent goes through one branch only.
 const budget2026 = {
-  period: "2026 m. sausis–rugsėjis",
-  total: 17958083.9,
-  url: "https://finmin.lrv.lt/public/canonical/1792732625/28179/LR%202026%20M.%20%209%20M%C4%96N.%20VALSTYB%C4%96S%20BIUD%C5%BDETO%20%20I%C5%A0LAID%C5%B2%20PLANINI%C5%B2%20IR%20FAKTINI%C5%B2%20DUOMEN%C5%B2%20ATASKAITA%20internetui2.pdf",
+  year: 2026, status: "approved", period: "2026 m. planas", total: 27515441, municipalTotal: 7486764,
+  url: "https://finmin.lrv.lt/public/canonical/1772000387/26778/0_2026-02-25_2023-2028_pagal_FUNKC_po_SVP.pdf",
+  municipalUrl: "https://finmin.lrv.lt/public/canonical/1772005703/26781/0_2026-02-25_SB_su_2025_vykdymu.pdf",
+  // Function, label, state / municipal appropriations in thousands of euros
   areas: [
-    ["GF10", "Socialinė apsauga", 5441123.2], ["GF04", "Ekonomika", 2781531.4],
-    ["GF09", "Švietimas", 2662999.4], ["GF02", "Gynyba", 2188404.8],
-    ["GF01", "Bendros valstybės paslaugos", 2075598.3], ["GF07", "Sveikatos apsauga", 1361797.6],
-    ["GF03", "Viešoji tvarka ir visuomenės apsauga", 791546.1],
-    ["GF08", "Poilsis, kultūra ir religija", 363475.0],
-    ["GF06", "Būstas ir komunalinis ūkis", 181654.2], ["GF05", "Aplinkos apsauga", 109953.8],
+    ["GF01", "Bendros valstybės paslaugos", 2811646, 551160],
+    ["GF02", "Gynyba", 4904225, 10846],
+    ["GF03", "Viešoji tvarka ir saugumas", 1231052, 72039],
+    ["GF04", "Ekonomika ir infrastruktūra", 4582365, 912838],
+    ["GF05", "Aplinkos apsauga", 226195, 317306],
+    ["GF06", "Būstas ir komunalinis ūkis", 360827, 655968],
+    ["GF07", "Sveikatos apsauga", 1807615, 168525],
+    ["GF08", "Poilsis, kultūra ir religija", 555921, 479161],
+    ["GF09", "Švietimas", 3774023, 3336772],
+    ["GF10", "Socialinė apsauga", 7261572, 982149],
   ],
 };
-function personalBudget(totals) {
+// Reject drafts, incomplete fiscal tables and mismatched totals before a plan can be selected.
+function validateBudget(plan) {
+  if (plan.status !== "approved" || !plan.period.startsWith(String(plan.year)) ||
+      !Object.hasOwn(municipalGpmRates, plan.year) || !Object.hasOwn(defenceFundRates, plan.year) ||
+      ![plan.url, plan.municipalUrl].every(url => /^https:\/\//.test(url)) ||
+      plan.areas.length !== 10 || new Set(plan.areas.map(a => a[0])).size !== 10 ||
+      plan.areas.some(([code, label, national, local]) => !/^GF(0[1-9]|10)$/.test(code) || !label ||
+        ![national, local].every(value => Number.isSafeInteger(value) && value >= 0)) ||
+      plan.total <= 0 || plan.municipalTotal <= 0 ||
+      plan.areas.reduce((s, row) => s + row[2], 0) !== plan.total ||
+      plan.areas.reduce((s, row) => s + row[3], 0) !== plan.municipalTotal) {
+    throw new RangeError("Biudžeto planas nepatvirtintas arba nesutampa duomenys.");
+  }
+  return plan;
+}
+const currentBudget = validateBudget(budget2026);
+function personalBudget(totals, plan = currentBudget) {
+  if (plan !== currentBudget) validateBudget(plan);
   const insurance = totals.vsd + totals.psd;
   const taxes = totals.total - insurance;
-  const amounts = apportion(taxes, budget2026.areas.map(([, , weight]) => weight));
-  return {
-    period: budget2026.period,
-    url: budget2026.url,
-    title: "Kaip pasiskirstytų tavo metiniai mokesčiai?",
-    basis: "Paskirstoma mokesčių suma – " + money(taxes) + ".",
-    insurance: insurance ? "Atskirai apskaičiuotos socialinio ir sveikatos draudimo įmokos – " + money(insurance) + "." : "",
-    method: "Sumą paskirstome pagal valstybės biudžeto išlaidų proporcijas (" + budget2026.period
-      + ", su ES ir kita tarptautine parama). Tai iliustracija. Konkrečių tavo mokėjimų gavėjai gali skirtis.",
-    areas: budget2026.areas.map(([, label], i) => ({ label, cents: amounts[i] })),
+  const gpm = totals.gpm ?? 0;
+  const excise = totals.excise ?? 0;
+  const split = buildGpmBreakdown(gpm, plan.year);
+  const municipal = split.rows[0].cents;
+  // Defence Fund shares are a memo within the state portion, never additional spending.
+  const state = taxes - municipal;
+  const stateByArea = apportion(state, plan.areas.map(a => a[2]));
+  const municipalByArea = apportion(municipal, plan.areas.map(a => a[3]));
+  const areas = plan.areas.map(([id, label], i) => ({
+    id, label, cents: stateByArea[i] + municipalByArea[i],
+    state: stateByArea[i], municipal: municipalByArea[i],
+  })).sort((a, b) => b.cents - a.cents);
+  const defence = (split.rows[2]?.cents ?? 0) + Math.round(excise * defenceFundRates[plan.year].exciseRate / 1000);
+  const unknownGpm = totals.gpm === null && totals.manual;
+  const method = plan.period + ". Savivaldybių GPM daliai taikome savivaldybių išlaidų proporcijas, likusiai sumai – valstybės biudžeto proporcijas. Tai iliustracija."
+    + (unknownGpm ? " GPM įvestas kartu su kitais mokesčiais, todėl jų savivaldybių dalies išskirti negalime." : "");
+  return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal, insuranceCents: insurance, defence, areas,
+    title: "Kur galėtų nukeliauti tavo mokesčiai?",
+    basis: "Mokesčiai be draudimo įmokų – " + money(taxes) + ".",
+    insurance: insurance ? "Draudimo įmokos atskirai – " + money(insurance) + "." : "",
+    method,
   };
 }

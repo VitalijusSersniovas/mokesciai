@@ -1,11 +1,6 @@
 "use strict";
 
-// Valstybės gynybos fondo įstatymo 4 straipsnyje nustatytos dalys tūkstantosiomis.
-const defenceFundRates = {
-  2025: { gpmRate: null, exciseRate: 41 },
-  2026: { gpmRate: 20, exciseRate: 80 },
-};
-
+// Standalone statutory examples used by regression checks. Rates are in spending-data.js.
 function defenceFundParts(year, gpm, excise) {
   const { gpmRate, exciseRate } = defenceFundRates[year];
   const hasGpm = gpm !== null && gpmRate !== null;
@@ -36,50 +31,3 @@ function parseDefenceAmount(value) {
   const euros = Number(text.replace(/\s/g, "").replace(",", "."));
   return euros <= 100_000_000 ? euros : NaN;
 }
-
-function installDefenceExample(section) {
-  const find = (id) => section.querySelector("#defence-" + id);
-  const gpmInput = find("gpm");
-  const exciseInput = find("excise");
-  const gpmField = find("gpm-field");
-  const error = find("error");
-  const resultBox = find("result");
-  const year = 2026;
-
-  function render() {
-    const rates = defenceFundRates[year];
-    const hasGpm = rates.gpmRate !== null;
-    gpmField.hidden = !hasGpm;
-    find("guide").textContent = hasGpm
-      ? "Įvesk 2026 m. sumokėto GPM ir pirkinių akcizų sumas. Pavyzdys skaičiuojamas pagal čia įvestas sumas."
-      : "Įvesk 2025 m. pirkinių akcizų sumą. 2025 m. GPM dalis fondui nustatyta bendra suma visos šalies mastu.";
-    find("rates").textContent = hasGpm
-      ? "2026 m. fondui skiriama 2 % bendrų valstybės ir savivaldybių GPM įplaukų, atėmus fiksuotą GPM už verslo liudijimus, ir 8 % valstybės akcizų pajamų."
-      : "2025 m. fondui skirta 4,1 % valstybės akcizų pajamų.";
-
-    const gpm = hasGpm ? parseDefenceAmount(gpmInput.value) : null;
-    const excise = parseDefenceAmount(exciseInput.value);
-    const invalidGpm = Number.isNaN(gpm);
-    const invalidExcise = Number.isNaN(excise);
-    gpmInput.setAttribute("aria-invalid", String(invalidGpm));
-    exciseInput.setAttribute("aria-invalid", String(invalidExcise));
-    gpmInput.setAttribute("aria-describedby", invalidGpm ? "defence-gpm-help defence-error" : "defence-gpm-help");
-    exciseInput.setAttribute("aria-describedby", invalidExcise ? "defence-excise-help defence-error" : "defence-excise-help");
-    error.hidden = !invalidGpm && !invalidExcise;
-    resultBox.hidden = !error.hidden || (gpm === null && excise === null);
-    if (resultBox.hidden) return;
-
-    const parts = defenceFundParts(year, gpm, excise);
-    find("amount").textContent = money((parts.gpm ?? 0) + (parts.excise ?? 0));
-    const lines = [];
-    if (parts.gpm !== null) lines.push("Iš GPM " + money(parts.gpm));
-    if (parts.excise !== null) lines.push("Iš akcizų " + money(parts.excise));
-    find("breakdown").textContent = lines.join(" · ");
-  }
-
-  gpmInput.addEventListener("input", render);
-  exciseInput.addEventListener("input", render);
-  render();
-}
-
-if (typeof document !== "undefined") installDefenceExample(document.getElementById("gpm-2025-2026"));

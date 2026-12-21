@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const brand = "Mano mokesčių euras";
-  const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
+  const brand = "Kur nukeliauja tavo mokesčiai?";
+  const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis. Skaičiuoklę dar tobuliname.";
   const annualTaxHeading = "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
   const institutionHeading = "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -148,6 +148,7 @@
   }
 
   function institutionBasis(data) {
+    if (data.planned) return data.year + " m. planas vienam gyventojui. Skaičiuota pagal išankstinį gyventojų skaičių (" + data.populationDate + ", " + data.population + "). Šių vidurkių prie tavo mokesčių nepridedame.";
     return `${data.year} m. panaudoti asignavimai padalyti iš vidutinio tų metų Lietuvos gyventojų skaičiaus (${data.population}). Rodomi šalies vidurkiai.`;
   }
 
@@ -160,7 +161,7 @@
         ${institutions.rows.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
           <p class="tax-report-institution-annual"><strong>${escapeHtml(item.annual)}</strong> per metus vienam gyventojui</p>
-          <p>Panaudota ${escapeHtml(item.used)}. ${sourceLink(item)}</p>
+          <p>${institutions.planned ? "Suplanuota" : "Panaudota"} ${escapeHtml(item.used)}. ${sourceLink(item)}</p>
         </li>`).join("")}
       </ul>
     </section>`;
@@ -170,7 +171,7 @@
     if (!purchases?.length) return "";
     return `<section aria-labelledby="tax-report-purchases-heading">
       <h2 id="tax-report-purchases-heading">Metinės sumos pagal prekę ar paslaugą</h2>
-      <p>Mėnesio kiekius ir išlaidas padauginome iš 12. Kaina be mokesčių gauta atėmus apskaičiuotą PVM ir taikomą akcizą.</p>
+      <p>Mėnesio kiekius ir išlaidas padauginome iš 12. Be akcizo sumažėtų ir PVM, jei pardavėjo kaina be mokesčių nesikeistų.</p>
       <ul class="tax-report-purchases" role="list">
         ${purchases.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
@@ -187,7 +188,7 @@
   function comparisonBasis(data) {
     const date = data.comparison?.priceChecked;
     const basis = "Kiekvienam palyginimui naudojama apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais.";
-    return date ? `${basis} Naujausia nurodytų kainų patikra ${date}.` : basis;
+    return date ? `${basis} Degalų duomenys iki ${date}.` : basis;
   }
 
   function reportContent(data, photos) {
@@ -228,7 +229,7 @@
       ${reportPurchaseDetails(data.purchases)}
       ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
         <p><strong>${escapeHtml(data.budget.basis)}</strong> ${escapeHtml(data.budget.insurance)}</p>
-        <p>${escapeHtml(data.budget.method)} ${sourceLink({ url: data.budget.url, source: "Finansų ministerija" })}</p>
+        <p>${escapeHtml(data.budget.method)} ${sourceLink({ url: data.budget.url, source: "Valstybės planas" })} ${data.budget.municipalUrl ? sourceLink({url: data.budget.municipalUrl, source:"Savivaldybių planas"}) : ""}</p>
         <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${comparisonSection}
       ${reportInstitutionBudgets(data.institutions)}
@@ -376,7 +377,7 @@
       data.example ? "Pavyzdys pagal numatytąjį atlyginimą." : "",
       `Metiniai mokesčiai ir įmokos · ${data.total}`,
       resultCaveat(data),
-      data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo ant popieriaus." : "",
+      data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo " + (data.wageBasis || "ant popieriaus") + "." : "",
       ...data.rows.map(([label, amount]) => `${label} · ${amount}`),
       data.employer ? data.employer.join(" · ") : "",
       data.yearContext,
@@ -404,12 +405,12 @@
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
       comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
       data.budget ? paragraph(data.budget.title, [data.budget.basis, data.budget.insurance, data.budget.method,
-        ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url].filter(Boolean)) : "",
+        ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url, data.budget.municipalUrl].filter(Boolean)) : "",
       data.institutions?.rows.length ? paragraph(institutionHeading, [
         institutionBasis(data.institutions),
         ...data.institutions.rows.map((item) => [
           `${item.name} · ${item.annual} per metus vienam gyventojui`,
-          `Panaudota ${item.used}.`,
+          `${data.institutions.planned ? "Suplanuota" : "Panaudota"} ${item.used}.`,
           ...sourceLines(item),
         ].join("\n")),
       ]) : "",
@@ -613,7 +614,7 @@
       linkActions.append(copyLink, ...calculatorSocialPlatforms.map((platform) => makeCalculatorSocialLink(url, platform)));
       section.append(makeParagraph("Nuoroda atveria skaičiuoklę."), linkActions, linkField);
     }
-    const summary = selectableText(summaryText(data), "Mokesčių suvestinė dalijimuisi");
+    const summary = selectableText(summaryText({ ...data, wageEquivalent: undefined, employer: null }), "Mokesčių suvestinė dalijimuisi");
     summary.hidden = true;
     const copySummary = makeButton("Kopijuoti mokesčių suvestinę");
     copySummary.addEventListener("click", () => copyText(summary, status, "Mokesčių suvestinė nukopijuota."));

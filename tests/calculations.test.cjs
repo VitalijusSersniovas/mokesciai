@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..', 'docs');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const model = vm.runInNewContext(
-  read('tax-model.js') + read('comparison.js') + read('spending-data.js') + read('insurance-spending.js') +
+  require('./fixtures/fuel-week.cjs')() + read('comparison.js') + read('spending-data.js') + read('insurance-spending.js') +
   '\n({ toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights })'
 );
 const { toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
@@ -221,10 +221,10 @@ test('2025 income tax destination shares preserve the known GPM total', () => {
 test('personal allocations reconcile to the resident’s taxes, separating insurance to the cent', () => {
   for (const [taxes, insurance] of [[0, 0], [1, 0], [15739, 804], [535010, 124333]]) {
     const budget = personalBudget({ total: taxes + insurance, vsd: insurance, psd: 0 });
-    assert.equal(budget.period, '2026 m. sausis–rugsėjis');
+    assert.equal(budget.period, '2026 m. planas');
     assert.equal(budget.areas.length, 10);
     assert.equal(budget.areas.reduce((sum, area) => sum + area.cents, 0), taxes);
-    assert.ok(Math.abs(budget.areas.find(area => area.label === 'Gynyba').cents - taxes * 2188404.8 / budget2026.total) < 1);
+    assert.ok(Math.abs(budget.areas.find(area => area.label === 'Gynyba').cents - taxes * 4904225 / budget2026.total) < 1);
   }
 });
 
@@ -233,9 +233,9 @@ test('purchasing benchmarks apply the full amount separately to each price', () 
   assert.equal(comparePrice(868327, phone).quantity, 7);
   assert.equal(comparePrice(868327, referencePrices.find((price) => price.label === 'Skalbyklė')).quantity, 26);
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
-  assert.equal(diesel.cents, 210);
-  assert.equal(comparePrice(868327, diesel).quantity, 4134.8);
-  assert.equal(comparePrice(114899, phone).remaining, 114899);
+  assert.equal(diesel.cents, 207.7);
+  assert.equal(comparePrice(868327, diesel).quantity, 4180.6);
+  assert.equal(comparePrice(109899, phone).remaining, 109899);
   assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 20.1);
   assert.ok(referencePrices.every((price) => price.source.date.startsWith('2026')));
 });

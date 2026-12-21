@@ -149,7 +149,7 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(images.length, 2);
   const preview = dialog.find((element) => element.tag === 'article');
   assert.match(preview.innerHTML, /src="\.\/media\/palyginimai-maistas\.webp"/u);
-  const comparisonDates = /apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais\. Naujausia nurodytų kainų patikra 2026-11-19\./u;
+  const comparisonDates = /apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais\. Degalų duomenys iki 2026-11-19\./u;
   assert.match(preview.innerHTML, comparisonDates);
   assert.match(dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value, comparisonDates);
   images.forEach((image) => image.onload());
@@ -361,7 +361,8 @@ test('the report shares a clean calculator link separately from the tax summary'
   });
   const url = 'https://example.org/mokesciai/';
   document.querySelector = () => ({ href: url });
-  report.open({ ...data, url: url + '?value=secret#private', comparison: null });
+  report.open({ ...data, url: url + '?value=secret#private', comparison: null,
+    wageEquivalent: '6,5 mėn.', employer: ['Darbdavys', '1 200,00 €'] });
   const dialog = document.body.find((element) => element.tag === 'dialog');
   const section = dialog.find((element) => element.className === 'tax-export-share');
   assert.equal(section.find((element) => element.tag === 'h3').textContent, 'Pasidalyti su draugu');
@@ -380,7 +381,7 @@ test('the report shares a clean calculator link separately from the tax summary'
   await section.find((element) => element.textContent === 'Dalytis suvestine per įrenginį').click();
   assert.equal(copied[0], url);
   assert.match(copied[1], /GPM · 67,50 €/u);
-  assert.doesNotMatch(copied[1], /https?:\/\/|Privati informacija|secret|Pienas|Aukštasis mokslas/u);
+  assert.doesNotMatch(copied[1], /https?:\/\/|Privati informacija|secret|Pienas|Aukštasis mokslas|Darbdavys|6,5 mėn/u);
   assert.equal(shared[0].text, copied[1]);
   assert.equal(shared[0].url, undefined);
 });

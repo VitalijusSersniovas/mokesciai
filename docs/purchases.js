@@ -43,6 +43,10 @@ const purchaseMonthsPerYear = 12;
       cigarettes: { specificPerPack: 2.01, minimumPerPack: 3.248 },
     },
   };
+  const sodaReference = {
+    price: 2.55, size: 1.5, unit: "l", description: "1,5 l gaiviojo gėrimo pavyzdys be užstato",
+    source: {name: "„Rimi“ · įprasta kaina, 2026-12-21", url: "https://www.rimi.lt/e-parduotuve/lt/paieska?query=G%C4%97rimas+COCA+COLA%2C+FANTA+ar+SPRITE%2C+1%2C5+l+%286+r%C5%AB%C5%A1ys%29"},
+  };
   const historicalRetailSource = {
     name: "Valstybės duomenų agentūra · 2025 m. vidurkis",
     url: "https://osp-rs.stat.gov.lt/rest_json/data/S7R244_M2021136/?startPeriod=2025&endPeriod=2025",
@@ -60,6 +64,7 @@ const purchaseMonthsPerYear = 12;
       heated: { price: 4.66, size: 20, unit: "vnt.", description: "Kaitinamasis tabakas", source: historicalRetailSource },
     },
     2026: {
+      sweetLight: sodaReference, sweetHigh: sodaReference,
       beer: { price: 1.59, size: 0.5, unit: "l", description: "Vietinės gamybos alus parduotuvėje", source: numbeoRetailSource },
       wine: { price: 8, size: 0.75, unit: "l", description: "Vidutinės kainos vynas. Pavyzdyje laikome, kad butelyje yra 0,75 l", source: numbeoRetailSource },
       cigarettes: {
@@ -205,6 +210,9 @@ const purchaseMonthsPerYear = 12;
       if (!estimatedTax) estimatedTax = "excise";
     }
     return {
+      key, vatRate, quantity, unit: products[key] ? productUnit(key, rules)[0] : "MWh",
+      unitCost: quantity > 0 && price !== null ? price / quantity : null,
+      exciseFree: vatOnly || missingExcise || taxExceedsPrice ? null : withoutExcise(priceCents, exciseCents, vatRate),
       name: key === "intermediate" && extra !== null
         ? product.label + " · " + extra.toLocaleString("lt-LT", { maximumFractionDigits: 15 }) + " %"
         : product.label,
@@ -284,8 +292,8 @@ const purchaseMonthsPerYear = 12;
     const notify = () => listElement.dispatchEvent(new Event("change", { bubbles: true }));
     const getRules = () => purchaseRules[getYear()];
 
-    function addPurchase(event) {
-      event.preventDefault();
+    function addPurchase(event, preset) {
+      event?.preventDefault();
       const id = (otherOnly ? "other-purchase-" : "purchase-") + nextId;
       const row = create("div", { className: "purchase-row" });
       row.setAttribute("role", "group");
@@ -293,7 +301,7 @@ const purchaseMonthsPerYear = 12;
       const product = makeProductSelect(id + "-product");
       const included = create("input", { type: "checkbox", id: id + "-included" });
       const includedLabel = create("label", { className: "check-field" });
-      includedLabel.append(included, create("span", { textContent: "Ši kaina jau įtraukta į kasdienių pirkinių sumą" }));
+      includedLabel.append(included, create("span", { textContent: "Šią sumą jau įskaičiavau į įprastas išlaidas" }));
       const gasQuantity = makeInput(id + "-gas-mwh", "Dujų kiekis per mėnesį (MWh, jei žinai)");
       if (otherOnly) {
         product.input.replaceChildren(create("option", { value: "other", textContent: "Kita prekė" }));
@@ -351,8 +359,12 @@ const purchaseMonthsPerYear = 12;
       basis.input.setAttribute("aria-describedby", estimateGuide.id);
       servicePrice.input.setAttribute("aria-describedby", help.id);
 
+      let lastBasis;
+      let conversion = null;
       function resetBasis() {
+        conversion = null;
         basis.input.value = ["alcohol", "tobacco"].includes(products[product.input.value]?.group) ? "quantity" : "amount";
+        lastBasis = basis.input.value;
       }
 
       function updateVatOptions() {
@@ -527,6 +539,9 @@ const purchaseMonthsPerYear = 12;
             const quantity = gas ? readField(gasQuantity.input, { min: 0.000001 }) : null;
             const cost = gas ? readField(unitPrice.input, { min: 0.000001, decimals: 6 }) : null;
             if (gas && quantity === null && cost === null) showError(gasQuantity.input, "Dujų akcizui reikia kiekio MWh arba kainos už MWh.");
+            if (gas && quantity !== null && cost !== null && Math.abs(quantity * cost - price) > 0.011) {
+              showError(unitPrice.input, "Kiekis ir vieneto kaina neatitinka sąskaitos. Jei yra pastovus mokestis, palik tik sumą ir faktinį kiekį.");
+            }
             const pricing = cost === null ? null : pricingFor(key, cost);
             const tax = taxForPurchase(key, quantity, price, null, serviceVat ?? Number(vatRate.input.value), rules, pricing);
             if (tax.taxExceedsPrice) showError(quantity === null ? unitPrice.input : gasQuantity.input, "Patikrink kiekį MWh, vieneto kainą ir mėnesio sąskaitos sumą.");
@@ -537,7 +552,7 @@ const purchaseMonthsPerYear = 12;
           const quantityInput = byAmount ? quantityRefinement.input : quantity.input;
           const priceInput = byAmount ? price.input : priceRefinement.input;
           const isOther = key === "other";
-          const monthlyQuantity = isOther && byAmount ? null : readField(quantityInput, { required: !byAmount, min: 0.01 });
+          const monthlyQuantity = isOther && byAmount ? null : readField(quantityInput, { required: !byAmount, min: 0.000001 });
           let monthlyPrice = isOther && !byAmount ? null : readField(priceInput, { required: byAmount, min: 0.01, decimals: 2 });
           if (isOther && !vatRate.input.value) showError(vatRate.input, "Pasirink pirkimo dokumente nurodytą PVM tarifą.");
           const rate = isOther ? Number(vatRate.input.value) : 21;
@@ -590,10 +605,15 @@ const purchaseMonthsPerYear = 12;
         vatRate.input.value = product.input.value === "otherService" ? "" : "21";
         refine.open = false;
         resetBasis();
+        if (getYear() === 2026 && ["beer", "beerReduced"].includes(product.input.value)) {
+          strength.input.value = "5";
+          strength.label.textContent = "Stiprumas (%) · pavyzdys 5 %";
+        } else strength.label.textContent = "Stiprumas (%)";
         updateFields();
       });
-      price.input.addEventListener("input", updatePurchaseExamples);
-      quantity.input.addEventListener("input", updatePurchaseExamples);
+      function refreshEditedPrice() { conversion = null; updatePurchaseExamples(); }
+      price.input.addEventListener("input", refreshEditedPrice);
+      quantity.input.addEventListener("input", refreshEditedPrice);
       unitPrice.input.addEventListener("focus", () => {
         if (unitPrice.input.value.trim()) return;
         const benchmark = getPriceExample(product.input.value, getYear());
@@ -604,12 +624,34 @@ const purchaseMonthsPerYear = 12;
       });
       unitPrice.input.addEventListener("input", () => {
         usingSuggestedPrice = false;
-        updatePurchaseExamples();
+        refreshEditedPrice();
       });
-      quantityRefinement.input.addEventListener("input", updatePurchaseExamples);
-      priceRefinement.input.addEventListener("input", updatePurchaseExamples);
+      quantityRefinement.input.addEventListener("input", refreshEditedPrice);
+      priceRefinement.input.addEventListener("input", refreshEditedPrice);
       basis.input.addEventListener("change", () => {
         const byAmount = basis.input.value === "amount";
+        const key = product.input.value;
+        // Switching units must not resurrect stale input. Preserve an explicit pair
+        // and remember the original precision across repeated switches.
+        if (lastBasis !== basis.input.value && key !== "other" && getYear() >= 2026) {
+          const pricing = pricingFor(key, parseInputNumber(unitPrice.input.value));
+          const oldAmount = (byAmount ? priceRefinement : price).input.value.trim();
+          const oldQty = (byAmount ? quantity : quantityRefinement).input.value.trim();
+          if (!conversion) {
+            const amount = parseInputNumber(oldAmount);
+            const qty = parseInputNumber(oldQty);
+            conversion = {
+              amount: oldAmount || (qty > 0 && pricing ? amountFormat.format(toCents(qty * pricing.perUnit) / 100) : ""),
+              qty: oldQty || (amount > 0 && pricing ? exampleNumber.format(amount / pricing.perUnit) : ""),
+              both: !!(oldAmount && oldQty) || !pricing,
+            };
+          }
+          price.input.value = byAmount ? conversion.amount : "";
+          quantity.input.value = byAmount ? "" : conversion.qty;
+          priceRefinement.input.value = !byAmount && conversion.both ? conversion.amount : "";
+          quantityRefinement.input.value = byAmount && conversion.both ? conversion.qty : "";
+        }
+        lastBasis = basis.input.value;
         const secondary = byAmount ? quantityRefinement : product.input.value === "other" ? unitPrice : priceRefinement;
         refine.open = !!secondary.input.value.trim();
         updateFields();
@@ -625,12 +667,18 @@ const purchaseMonthsPerYear = 12;
       row.append(header, fields, priceGuide, priceExample, help, estimateGuide, refine, includedLabel);
       rows.push(entry);
       listElement.append(row);
+      if (preset && (products[preset] || services[preset])) {
+        product.input.value = preset;
+        product.input.dispatchEvent(new Event("change"));
+      }
       entry.focus.focus();
       notify();
     }
 
     addButton.addEventListener("click", addPurchase);
     return {
+      add: key => addPurchase(null, key),
+      clear() { rows.length = 0; listElement.replaceChildren(); },
       read: () => rows.map((row) => row.read()),
       refresh: () => rows.forEach((row) => row.refresh()),
     };

@@ -123,11 +123,11 @@
     context.fillStyle = colors.teal;
     context.fill();
     type(context, "€", x + 23, 79, 31, colors.white, { weight: 800, align: "center" });
-    type(context, "Mano mokesčių euras", x + 60, 78, 25, colors.ink, { weight: 700 });
+    type(context, "Kur nukeliauja tavo mokesčiai?", x + 60, 78, 25, colors.ink, { weight: 700, maxWidth: 550 });
     type(context, example ? "PAVYZDYS" : "PRELIMINARUS REZULTATAS", format.width - x, 78, 17, colors.teal, { weight: 800, align: "right" });
     type(context, "Ką už šią sumą", x, 179, 72, colors.ink, { weight: 800 });
     type(context, "galima įsigyti?", x, 251, 72, colors.teal, { weight: 800 });
-    type(context, "Kiekvienam palyginimui naudojama visa mokesčių ir įmokų suma.", x, 289, 23, colors.muted, { weight: 500 });
+    type(context, "Skaičiuoklę dar tobuliname. Kiekvienai prekei skiriama visa suma.", x, 289, 23, colors.muted, { weight: 500 });
   }
 
   function publicHost(value) {
@@ -170,7 +170,7 @@
     if (caveat) drawCaveat(context, caveat);
     const footerOffset = caveat?.offset ?? 0;
     const priceNote = comparison.priceChecked
-      ? `Iliustraciniai palyginimai. Paskutinė kainos šaltinio patikra ${comparison.priceChecked}.`
+      ? `Iliustraciniai palyginimai. Degalų duomenys iki ${comparison.priceChecked}.`
       : "Iliustraciniai palyginimai pagal nurodytas kainas.";
     type(context, priceNote, x, 1201 + footerOffset, 22, colors.muted, { weight: 500, maxWidth: width });
     context.strokeStyle = colors.border;

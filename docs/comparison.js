@@ -13,7 +13,7 @@ const monthlyRetailSource = {
 const fuelPriceSource = {
   name: "Lietuvos energetikos agentūra",
   kind: "Lietuvos degalinių mažmeninių kainų vidurkis",
-  date: comparisonPriceChecked + " iki 10 val.",
+  date: currentFuel.period,
   url: currentFuel.url,
 };
 
@@ -24,16 +24,29 @@ const electricityPriceSource = {
   url: "https://vert.lt/Puslapiai/naujienos/2026-metai/2026-05-27/patvirtinti-2026-m--antrojo-pusmecio-visuomeninio-elektros-tiekimo-tarifai.aspx",
 };
 
+// Single-SKU offers in cents. Link each retail sample to the product that was priced.
+function offerMean(offers) {
+  return {
+    cents: Math.round(offers.reduce((total, [, cents]) => total + cents, 0) / offers.length),
+    source: {name: "Pardavėjų kainos", date: "2026-12-21", url: offers[0][2], offers,
+      kind: "Trijų pardavėjų kainų vidurkis · " + offers.map(([name, cents]) => name + " " + money(cents)).join(", ")},
+  };
+}
 const referencePrices = [
-  { photo: 2, label: "Pienas", detail: "Pasterizuotas, 2,5 % riebumo", type: "Maistas", cents: 106, unit: "l", source: monthlyRetailSource },
+  { photo: 2, label: "Pienas", detail: "2,5 % riebumo, 2 l pakuotės", type: "Maistas", cents: (259 + 239) / 4, unit: "l",
+    source: {name:"„Rimi“", kind:"Dviejų pieno kainų vidurkis. „Dvaro“ 2,59 € ir „Rokiškio naminis“ 2,39 € už 2 l.", date:"2026-12-21",url:"https://www.rimi.lt/e-parduotuve/lt/produktai/pieno-produktai-ir-kiausiniai/pienas/c/SH-11-8"} },
   { photo: 4, label: "Elektra", detail: "Visuomeninis tiekimas, vienos zonos planas „Standartinis“", type: "Energija", cents: 24, unit: "kWh", source: electricityPriceSource },
-  { photo: 3, label: "Dyzelinas", type: "Degalai", cents: currentFuel.euroPerLitre.diesel * 100, unit: "l", source: fuelPriceSource },
+  { photo: 3, label: "Dyzelinas", type: "Degalai", cents: Math.round(currentFuel.euroPerLitre.diesel * 1000) / 10, unit: "l", source: fuelPriceSource },
   { photo: 5, label: "Danties plombavimas", detail: "Viena helio plomba", type: "Sveikata", cents: 8370, unit: "vnt.", whole: true, source: monthlyRetailSource },
   {
-    photo: 7, label: "Apple MacBook Air", detail: "13,6″, M5, 16 GB RAM, 512 GB SSD, sidabrinis (MDH74ZE/A)", type: "Technika", cents: 139900, unit: "vnt.", whole: true,
-    source: { name: "RDE.LT", kind: "Pardavėjo internetinė kaina su PVM", date: "2026-11-20", url: "https://www.rde.lt/products/lt/150/1660505/sort/5/filter/0_0_0_0/MacBook-Air-13-6-Retina-M5-16GB-512SSD-EN-sidabrinis-MDH74ZE-A-ne%C5%A1iojamas-kompiuteris.html" },
+    photo: 7, label: "Apple MacBook Air", detail: "13,6″, M5, 16 GB RAM, 512 GB SSD, sidabrinis (MDH74ZE/A)", type: "Technika", unit: "vnt.", whole: true,
+    ...offerMean([
+      ["iStore", 134900, "https://istore.lt/macbook-air-13-6-m5-10c-cpu-16gb-512gb-8c-gpu-mac-os-silver.html"],
+      ["Elesen", 134900, "https://www.elesen.lt/it/nesiojami-kompiuteriai/nesiojami-kompiuteriai/mdh74zefsa/apple-macbook-air-13-2026-m5-10c-8c-16-gb-512-gb-eng-sidabro-spalvos-nesiojamasis-kompiuteris"],
+      ["Bigbox", 129899, "https://bigbox.lt/product/5408777-nesiojamas-kompiuteris-apple-macbook-air-13-apple-m5-10-cpu-8c-gpu16gb512gb-ssdsilverint-mdh74zea"],
+    ]),
   },
-  { photo: 3, label: "Benzinas", type: "Degalai", cents: currentFuel.euroPerLitre.petrol * 100, unit: "l", source: fuelPriceSource },
+  { photo: 3, label: "Benzinas", type: "Degalai", cents: Math.round(currentFuel.euroPerLitre.petrol * 1000) / 10, unit: "l", source: fuelPriceSource },
   { photo: 0, label: "Bulvės", type: "Maistas", cents: 64, unit: "kg", source: monthlyRetailSource },
   { photo: 1, label: "Kiaulienos nugarinė", detail: "Be kaulo", type: "Maistas", cents: 484, unit: "kg", source: monthlyRetailSource },
   {
@@ -57,11 +70,34 @@ const referencePrices = [
     source: { name: "Lietuvos nacionalinis muziejus", kind: "Pilna bilieto kaina Vilniuje", date: earlierRetailPriceCheck, url: "https://lnm.lt/muziejai/gedimino-pilies-bokstas/" },
   },
   {
-    photo: 6, label: "iPhone 17", detail: "256 GB, juodas", type: "Technika", cents: 114900, unit: "vnt.", whole: true,
-    source: { name: "„Elesen“", kind: "Pardavėjo internetinė kaina", date: earlierRetailPriceCheck, url: "https://www.elesen.lt/telefonai/mobilieji-telefonai/mobilieji-telefonai/mg6j4hxfsa/apple-iphone-17-256-gb-juodas-ismanusis-telefonas" },
+    photo: 6, label: "iPhone 17", detail: "256 GB, juodas", type: "Technika", unit: "vnt.", whole: true,
+    ...offerMean([
+      ["iStore", 105900, "https://istore.lt/iphone-17-256gb-black.html"],
+      ["Varle", 108900, "https://www.varle.lt/mobilieji-telefonai/apple-iphone-17-256gb-black-mg6j4hxa--48259485.html"],
+      ["Novastar", 114900, "https://www.novastar.lt/telefonai/ismanieji-telefonai/iphone/mg6j4hxfsa/apple-iphone-17-256-gb-juodas-ismanusis-telefonas"],
+    ]),
   },
 ];
 
+// A user's priced litres take precedence in all views, including print and share.
+function pricedComparisons(purchases = []) {
+  const withCost = purchases.filter(p => p.unitCost > 0 && p.quantity > 0 && p.estimatedTax !== "vat" && p.estimatedTax !== "excise");
+  const items = referencePrices.map(base => {
+    const key = base.label === "Benzinas" ? "petrol" : base.label === "Dyzelinas" ? "diesel" : null;
+    const matches = key ? withCost.filter(item => item.key === key) : [];
+    if (!matches.length) return base;
+    const litres = matches.reduce((total, item) => total + item.quantity, 0);
+    const cents = Math.round(matches.reduce((total, item) => total + item.unitCost * item.quantity, 0) * 10000 / litres) / 100;
+    return {...base, cents, source: {date: "Tavo duomenys", name: "Tavo kaina",
+      kind: matches.length > 1 ? "Pagal bendrą tavo įvestų išlaidų ir litrų santykį" : "Pagal tavo įvestą kainą", url: ""}};
+  });
+  const primary = withCost.find(item => ["diesel","petrol"].includes(item.key));
+  const fuel = items.find(p => p.label === (primary?.key === "petrol" ? "Benzinas" : "Dyzelinas"));
+  const tank = {...fuel, label: fuel.label + " · 50 l bakas", detail: formatUnitPrice(fuel),
+    unit: "vnt.", whole: true, cents: Math.round(fuel.cents * 50), tank: true};
+  const picks = ["iPhone 17","Apple MacBook Air","Skalbyklė","Pienas","Elektra"].map(label => items.find(i=>i.label === label));
+  return [tank, ...picks, ...items.filter(item => !picks.includes(item))];
+}
 const comparisonSheets = ["food", "services", "everyday", "household"];
 
 const quantityFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
@@ -74,7 +110,7 @@ function formatUnitPrice(price) {
 function comparePrice(total, price) {
   // Use integer ten-thousandths of a euro so exact price boundaries are kept.
   const scale = price.whole ? 1 : 10;
-  const priceUnits = Math.round(price.cents * 100);
+  const priceUnits = Math.max(1, Math.round(price.cents * 100));
   const quantity = Math.floor(total * 100 * scale / priceUnits) / scale;
   return {
     quantity,
@@ -97,8 +133,10 @@ function installPriceComparison(section) {
   let sum = { total: 0, example: true };
 
   const more = section.querySelector("#more-prices");
-  const featuredCount = 4;
-  const cards = referencePrices.map((price, index) => {
+  const customName = section.querySelector("#custom-name");
+  const progress = section.querySelector("#wish-progress");
+  const featuredCount = 6;
+  const cards = pricedComparisons().map((price, index) => {
     const card = document.createElement("li");
     card.className = "price-card";
     card.dataset.type = price.type;
@@ -115,28 +153,25 @@ function installPriceComparison(section) {
     detail.textContent = price.detail ?? price.type;
     const quantity = document.createElement("p");
     quantity.className = "price-quantity";
-    const unitPrice = document.createElement("p");
-    unitPrice.className = "unit-price";
-    unitPrice.textContent = formatUnitPrice(price);
     const source = document.createElement("p");
     source.className = "price-source";
-    const sourceLink = document.createElement("a");
-    sourceLink.href = price.source.url;
-    sourceLink.textContent = price.source.name;
-    sourceLink.setAttribute("aria-label", "Kainos šaltinis: " + price.label + " – " + price.source.name);
-    source.append(sourceLink, " · " + price.source.date);
     const kind = document.createElement("p");
     kind.className = "price-kind";
     kind.textContent = price.source.kind;
     const amountNote = document.createElement("p");
     amountNote.className = "price-amount-note";
     amountNote.hidden = true;
-    card.append(photo, label, detail, quantity, unitPrice, amountNote, kind, source);
+    const info = document.createElement("details");
+    const trigger = document.createElement("summary");
+    trigger.className = "unit-price";
+    info.append(trigger, detail, amountNote, kind, source);
+    card.append(photo, quantity, label, info);
     list.append(card);
-    return { price, quantity, amountNote, card };
+    return { photo, quantity, amountNote, card, kind, source, label, detail, trigger };
   });
 
   function showCustomComparison(total) {
+    progress.hidden = true;
     const raw = customPrice.value.trim();
     if (!raw) {
       customOutput.textContent = "—";
@@ -152,13 +187,39 @@ function installPriceComparison(section) {
     const unit = customUnit.selectedOptions[0].textContent;
     customOutput.textContent = valid ? comparePrice(total, { cents: value, unit, whole: customUnit.value === "whole" }).value : "—";
     customHelp.textContent = valid ? "Palyginimas pagal tavo įvestą kainą su mokesčiais." : "Įvesk vieneto kainą nuo 0,01 € iki 10 mln. €.";
+    if (valid && customUnit.value === "whole") {
+      const percent = total / value * 100;
+      const title = customName.value.trim() || "Tavo pirkinys";
+      progress.value = Math.min(100, percent);
+      progress.hidden = false;
+      customHelp.textContent = title + " · " + (total < value
+        ? "Užtektų maždaug " + Math.floor(percent) + " % kainos. Trūktų " + money(value - total) + "."
+        : "Įsigijus vieną, liktų " + money(total - value) + ".");
+    }
   }
 
   function render(animate) {
     const { total } = sum;
-    totalLabel.textContent = money(total);
-    caption.textContent = sum.example ? "Metinė suma pagal skaičiuoklės pavyzdį" : "Metinė suma";
-    cards.forEach(({ price, quantity, amountNote }) => {
+    totalLabel.textContent = roundedMoney(total);
+    caption.textContent = sum.example ? "Pavyzdys" : "Per metus";
+    const prices = pricedComparisons(sum.purchases);
+    cards.forEach(({ photo, quantity, amountNote, label, detail, source, kind, trigger }, index) => {
+      const price = prices[index];
+      label.textContent = price.label;
+      detail.textContent = price.detail ?? price.type;
+      photo.dataset.sheet = comparisonSheets[Math.floor(price.photo / 4)];
+      photo.dataset.tile = String(price.photo % 4);
+      trigger.textContent = formatUnitPrice(price);
+      trigger.setAttribute("aria-label", price.label + " · " + trigger.textContent + " · kainos šaltinis");
+      kind.textContent = price.source.kind;
+      source.replaceChildren();
+      for (const [name, , url] of price.source.offers ?? [[price.source.name, 0, price.source.url]]) {
+        const link = document.createElement(url ? "a" : "span");
+        if (url) { link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; }
+        link.textContent = name;
+        source.append(link," ");
+      }
+      source.append("· " + price.source.date);
       const result = comparePrice(total, price);
       quantity.textContent = result.value;
       const showNote = price.whole && total > 0;
@@ -185,6 +246,7 @@ function installPriceComparison(section) {
     more.textContent = showAll ? "Rodyti mažiau" : "Daugiau palyginimų";
   });
 
+  customName.addEventListener("input", () => showCustomComparison(sum.total));
   customPrice.addEventListener("input", () => showCustomComparison(sum.total));
   customUnit.addEventListener("change", () => showCustomComparison(sum.total));
 
@@ -198,7 +260,8 @@ function installPriceComparison(section) {
         total: money(total),
         basis: "Bendra mokesčių ir įmokų suma",
         priceChecked: comparisonPriceChecked,
-        items: referencePrices.map((price) => ({
+        items: pricedComparisons(sum.purchases).map((price) => ({
+          shortLabel: price.tank ? price.label : undefined,
           label: [price.label, price.detail].filter(Boolean).join(" · "),
           photo: price.photo,
           quantity: comparePrice(total, price).value,

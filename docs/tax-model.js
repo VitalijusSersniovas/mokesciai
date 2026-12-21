@@ -1,11 +1,31 @@
 "use strict";
 
-const currentFuel = {
-  date: "2026-12-07",
-  url: "https://www.ena.lt/Naujiena/kdk-20261207/",
-  description: "LEA vidurkis (2026 m. gruodžio 7 d. iki 10 val.)",
-  euroPerLitre: { petrol: 1.649, diesel: 2.100, gas: 1.049 },
-};
+// Lithuania, LEA. Published daily averages in thousandths of €/l. Never fill gaps with invented prices.
+const fuelWeek = [
+  ["2026-12-14", 1655, 2071, 1041, "kdk-20261214"],
+  ["2026-12-15", 1699, 2102, 1045, "kdk-20261215"],
+  ["2026-12-16", 1661, 2060, 1030, "treciadienio-ryta-sumazejo-benzino-dyzelino-ir-snd-vidutines-kainos"],
+  ["2026-12-17", 1692, 2079, 1041, "ketvirtadienio-ryta-padidejo-benzino-dyzelino-ir-snd-vidutines-kainos"],
+  ["2026-12-18", 1680, 2071, 1035, "penktadienio-ryta-sumazejo-benzino-dyzelino-ir-snd-vidutines-kainos"],
+];
+function fuelSnapshot(rows) {
+  const mean = col => Math.round(rows.reduce((sum, r) => sum + r[col], 0) / rows.length) / 1000;
+  const [date, , , , slug] = rows.at(-1);
+  const period = rows[0][0] + " – " + date;
+  return { date, period, url: "https://www.ena.lt/Naujiena/" + slug + "/",
+    description: "LEA · " + period + " (" + rows.length + " dienų vidurkis)",
+    euroPerLitre: { petrol: mean(1), diesel: mean(2), gas: mean(3) } };
+}
+const currentFuel = fuelSnapshot(fuelWeek);
+
+// A scenario at constant pre-tax price. The VAT base falls by the excise amount.
+// Keep exact cents until display; sales prices that lack an excise or price cannot be modelled.
+function withoutExcise(price, excise, vatRate) {
+  if (price == null || excise == null || price <= 0 || excise < 0) return null;
+  const saved = Math.round(excise * (100 + vatRate) / 100);
+  if (saved > price) return null;
+  return { price: price - saved, saved };
+}
 
 const currency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
 const shortCurrency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
