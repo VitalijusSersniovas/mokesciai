@@ -7,6 +7,28 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..', 'docs');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
+const totals = vm.runInNewContext(require('./fixtures/fuel-week.cjs')() + '\n' + read('purchases.js') + '\npurchaseTotalRow', {window: {}});
+const amounts = rows => Array.from(totals(rows).amounts, ([, value]) => value.replace(/\s/gu, ' '));
+
+test('only final annual purchase prices are added, with no row for an empty list', () => {
+  assert.equal(totals([]), null);
+  const bill = {price: 600000, netPrice: 495868};
+  const fuel = {price: 420000, netPrice: 206356, estimatedTax: 'excise'};
+  assert.deepEqual(amounts([bill]), ['6 000,00 €', '4 958,68 €']);
+  assert.deepEqual(amounts([fuel, bill]), ['10 200,00 €', '≈ 7 022,24 €']);
+  assert.deepEqual(amounts([{price: 1, netPrice: 1}, {price: 2, netPrice: 0}]), ['0,03 €', '0,01 €']);
+});
+
+test('each column carries its own estimate marker and never shows a partial sum as complete', () => {
+  const bill = {price: 10000, netPrice: 8264};
+  assert.deepEqual(amounts([bill, {price: 1850, netPrice: 745, estimatedTax: 'vat'}]), ['≈ 118,50 €', '≈ 90,09 €']);
+  assert.deepEqual(amounts([bill, {price: 1200, netPrice: 300, estimatedCigarette: true}]), ['112,00 €', '≈ 85,64 €']);
+  assert.deepEqual(amounts([bill, {price: 1000, netPrice: null}]), ['110,00 €', 'Neapskaičiuota']);
+  const partial = [bill, {price: null, netPrice: null}];
+  assert.deepEqual(amounts(partial), ['Neapskaičiuota', 'Neapskaičiuota']);
+  assert.match(totals(partial).note, /trūksta/);
+});
+
 class TestElement {
   constructor(tag) {
     this.tag = tag;

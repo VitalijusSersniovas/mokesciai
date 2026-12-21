@@ -167,19 +167,22 @@
     </section>`;
   }
 
-  function reportPurchaseDetails(purchases) {
+  function reportPurchaseRow(item) {
+    return `<h3>${escapeHtml(item.name)}</h3>
+      <dl class="tax-report-purchase-amounts">
+        ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
+      </dl>
+      ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}`;
+  }
+
+  function reportPurchaseDetails(purchases, total) {
     if (!purchases?.length) return "";
     return `<section aria-labelledby="tax-report-purchases-heading">
       <h2 id="tax-report-purchases-heading">Metinės sumos pagal prekę ar paslaugą</h2>
       <ul class="tax-report-purchases" role="list">
-        ${purchases.map((item) => `<li>
-          <h3>${escapeHtml(item.name)}</h3>
-          <dl class="tax-report-purchase-amounts">
-            ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
-          </dl>
-          ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}
-        </li>`).join("")}
+        ${purchases.map((item) => `<li>${reportPurchaseRow(item)}</li>`).join("")}
       </ul>
+      ${total ? `<div class="tax-report-purchase-total">${reportPurchaseRow(total)}</div>` : ""}
     </section>`;
   }
 
@@ -224,7 +227,7 @@
         </table>
       </section>
       ${data.annualIncome?.length ? '<section><h2>Metinis atlyginimas</h2><table><tbody>' + reportRows(data.annualIncome) + '</tbody></table></section>' : ""}
-      ${reportPurchaseDetails(data.purchases)}
+      ${reportPurchaseDetails(data.purchases, data.purchaseTotal)}
       ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
         <p><strong>${escapeHtml(data.budget.basis)}</strong> ${escapeHtml(data.budget.insurance)}</p>
         <p>${escapeHtml(data.budget.method)} ${sourceLink({ url: data.budget.url, source: "Valstybės planas" })} ${data.budget.municipalUrl ? sourceLink({url: data.budget.municipalUrl, source:"Savivaldybių planas"}) : ""}</p>
@@ -268,6 +271,15 @@
     .tax-report-purchase-amounts dt { color: #435467; font-size: .78rem; }
     .tax-report-purchase-amounts dd { margin: 0; font-size: 1.05rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .tax-report-purchase-amounts > div + div dd { color: #0b5b50; }
+    .tax-report-purchase-total { border-top: 2px solid #0b5b50; padding-top: 10px; break-inside: avoid; }
+    .tax-report-purchase-total h3 { margin: 0 0 6px; font-size: 1.1rem; }
+    .tax-report-purchase-total dt { font-weight: 650; }
+    .tax-report-purchase-total dd { font-size: 1.15rem; }
+    @media screen {
+      .tax-report-purchase-total .tax-report-purchase-amounts > div { background: #142e40; border-color: #142e40; }
+      .tax-report-purchase-total .tax-report-purchase-amounts > div + div { background: #086155; border-color: #086155; }
+      .tax-report-purchase-total .tax-report-purchase-amounts :is(dt,dd) { color: white; }
+    }
     .tax-report-document .tax-report-products {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -318,6 +330,7 @@
       .tax-report-document .tax-report-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tax-report-purchase-amounts { grid-template-columns: 1fr; }
       .tax-report-purchase-amounts > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+      .tax-report-purchase-amounts dd { margin-left: auto; max-width: 100%; }
     }
     @media print {
       @page { margin: 15mm; }
@@ -399,7 +412,7 @@
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
 
       paragraph(annualTaxHeading, [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
-      paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).map((item) => [
+      paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount), item.note,
       ].filter(Boolean).join("\n"))),
       data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",

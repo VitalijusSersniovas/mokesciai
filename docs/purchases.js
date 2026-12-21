@@ -3,10 +3,16 @@
 const purchaseMonthsPerYear = 12;
 
 // Shared by the calculator, report preview, print, HTML and plain text.
+function purchaseAmount(cents, estimated, missing = "Neapskaičiuota") {
+  return cents == null ? missing : (estimated ? "≈ " : "") + money(cents);
+}
+
+const estimatedPrice = item => item.estimatedTax === "vat";
+const estimatedNetPrice = item => item.estimatedTax || item.estimatedCigarette;
+
 function purchaseResultRow(item) {
-  const estimated = item.estimatedTax || item.estimatedCigarette;
-  const gross = item.price === null ? "Kaina neįvesta" : (item.estimatedTax === "vat" ? "≈ " : "") + money(item.price);
-  const net = item.netPrice === null ? "Neapskaičiuota" : (estimated ? "≈ " : "") + money(item.netPrice);
+  const gross = purchaseAmount(item.price, estimatedPrice(item), "Kaina neįvesta");
+  const net = purchaseAmount(item.netPrice, estimatedNetPrice(item));
   let note = "";
   if (item.netPrice === null) {
     if (item.price === null) note = "Pirkimo kaina nenurodyta. Į sumą įtrauktas apskaičiuotas akcizas.";
@@ -17,6 +23,23 @@ function purchaseResultRow(item) {
     name: item.key === "sweetHigh" || item.key === "sweetLight" ? "Saldinti gėrimai · " + item.name : item.name,
     amounts: [["Pilna kaina", gross], ["Kaina be mokesčių", net]],
     note,
+  };
+}
+
+function purchaseTotalRow(items) {
+  if (!items.length) return null;
+  // Sum the final annual cents after shared receipts have been split. Never treat a missing price as zero.
+  const sum = key => items.some(item => item[key] == null) ? null : items.reduce((total, item) => total + item[key], 0);
+  const paid = sum("price");
+  const net = sum("netPrice");
+  return {
+    name: "Iš viso per metus",
+    amounts: [
+      ["Sumokėta", purchaseAmount(paid, items.some(estimatedPrice))],
+      ["Kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
+    ],
+    note: paid === null ? "Bendrai sumai apskaičiuoti trūksta bent vieno pirkinio kainos."
+      : net === null ? "Kai kurių pirkinių mokesčiai nežinomi." : "",
   };
 }
 

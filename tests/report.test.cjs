@@ -260,6 +260,28 @@ test('the same two annual prices appear in preview, download, print and text', a
   assert.doesNotMatch(text, /be akcizo|be PVM|sutaupytum/iu);
 });
 
+test('one annual total follows all purchases in preview, download, print and copied text', async () => {
+  const { document, report, files } = setup();
+  const source = fs.readFileSync(path.join(__dirname, '..', 'docs', 'purchases.js'), 'utf8');
+  const {purchaseResultRow, purchaseTotalRow} = vm.runInNewContext(require('./fixtures/fuel-week.cjs')() + '\n' + source +
+    '\n({purchaseResultRow, purchaseTotalRow})', {window: {}});
+  const items = [
+    {name: 'Bešvinis benzinas', price: 420000, netPrice: 206356, estimatedTax: 'excise'},
+    {name: 'Pirkiniai ir namų sąskaitos', price: 600000, netPrice: 495868},
+  ];
+  report.open({...data, comparison: null, purchases: items.map(purchaseResultRow), purchaseTotal: purchaseTotalRow(items)});
+  const dialog = document.body.find(el => el.tag === 'dialog');
+  await dialog.find(el => el.textContent === 'Spausdinti arba išsaugoti PDF').click();
+  const preview = dialog.find(el => el.tag === 'article');
+  const printCopy = document.body.find(el => el.classes.has('tax-report-print-copy'));
+  const text = dialog.find(el => el.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
+  for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
+    assert.equal(output.split('Iš viso per metus').length, 2);
+    const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 €/u);
+  }
+});
+
 test('preview, print, HTML and copy show the current budget without rendering obsolete data', async () => {
   const { document, report, files } = setup();
   report.open({ ...data, comparison: null, spendingYear: 2024,

@@ -280,7 +280,7 @@ function readIncome(year, mode = incomeMode.value) {
 
 let result = {
   ...readIncome(taxYear, "none"), year: taxYear,
-  mode: "none", example: false, vat: 0, purchases: [],
+  mode: "none", example: false, vat: 0, purchases: [], purchaseTotal: null,
 };
 
 function annualLines() {
@@ -347,34 +347,37 @@ function purchaseCaveats() {
   return warnings.join(" ");
 }
 
+function renderPurchaseRow(row, data) {
+  row.replaceChildren();
+  if (!data) return row;
+  const name = document.createElement("h3");
+  name.textContent = data.name;
+  const amounts = document.createElement("dl");
+  amounts.className = "annual-prices";
+  for (const [label, amount] of data.amounts) {
+    const pair = document.createElement("div");
+    const key = document.createElement("dt");
+    key.textContent = label;
+    const val = document.createElement("dd");
+    val.textContent = amount;
+    pair.append(key, val);
+    amounts.append(pair);
+  }
+  row.append(name, amounts);
+  if (data.note) {
+    const explain = document.createElement("p");
+    explain.className = "field-help";
+    explain.textContent = data.note;
+    row.append(explain);
+  }
+  return row;
+}
+
 function renderPurchaseSummary(caveats) {
   element("purchase-summary").hidden = !result.purchases.length;
-  const list = element("purchase-results");
-  list.replaceChildren(...result.purchases.map(item => {
-    const row = document.createElement("li");
-    const data = purchaseResultRow(item);
-    const name = document.createElement("h3");
-    name.textContent = data.name;
-    const amounts = document.createElement("dl");
-    amounts.className = "annual-prices";
-    for (const [label, amount] of data.amounts) {
-      const pair = document.createElement("div");
-      const key = document.createElement("dt");
-      key.textContent = label;
-      const val = document.createElement("dd");
-      val.textContent = amount;
-      pair.append(key, val);
-      amounts.append(pair);
-    }
-    row.append(name, amounts);
-    if (data.note) {
-      const explain = document.createElement("p");
-      explain.className = "field-help";
-      explain.textContent = data.note;
-      row.append(explain);
-    }
-    return row;
-  }));
+  element("purchase-results").replaceChildren(...result.purchases.map(item =>
+    renderPurchaseRow(document.createElement("li"), purchaseResultRow(item))));
+  renderPurchaseRow(element("purchase-total"), result.purchaseTotal);
   const warning = element("result-warning");
   warning.hidden = !result.hasExpenses || !caveats;
   warning.textContent = caveats;
@@ -690,6 +693,7 @@ function reportData(includePurchases) {
     budget: budget ? { ...budget, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
     comparison: extended ? priceComparison.reportRows(total) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
+    purchaseTotal: includePurchases ? result.purchaseTotal : null,
     rows: lines.map((line) => [line.label, money(line.cents)]),
     institutions: extended ? {
       year: institutionBudgetYear, planned: true, populationDate: institutionPopulationDate,
@@ -752,7 +756,8 @@ element("clear-values").addEventListener("click", () => {
   element("custom-unit").selectedIndex = 0;
   element("full-report").checked = true;
   if (element("more-prices").getAttribute("aria-expanded") === "true") element("more-prices").click();
-  result = { mode: "none", purchases: [], year: taxYear, hasExpenses: false, example: false, vat: 0 };
+  result = { mode: "none", purchases: [], purchaseTotal: null, year: taxYear, hasExpenses: false, example: false, vat: 0 };
+  renderPurchaseSummary("");
   element("sharing-options").hidden = true;
   element("share-toggle").setAttribute("aria-expanded","false");
   form.querySelectorAll("details").forEach(control => { control.open = false; });
@@ -809,7 +814,8 @@ function calculateResult({ scroll = false, blockedAction = "", silent = false } 
     const income = readIncome(year, mode);
     const vat = purchases.reduce((sum, item) => sum + item.vat, 0);
     const hasExpenses = purchases.length > 0 || ["vat-standard","vat-home","vat-12","vat-5"].some(id => element(id).value.trim());
-    result = { ...income, year, mode, purchases, hasExpenses, vat, example: mode === "wages" && exampleIncome && wageInput.value === "1100" };
+    result = { ...income, year, mode, purchases, purchaseTotal: purchaseTotalRow(purchases), hasExpenses, vat,
+      example: mode === "wages" && exampleIncome && wageInput.value === "1100" };
     element("results-more").hidden = false;
     element("results-more").classList.remove("stale");
     if (silent && fieldErrors.size) clearErrors();
