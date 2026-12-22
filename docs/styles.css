@@ -372,7 +372,11 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .privacy,.field-help,.contrib-note,.notice { font-size:.875rem }
 }
 @media (max-width:359px) {
-  .purchase-row:not([open])>.purchase-line { padding-inline:6px; font-size:.82rem }
+  .purchase-row:not([open])>.purchase-line {
+    grid-template-columns:auto minmax(0,1fr) auto minmax(21%,max-content);
+    gap:5px; padding-inline:6px; font-size:.82rem
+  }
+  .purchase-line::before { margin-inline:2px 3px }
   .purchase-fields { grid-template-columns:1fr }
   .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
