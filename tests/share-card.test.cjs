@@ -82,7 +82,7 @@ test('PNG card rejects incomplete comparison before requesting media', async () 
   const { makeCard, imageUrls } = setup();
   await assert.rejects(makeCard({ comparison: { ...comparison, items: [] } }), /trūksta/);
   await assert.rejects(makeCard({comparison: {...comparison, items: [...comparison.items, comparison.items[0]]}}), /iki 4/);
-  for (const photo of [undefined, -1, 32, '8']) {
+  for (const photo of [undefined, -1, 36, '8']) {
     const items = comparison.items.map((item, index) => index === 2 ? { ...item, photo } : item);
     await assert.rejects(makeCard({ comparison: { ...comparison, items } }), /iliustracijos/);
   }
@@ -201,7 +201,7 @@ test('long personal product names use two lines and stay between image and calcu
     label:i ? 'Prekė ' + i : label, photo:i || null, quantity:'1 vnt.', price:'12,00 €', amount:'12,00 €',
   }));
   await makeBasketCards({basket:{total:'70,00 €', spent:'60,00 €', left:'10,00 €', items}, year:2026, phrase:'galėčiau įsigyti'});
-  const start = drawnPositions.findIndex(line => line.value === 'M');
+  const start = drawnPositions.findIndex(line => line.value.includes('visa tai!'));
   assert.ok(start > 0);
   const [a, b, calculation] = drawnPositions.slice(start + 1, start + 4);
   assert.equal(a.value + ' ' + b.value, label);
@@ -214,4 +214,22 @@ test('obsolete basket images stop rendering when the user changes a quantity',as
   const pics=await makeBasketCards({basket:{items:[{photo:null,label:'A'}],total:'1 €'}},()=>false);
   assert.equal(pics.length,0);
   assert.equal(drawnText.length,0);
+});
+
+test('continuous sharing view draws every picture, quantity and amount, including the last row',async()=>{
+  for(const n of [6,7,8,9,10,18,34,35,36]){
+    const {makeBasketCards,canvas,drawnText,drawnImages,drawnPositions}=setup();
+    const items=Array.from({length:n},(_,i)=>({label:'Prekė '+(i+1),photo:i,quantity:'2 vnt.',price:'2,00 €',amount:'4,00 €'}));
+    const basket={total:'144,00 €',own:'144,00 €',employer:'',left:'0,00 €',spent:'144,00 €',items};
+    const cards=await makeBasketCards({basket,year:2026,allItems:true,url:'https://example.org/'});
+    assert.equal(cards.length,Math.ceil(n/35));
+    assert.equal(drawnImages.length,n);
+    assert.deepEqual(drawnText.filter(t=>t.startsWith('Prekė ')),items.map(i=>i.label));
+    assert.equal(drawnText.filter(t=>t==='2 vnt. × 2,00 €').length,n);
+    assert.equal(drawnText.filter(t=>t==='4,00 €').length,n);
+    assert.equal(drawnText.filter(t=>t==='0,00 €').length,cards.length);
+    assert.ok(drawnPositions.every(({x,y})=>x>=0 && x<=1080 && y>0 && y<canvas.height));
+    const productBottom=Math.max(...drawnPositions.filter(v=>v.value==='4,00 €').map(v=>v.y));
+    assert.ok(productBottom < canvas.height-170);
+  }
 });

@@ -312,16 +312,26 @@ function purchaseTotalRow(items) {
     return { wrapper, label, input };
   }
 
-  function makeProductSelect(id) {
-    const field = makeSelect(id, "Prekė ar paslauga", [{ value: "", text: "Pasirinkti prekę ar paslaugą" }]);
-    field.input.required = true;
+  function makeProductSelect(id, preset) {
+    const category = products[preset]?.group;
+    const grouped = category === "alcohol" || category === "tobacco";
+    const fixed = preset && !grouped && (services[preset] || products[preset]);
+    const field = makeSelect(id, grouped ? groups[category] : "Prekė ar paslauga",
+      preset ? [] : [{ value: "", text: "Pasirinkti prekę ar paslaugą" }]);
+    if (fixed) {
+      field.input.append(create("option", {value: preset, textContent: fixed.label}));
+      field.wrapper.hidden = true;
+      return field;
+    }
     for (const [groupKey, name] of Object.entries(groups)) {
+      if (grouped && groupKey !== category) continue;
       const group = create("optgroup", { label: name });
       const options = groupKey === "services" ? Object.entries(services) : Object.entries(products).filter(([, item]) => item.group === groupKey);
       for (const [productKey, product] of options) {
+        if (preset === "" && !["gas", "sweetLight", "sweetHigh", "publicTransport"].includes(productKey)) continue;
         group.append(create("option", { value: productKey, textContent: product.label }));
       }
-      field.input.append(group);
+      if (group.children.length) field.input.append(group);
     }
     field.input.value = "";
     return field;
@@ -339,7 +349,7 @@ function purchaseTotalRow(items) {
       const row = create("div", { className: "purchase-row" });
       row.setAttribute("role", "group");
       row.setAttribute("aria-label", "Pirkinys Nr. " + nextId);
-      const product = makeProductSelect(id + "-product");
+      const product = makeProductSelect(id + "-product", preset);
       const included = create("input", { type: "checkbox", id: id + "-included" });
       const includedLabel = create("label", { className: "check-field" });
       includedLabel.append(included, create("span", { textContent: "Šią sumą jau įskaičiavau į įprastas išlaidas" }));
@@ -358,7 +368,7 @@ function purchaseTotalRow(items) {
       nextId += 1;
 
       const header = create("div", { className: "purchase-head" });
-      if (otherOnly) header.append(create("strong", { textContent: "Kita prekė" }));
+      if (product.wrapper.hidden) header.append(create("strong", { textContent: otherOnly ? "Kita prekė" : (products[preset] || services[preset]).label }));
       header.append(product.wrapper, remove);
       const fields = create("div", { className: "purchase-fields" });
       const basis = makeSelect(id + "-basis", "Kaip skaičiuoti?", [
@@ -539,7 +549,13 @@ function purchaseTotalRow(items) {
 
       let previousYear = getYear();
       const entry = {
-        focus: otherOnly ? price.input : product.input,
+        focus: product.wrapper.hidden ? (services[preset] ? servicePrice.input : price.input) : product.input,
+        // A category click or auto-filled unit price is not a purchase yet.
+        hasEntry() {
+          return [price, quantity, quantityRefinement, priceRefinement, servicePrice, gasQuantity]
+            .some(field => field.input.value.trim()) || included.checked ||
+            (!usingSuggestedPrice && !!unitPrice.input.value.trim());
+        },
         refresh() {
           if (previousYear !== getYear() && usingSuggestedPrice) {
             unitPrice.input.value = "";
@@ -720,7 +736,7 @@ function purchaseTotalRow(items) {
     return {
       add: key => addPurchase(null, key),
       clear() { rows.length = 0; listElement.replaceChildren(); },
-      read: () => rows.map((row) => row.read()),
+      read: ({skipUnused = false} = {}) => rows.filter(row => !skipUnused || row.hasEntry()).map(row => row.read()),
       refresh: () => rows.forEach((row) => row.refresh()),
     };
   }

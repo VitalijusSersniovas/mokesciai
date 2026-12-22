@@ -32,8 +32,8 @@ function offerMean(offers) {
       kind: "Trijų pardavėjų kainų vidurkis · " + offers.map(([name, cents]) => name + " " + money(cents)).join(", ")},
   };
 }
-function comparisonOffer(id, photo, label, detail, type, cents, unit, name, url, kind = "Pardavėjo kaina su PVM") {
-  return { id, photo, label, detail, type, cents, unit, whole: true, source: {name, url, kind, date: "2026-12-21"} };
+function comparisonOffer(id, photo, label, detail, type, cents, unit, name, url, kind = "Pardavėjo kaina su PVM", date = "2026-12-21") {
+  return { id, photo, label, detail, type, cents, unit, whole: true, source: {name, url, kind, date} };
 }
 
 const referencePrices = [
@@ -114,6 +114,14 @@ const referencePrices = [
     "„Circle K“", "https://www.circlek.lt/plovyklosplanas", "Įprasta 30 dienų plano kaina be nuolaidos"),
   comparisonOffer("tyres", 31, "4 padangų montavimas", "Keturių R16 ratų montavimas ir balansavimas", "Automobilis", 1650 * 4, "kompl.",
     "„Melga“", "https://melga.lt/padangu-montavimo-paslaugos/153244-r16-rato-montavimas.html", "Internetinė paslaugos kaina, po 16,50 € už ratą"),
+  comparisonOffer("bike", 32, "Dviratis", "Pilkas hibridinis „EXPL 50“ žemu rėmu", "Transportas", 25000, "vnt.",
+    "„Decathlon“", "https://www.decathlon.lt/p/374041-391865-hibridinis-dviratis-zemu-remu-expl-50-pilkas.html", "Pardavėjo kaina", "2026-12-22"),
+  comparisonOffer("pizza", 33, "Didelė pica", "„Margarita“, 42 cm", "Maistas", 1190, "vnt.",
+    "„Valgom picą“", "https://picavalgom.lt/", "Kaina išsinešti", "2026-12-22"),
+  comparisonOffer("zoo", 34, "Zoologijos sodo bilietas", "Suaugusiajam Kaune, nuo spalio iki balandžio", "Laisvalaikis", 1000, "vnt.",
+    "Lietuvos zoologijos sodas", "https://www.zoosodas.lt/kainos/", "Ne vasaros sezono kaina", "2026-12-22"),
+  comparisonOffer("haircut", 35, "Vyriškas kirpimas", "Kirpimas mašinėle Vilniuje", "Paslaugos", 2500, "vnt.",
+    "„Punkt“", "https://punktvilnius.com/", "Kirpyklos kainoraštis", "2026-12-22"),
 ];
 
 // A user's priced litres take precedence in all views, including print and share.
@@ -135,7 +143,7 @@ function pricedComparisons(purchases = []) {
   const picks = ["iPhone 17","Apple MacBook Air","Skalbyklė","Pienas","Elektra"].map(label => items.find(i=>i.label === label));
   return [tank, ...picks, ...items.filter(item => !picks.includes(item))];
 }
-const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel"];
+const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel", "extras"];
 
 const quantityFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
 const unitPriceFormat = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
@@ -272,7 +280,7 @@ function installPriceComparison(section, onSelectionChange) {
   function render(animate) {
     const { total } = sum;
     totalLabel.textContent = roundedMoney(total);
-    caption.textContent = (sum.example ? "Pavyzdys" : "Per metus") + (sum.includesEmployer ? " · su darbdavio įmoka" : "");
+    caption.textContent = "Per metus" + (sum.includesEmployer ? " · su darbdavio įmoka" : "");
     const prices = pricedComparisons(sum.purchases);
     cards.forEach(({ check, photo, quantity, amountNote, label, detail, source, kind, trigger }, index) => {
       const price = prices[index];

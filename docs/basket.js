@@ -4,9 +4,10 @@
 // alternatives when the budget is small or the user requests a different mix.
 const basketThemes = {
   all: {laptop: 1, iphone: 2, scooter: 2, tank: 40, cinema: 25, washer: 1, boots: 2, pool: 8, bread: 4, milk: 4},
-  family: {laptop: 1, phone: 2, scooter: 2, hotel: 14, dolphins: 8, cinema: 12, pool: 12, boots: 4,
+  family: {laptop: 1, bike: 3, hotel: 14, zoo: 4, pizza: 12, phone: 2, scooter: 2, dolphins: 8, cinema: 12, pool: 12, boots: 4,
     milk: 52, bread: 52, eggs: 26, butter: 12, potatoes: 40, pork: 15, dentist: 4, castle: 4, tank: 30},
-  travel: {hotel: 28, ferry: 4, tank: 24, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2},
+  leisure: {bike: 2, pizza: 24, zoo: 4, haircut: 12, cinema: 20, pool: 12, hotel: 7, dolphins: 4, castle: 4},
+  travel: {hotel: 28, ferry: 4, tank: 24, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2, zoo: 4, bike: 2},
   home: {washer: 1, robot: 1, tv: 1, power: 2800, broadband: 12, coffee: 12, milk: 52, bread: 52, eggs: 26, butter: 24, potatoes: 50, pork: 24},
   tech: {laptop: 1, iphone: 2, console: 1, tv: 1, robot: 1, scooter: 1, phone: 1, broadband: 12},
   car: {tank: 48, tyres: 2, wash: 12, ferry: 4, diesel: 50, petrol: 50},
@@ -39,6 +40,20 @@ function basketSummary(totals, catalog, amounts) {
   // The calculator's total already includes any applicable employer payment.
   const {total, employer = 0, includesEmployer = false} = totals;
   return {total, employer, own: total - employer, includesEmployer, items, spent, left: total - spent};
+}
+
+// Retain the visitor's order and only reduce items that no longer fit.
+function fitBasket(catalog, budget, amounts) {
+  const fitted = new Map();
+  for (const [id, requested] of amounts) {
+    const p = catalog.get(id);
+    const qty = Math.min(requested, basketMaxQty(p, budget));
+    if (qty) {
+      fitted.set(id, qty);
+      budget -= basketLineCents(p, qty);
+    }
+  }
+  return fitted;
 }
 
 function basketProducts(catalog, theme) {

@@ -106,7 +106,7 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
 .lock { width:11px; height:10px; border:1.6px solid currentColor; border-radius:2px; position:relative; flex:none; margin-top:6px }
 .lock::before { content:""; position:absolute; top:-7px; left:1px; right:1px; height:5px; border:1.5px solid currentColor; border-bottom:none; border-radius:5px 5px 0 0 }
 [aria-invalid="true"] { border-color:var(--danger)!important; box-shadow:inset 0 0 0 1px var(--danger); background:#fff6f6!important }
-.error,.field-error,.stale-message,.result-message,.stale #asmeninis-biudzetas::before {
+.error,.field-error,.stale-message,.result-message {
   display:block; color:var(--danger); background:#fff2f3; font-weight:600; font-size:.92rem; padding:12px; border-radius:9px; margin:10px 0
 }
 .field-error { padding:4px 0; background:none }
@@ -116,8 +116,9 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
   border-radius:9px; text-align:center; text-decoration:none; line-height:1.28
 }
 @media (max-width:600px) { .report-error a { width:100% } }
-.result-message,.stale-message,.stale #asmeninis-biudzetas::before { color:#794006; background:#fff4de }
-.stale #asmeninis-biudzetas::before { content:"Rodomas ankstesnis skaičiavimas. Patikrink įvestus duomenis." }
+.result-message,.stale-message { color:#794006; background:#fff4de }
+.stale-message a { color:inherit; font-weight:700 }
+.purchase-head strong { flex:1 }
 
 /* The annual result and the amounts behind the chart. */
 .total-card {
@@ -185,6 +186,7 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .price-photo[data-sheet="groceries"] { background-image:url("./media/palyginimai-maisto-prekes.webp") }
 .price-photo[data-sheet="leisure"] { background-image:url("./media/palyginimai-laisvalaikis.webp") }
 .price-photo[data-sheet="tech"] { background-image:url("./media/palyginimai-technika.webp") }
+.price-photo[data-sheet="extras"] { background-image:url("./media/palyginimai-papildomi.webp") }
 .price-photo[data-sheet="travel"] { background-image:url("./media/palyginimai-keliones.webp") }
 .price-photo[data-tile="0"] { background-position: left top; }
 .price-photo[data-tile="1"] { background-position: right top; }

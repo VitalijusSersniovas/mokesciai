@@ -31,15 +31,23 @@
 #basket-count { padding:2px 7px; background:var(--mint); border-radius:9px }
 .basket-build { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.82fr); align-items:end; gap:14px; margin-top:19px }
 .basket-build button { min-height:49px; justify-content:center; font-size:1rem }
-.basket-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr); gap:24px; align-items:start; margin:23px 0 }
+.basket-layout { margin:18px 0 }
+.basket-store { scroll-margin-top:var(--bar-offset); padding:0 12px; margin-top:12px; border:1px solid var(--line); border-radius:12px }
+.basket-store>summary { min-height:50px; color:var(--teal) }
+.basket-store[open] { padding-bottom:14px }
+#basket-store-hint { margin:0 0 12px }
+.basket-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px }
+.basket-actions button { min-height:48px; margin:0; justify-content:center }
+.basket-actions .calculate { width:auto; flex:1 }
+#basket-fit { margin-top:10px }
 .basket-custom { padding:0 14px; margin-bottom:13px; border-radius:12px; background:var(--wash); color:var(--teal); border:1px solid var(--line) }
 .basket-custom[open] { padding-bottom:14px }
 .basket-custom summary { min-height:47px }
-.basket-custom-fields { display:grid; grid-template-columns:1.3fr 1fr auto; align-items:end; gap:10px }
+.basket-custom-fields { display:grid; grid-template-columns:1.35fr .85fr 1fr auto; align-items:end; gap:10px }
 .basket-custom-fields .money-field input { padding-right:29px; font-size:1rem }
 #basket-name { padding-right:8px }
 #basket-add { min-height:49px }
-#basket-catalog { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+#basket-catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr)); gap:14px }
 .basket-product { display:flex; flex-direction:column; background:var(--wash); padding:0 11px 11px; border-radius:14px; border:1px solid var(--line) }
 .basket-product[data-added=true] { background:var(--mint); border-color:#4d9d89 }
 .basket-product .price-photo { margin:-1px -12px 11px }
@@ -66,18 +74,21 @@
 #basket-receipt .section-top { margin-bottom:2px }
 #basket-empty { padding:7px 0 14px; font-size:.96rem }
 #basket-undo { font-size:.86rem }
+#basket-lines { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(177px,100%),1fr)); gap:12px; margin:12px 0 }
 .basket-line {
-  display:grid; grid-template-columns:64px 1fr 36px; gap:7px 10px; align-items:center;
-  border-top:1px solid var(--line); padding:14px 0;
+  position:relative; display:flex; flex-direction:column; gap:8px; align-items:stretch;
+  background:white; border:1px solid var(--line); border-radius:13px; padding:0 10px 11px;
 }
-.basket-line .price-photo { margin:0; width:100%; border-radius:8px }
-.basket-monogram { display:grid; place-items:center; background:#d8ece4; color:var(--deep); font-weight:750; font-size:1.36rem }
-.basket-description { font-size:.96rem; line-height:1.28 }
+.basket-line .price-photo { margin:0 -10px 2px; border-radius:12px 12px 0 0; max-height:220px }
+.basket-line:only-child { max-width:365px }
+.basket-icon { display:grid; place-items:center; background:#d8ece4; color:var(--deep) }
+.basket-icon svg { width:32%; height:auto }
+.basket-description { font-size:.96rem; line-height:1.28; margin-bottom:auto }
 .basket-description small { display:block; color:var(--muted); margin-top:4px; font-size:.87rem }
-.basket-remove { min-height:40px; color:var(--muted); font-size:1.42rem; line-height:1 }
+.basket-remove { position:absolute; top:5px; right:5px; width:36px; height:36px; border-radius:50%; color:var(--ink); background:#fffe; box-shadow:0 1px 5px #142e4029; font-size:1.42rem; line-height:1 }
 .basket-remove:hover { color:var(--danger) }
-.basket-line .basket-step { grid-column:1 / 3; grid-row:2; width:min(155px,60%); margin:0; z-index:1; justify-self:start }
-.basket-price { grid-column:2 / 4; grid-row:2; justify-self:end; max-width:61%; text-align:right; font-size:1.07rem; letter-spacing:-.028em }
+.basket-line .basket-step { margin:0; width:100%; grid-template-columns:38px minmax(0,1fr) 38px }
+.basket-price { color:var(--teal); font-size:1.12rem; text-align:center; letter-spacing:-.02em }
 .basket-amounts { border-top:1px dashed #7ba89c; margin-top:5px; padding:5px 0 }
 .basket-amounts>div { flex-wrap:wrap; gap:3px 8px; border:0; padding:6px 0 }
 .basket-amounts dd { margin-left:auto }
@@ -85,25 +96,36 @@
 .basket-remaining { font-weight:650; color:var(--teal) }
 .basket-remaining dd { font-size:1.35rem; letter-spacing:-.03em }
 .basket-remaining[data-over=true] { color:var(--danger) }
-#share-basket { margin-top:15px; justify-content:center; font-size:1rem }
-#basket-back { display:block; margin:7px auto 0 }
+#basket-advice:empty { display:none }
+#basket-advice:not(:empty) { font-weight:600 }
 .share-pager { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:12px }
 .share-pager button { min-height:44px; font-size:1.15rem }
 #share-page-number { font-weight:650; color:var(--teal) }
 #share-card-status { margin-top:12px }
 #edit-basket { margin-top:9px }
-@media (min-width:901px) and (max-width:1070px) {
-  #basket-catalog { grid-template-columns:repeat(2,minmax(0,1fr)) }
-}
+#share-card-ready { align-items:start }
+#basket-share-links { margin-block:14px; border-block:1px solid #c5dcd2; padding-block:14px }
+#basket-link-note { margin:8px 0 }
+#basket-link-value { width:100%; padding:10px; border-radius:8px; border:1px solid #adc3bf }
+#share-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); gap:12px; margin-top:16px }
+#share-gallery a { font-size:.88rem; font-weight:650; text-align:center }
+#share-gallery img { width:100%; height:auto; display:block; margin-bottom:5px; border-radius:7px }
+.received { max-width:740px; padding-block:clamp(16px,4vw,36px) }
+.received h1 { font-size:clamp(1.38rem,4vw,1.9rem) }
+.received .section-top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px }
+#received-status:not(:empty) { padding:15px 0; font-weight:650 }
+#received-pictures img { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 17px #162e2814; margin-bottom:14px }
+#received-details { border:1px solid var(--line); padding:14px; background:white; border-radius:13px }
+#received-lines li { padding:10px 0; border-top:1px solid var(--line) }
+#received-totals { font-weight:650; margin-top:8px }
+.received .field-help { margin:12px 0 }
+.received .calculate { display:flex; align-items:center; justify-content:center; text-decoration:none; border-radius:12px }
 @media (max-width:900px) {
-  .basket-layout { grid-template-columns:1fr }
   .basket-build { grid-template-columns:1.15fr 1fr; gap:10px }
   .basket-build .field { grid-column:1/-1 }
+  .basket-custom-fields { grid-template-columns:1fr 1fr }
+  #basket-lines { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .basket-bar { gap:16px; padding:14px }
-  .basket-line .basket-step { width:150px; grid-column:3/4; grid-row:1 }
-  .basket-line { grid-template-columns:64px 1fr 150px minmax(70px,auto) 36px }
-  .basket-price { grid-column:4/5; grid-row:1; max-width:100% }
-  .basket-remove { grid-column:5/6; grid-row:1 }
 }
 @media (max-width:640px) {
   .header-inner nav a[href="#krepselis"] { display:inline-block }
@@ -130,11 +152,16 @@
   .basket-product h4,.basket-product summary { font-size:.9rem }
   .basket-step { grid-template-columns:35px minmax(0,1fr) 35px }
   .basket-step button { min-height:42px }
-  #basket-receipt { padding:17px 13px 10px }
-  .basket-line { grid-template-columns:60px 1fr 36px; gap:9px }
-  .basket-line .basket-step { grid-column:1/3; grid-row:2; width:min(146px,62%) }
-  .basket-remove { grid-column:3; grid-row:1 }
-  .basket-price { grid-column:2/4; grid-row:2; max-width:60%; font-size:1.01rem }
+  #basket-receipt { padding:14px 9px }
+  #basket-lines { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .basket-line { padding:0 6px 8px }
+  .basket-line .price-photo { margin-inline:-6px }
+  .basket-line .basket-step { grid-template-columns:34px minmax(0,1fr) 34px }
+  .basket-description { font-size:.9rem }
+  .basket-description small { font-size:.82rem }
+  .basket-price { font-size:1rem }
+  .basket-actions button { width:100%; flex:auto }
+  .basket-store { padding-inline:6px }
 }
 @media (max-width:370px) {
   #basket-catalog { gap:7px }
@@ -146,14 +173,15 @@
   #basket-jump { padding:5px 7px }
   .basket-bar { padding:9px; gap:7px }
   .basket-balance strong { font-size:1.16rem }
-  .basket-line .basket-step { width:min(120px,64%) }
-  .basket-price { max-width:65%; font-size:.94rem }
+  .basket-line .basket-step { grid-template-columns:30px minmax(0,1fr) 30px }
+  .basket-price { font-size:.94rem }
   .basket-amounts .basket-total,.basket-remaining dd { font-size:1rem }
 }
 @media print {
   .compare-mode,.basket-store,.basket-build,.basket-bar,#basket-empty,#basket-note,.basket-step,.basket-remove { display:none }
   .basket-layout { display:block }
-  .basket-line { display:flex; flex-wrap:wrap; break-inside:avoid }
+  #basket-lines { display:block }
+  .basket-line { display:flex; flex-direction:row; flex-wrap:wrap; break-inside:avoid }
   .basket-line .price-photo { width:66px }
   .basket-price { margin-left:auto }
   .basket-amounts { break-inside:avoid }

@@ -17,11 +17,13 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
-„Susikurk savo krepšelį“ naudoja vieną bendrą metinį biudžetą. Darbdavio dalis į jį jau įskaičiuota, jei žinoma. Visiems pasirinktiems pirkiniams taikomos kainos su mokesčiais. Kiekiai įvedami sveikais vienetais. Kai vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Pasikeitus pajamoms arba degalų kainai, kiekiai išsaugomi, o trūkstant lėšų dalijimasis sustabdomas.
+Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią.
 
-Temos ir pavyzdiniai kiekiai aprašyti `docs/basket.js`. „Sudėk krepšelį už mane“ pasiūlo iki penkių prekių. „Nustebink mane“ keičia jų derinį. Pasiūlymus galima taisyti, grąžinti ankstesnį variantą ar papildyti savo pirkiniais. Pavyzdžiai iliustruoja perkamąją galią. Įvedus kontrolinio pavyzdžio sumas iš toliau pateiktos patikros, pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
+Pasirinkus „Rinktis pačiam“, pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
 
-Įraše pateikiami visi virtualūs pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Paveikslėlio viršuje išryškinta metinė mokesčių ir įmokų suma. Viename 1 080 × 1 350 taškų PNG telpa iki penkių pirkinių. Keturių ar penkių pirkinių nuotraukas išdėstome dviem eilėmis, o šalia rodome krepšelio vertę ir likutį. Ilgesniam sąrašui sukuriami keli paveikslėliai su viso krepšelio sumomis. Nuoroda į skaičiuoklę neturi finansinių parametrų. Lankytojas įrašą paskelbia per įrenginio dalijimosi langą arba pats įkelia paveikslėlius ir įklijuoja tekstą.
+Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Kad „Facebook“ įraše matytųsi visos prekės, prie jo reikia pridėti paveikslėlį arba visas korteles.
+
+Krepšelio nuoroda atveria `docs/krepselis.html`. Nuorodos dalyje po „#“ įrašomi rodomi duomenys. Jie vieši visiems, turintiems nuorodą. Ilgoms nuorodoms taikoma 100 eilučių ir 10 500 baitų riba. Ją viršijus lieka paveikslėliai ir tekstas. Galima rinktis tik skaičiuoklės nuorodą arba įrašą be nuorodos. Krepšelio peržiūros puslapyje nėra analitikos.
 
 ## Palaikymas
 
@@ -56,4 +58,4 @@ Skaičiuojamas penkių paskelbtų dienų benzino, dyzelino ir SND vidurkių arit
 
 [„Cloudflare“ valdymo skydelyje](https://dash.cloudflare.com/) atverk „Web Analytics“, pasirink `vitalijussersniovas.github.io` ir filtruok puslapio kelią `/mokesciai/`. Skirk apsilankymus ir puslapio peržiūras. Tai nėra unikalių asmenų arba sėkmingų skaičiavimų skaičius. Patikrink, ar rodomos naujos peržiūros. [Statistikos dokumentacija](https://developers.cloudflare.com/web-analytics/).
 
-Puslapyje palikta viena „Cloudflare Web Analytics“ žyma. Skaičiuoklė nesiunčia atlyginimo ar pirkinių laukų analitikai ir neįrašo sumų į nuorodą. Atskirai dalijantis suvestine ar paveikslėliu gavėjas matys juose nurodytas sumas.
+Puslapyje palikta viena „Cloudflare Web Analytics“ žyma. Skaičiuoklė nesiunčia atlyginimo ar pirkinių laukų analitikai. Dalijantis suvestine, krepšelio nuoroda ar paveikslėliu gavėjas matys juose nurodytas sumas. Atlyginimas ir įvestos sąskaitos į krepšelio nuorodą nepatenka.

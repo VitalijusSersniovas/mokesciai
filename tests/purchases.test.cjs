@@ -76,7 +76,7 @@ class TestElement {
   }
 }
 
-function purchaseForm(product = 'petrol', initialYear = 2025) {
+function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
   const otherOnly = product === 'other';
   let year = initialYear;
   const ctx = {
@@ -100,7 +100,8 @@ function purchaseForm(product = 'petrol', initialYear = 2025) {
     throw error;
   };
   const editor = ctx.window.createPurchaseEditor(list, add, readInput, showError, otherOnly, () => year);
-  add.dispatchEvent({ type: 'click', preventDefault() {} });
+  if (preset === undefined) add.dispatchEvent({ type: 'click', preventDefault() {} });
+  else editor.add(preset);
   const field = (name) => list.find((otherOnly ? 'other-purchase-1-' : 'purchase-1-') + name);
   if (product && !otherOnly) {
     field('product').value = product;
@@ -120,7 +121,7 @@ function purchaseForm(product = 'petrol', initialYear = 2025) {
     editor.refresh();
   };
   const result = () => editor.read()[0];
-  return { field, fill, chooseBasis, setYear, result, summary: () => ctx.purchaseResultRow(result()) };
+  return { field, fill, chooseBasis, setYear, result, entered: () => editor.read({skipUnused:true}), summary: () => ctx.purchaseResultRow(result()) };
 }
 
 test('new purchase rows start without a choice or active price fields', () => {
@@ -660,4 +661,32 @@ test('drinks with a reference price calculate both taxes without entering a seco
   assert.ok(row.excise && row.vat);
   assert.equal(row.netPrice, row.price - row.excise - row.vat);
   assert.equal(row.estimatedTax, 'vat');
+});
+
+test('shortcuts isolate categories, preselect the right fuel and ignore unfinished blank rows', () => {
+  const values = f => f.field('product').children.flatMap(node => node.tag === 'optgroup'
+    ? node.children.map(o=>o.value) : [node.value]).filter(Boolean);
+  for (const [preset, available] of Object.entries({
+    beer:['beer','beerReduced','lightWine','wine','intermediate','spirits'],
+    cigarettes:['cigarettes','heated','liquid','tobacco'],
+    petrol:['petrol'], diesel:['diesel'], homeGas:['homeGas'],
+    '':['gas','sweetLight','sweetHigh','publicTransport'],
+  })) {
+    const row = purchaseForm('',2026,preset);
+    assert.deepEqual(values(row).sort(),available.sort());
+    assert.equal(row.field('product').value,preset);
+    assert.equal(row.entered().length,0);
+    if (['petrol','diesel','beer','cigarettes'].includes(preset)) {
+      row.field('unit-price').dispatchEvent({type:'focus'});
+      assert.equal(row.entered().length,0);
+      row.fill('unit-price','2,01');
+      assert.throws(row.entered, /required/);
+    }
+    if (['petrol','diesel'].includes(preset)) {
+      row.fill('price','100');
+      assert.equal(row.entered().length,1);
+      assert.equal(row.entered()[0].key,preset);
+      assert.ok(row.entered()[0].excise>0);
+    }
+  }
 });

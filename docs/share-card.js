@@ -23,6 +23,7 @@
     "./media/palyginimai-laisvalaikis.webp",
     "./media/palyginimai-technika.webp",
     "./media/palyginimai-keliones.webp",
+    "./media/palyginimai-papildomi.webp",
   ];
 
   function roundedRect(context, x, y, width, height, radius) {
@@ -238,11 +239,11 @@
     });
   }
 
-  function basketPostPage(ctx, data, products, images, page, pages) {
+  function basketPostPage(ctx, data, products, images, page, pages, height) {
     const {basket, phrase, year, example, caveats, url} = data;
-    const {width, height} = format;
+    const {width} = format;
     const x = 42, w = width - 2 * x, center = width / 2;
-    const top = 432, bottom = 1180, gap = 18;
+    const top = 432, bottom = height - 170, gap = 18;
     const mint = "#aaf5cd", dark = "#073f39";
     const box = (left, y, wide, high, radius, color) => {
       roundedRect(ctx, left, y, wide, high, radius);
@@ -295,8 +296,7 @@
       } else {
         ctx.fillStyle = colors.lightTeal;
         ctx.fillRect(left, y, wide, high);
-        label(Array.from(product.label)[0].toLocaleUpperCase("lt"), left + wide / 2, y + high * .66,
-          Math.min(140, high * .58), colors.teal, wide - 16, "center");
+        drawBasketIcon(ctx, left + wide / 2, y + high / 2);
       }
       ctx.restore();
     }
@@ -324,7 +324,7 @@
     const calculation = product => product.quantity + " × " + product.price;
     if (products.length >= 4) {
       const col = (w - 2 * gap) / 3;
-      const row = (bottom - top - gap) / 2;
+      const row = 365;
       products.forEach((product, index) => {
         const left = x + index % 3 * (col + gap);
         const y = top + Math.floor(index / 3) * (row + gap);
@@ -337,16 +337,20 @@
       });
 
       // The unoccupied part of the second row holds the two basket amounts.
-      const left = x + (products.length - 3) * (col + gap);
-      const y = bottom - row, wide = width - left - x, mid = left + wide / 2;
-      box(left, y, wide, row, 22, "#d5eee0");
-      drawBasketIcon(ctx, mid, y + 60);
-      label(cost, mid, y + 143, 32, dark, wide - 28, "center");
-      label(basket.spent, mid, y + 199, 48, dark, wide - 28, "center");
-      ctx.fillStyle = "#9dcab6";
-      ctx.fillRect(left + 30, y + 230, wide - 60, 2);
-      label("Dar liktų", mid, y + 281, 31, colors.teal, wide - 28, "center", 500);
-      label(basket.left, mid, y + 334, 44, colors.teal, wide - 28, "center");
+      if (products.length % 3 === 0) {
+        totalsStrip();
+      } else {
+        const left = x + (products.length % 3) * (col + gap);
+        const y = bottom - row, wide = width - left - x, mid = left + wide / 2;
+        box(left, y, wide, row, 22, "#d5eee0");
+        drawBasketIcon(ctx, mid, y + 60);
+        label(cost, mid, y + 143, 32, dark, wide - 28, "center");
+        label(basket.spent, mid, y + 199, 48, dark, wide - 28, "center");
+        ctx.fillStyle = "#9dcab6";
+        ctx.fillRect(left + 30, y + 230, wide - 60, 2);
+        label("Dar liktų", mid, y + 281, 31, colors.teal, wide - 28, "center", 500);
+        label(basket.left, mid, y + 334, 44, colors.teal, wide - 28, "center");
+      }
     } else {
       const row = (bottom - top - 102 - gap * products.length) / products.length;
       const single = products.length === 1;
@@ -362,6 +366,10 @@
         label(calculation(product), mid, base + 49, 34, colors.muted, available, "center", 500);
         label(product.amount, mid, base + 102, 47, colors.teal, available, "center");
       });
+      totalsStrip();
+    }
+
+    function totalsStrip() {
       box(x, bottom - 102, w, 102, 20, "#d5eee0");
       ctx.fillStyle = "#9dcab6";
       ctx.fillRect(center - 1, bottom - 84, 2, 66);
@@ -372,14 +380,14 @@
       }
     }
 
-    centered("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""), 1219, 25, colors.muted, 500);
+    centered("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""), bottom + 39, 25, colors.muted, 500);
     ctx.fillStyle = "#c5d5ca";
-    ctx.fillRect(x, 1241, w, 2);
-    label("O ką įsigytum tu?", x, 1290, 35, colors.teal, 364);
+    ctx.fillRect(x, bottom + 61, w, 2);
+    label("O ką įsigytum tu?", x, bottom + 110, 35, colors.teal, 364);
     const host = publicHost(url);
-    if (host) label(host, width - x, 1290, 29, colors.teal, w - 380, "right");
+    if (host) label(host, width - x, bottom + 110, 29, colors.teal, w - 380, "right");
     centered("Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51",
-      1328, 24, colors.muted, 500);
+      bottom + 148, 24, colors.muted, 500);
   }
 
   function drawBasketIcon(ctx, x, y) {
@@ -410,7 +418,9 @@
     const sheetsUsed = new Set(items.filter(p => p.photo != null).map(p => Math.floor(p.photo / 4)));
     const images = new Map(await Promise.all([...sheetsUsed].map(async index =>
       [index, await loadSheet(sheets[index]).catch(() => null)])));
-    const pages = Math.ceil(items.length / 5);
+    // A scrollable PNG by default in the sharing panel. Keep 4:5 pages for
+    // albums and bound each canvas even for a very long custom list.
+    const pages = Math.ceil(items.length / (data.allItems ? 35 : 5));
     const pictures = [];
     // Balance the pages and reuse a single canvas when the basket has many rows.
     const canvas = document.createElement("canvas");
@@ -420,7 +430,10 @@
     for (let page = 0; page < pages; page++) {
       if (!stillCurrent()) return [];
       const products = items.slice(Math.floor(page*items.length/pages), Math.floor((page+1)*items.length/pages));
-      basketPostPage(ctx,data,products,images,page,pages);
+      const count = products.length;
+      const extra = count < 6 ? 0 : (Math.ceil(count / 3) - 2) * 383 + (count % 3 === 0 ? 120 : 0);
+      if (canvas.height !== format.height + extra) canvas.height = format.height + extra;
+      basketPostPage(ctx,data,products,images,page,pages,canvas.height);
       pictures.push(await new Promise((resolve,reject) => {
         canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Paveikslėlio paruošti nepavyko.")), "image/png");
       }));

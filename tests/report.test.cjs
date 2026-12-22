@@ -215,20 +215,21 @@ test('additional comparison illustration sheets are available in the full report
       { ...data.comparison.items[1], photo: 22 },
       { ...data.comparison.items[1], photo: 27 },
       { ...data.comparison.items[1], photo: 31 },
-      { ...data.comparison.items[1], photo: 32 },
+      { ...data.comparison.items[1], photo: 35 },
+      { ...data.comparison.items[1], photo: 36 },
     ],
   };
   report.open({ ...data, comparison });
   assert.deepEqual(images.map((image) => image.src), [
     './media/palyginimai-kasdiena.webp', './media/palyginimai-namai.webp',
-    './media/palyginimai-maisto-prekes.webp', './media/palyginimai-laisvalaikis.webp', './media/palyginimai-technika.webp', './media/palyginimai-keliones.webp',
+    './media/palyginimai-maisto-prekes.webp', './media/palyginimai-laisvalaikis.webp', './media/palyginimai-technika.webp', './media/palyginimai-keliones.webp', './media/palyginimai-papildomi.webp',
   ]);
   images.forEach((image) => image.onload());
   await new Promise(setImmediate);
   const html = await files[0].text();
   assert.match(html, /Skalbyklė/u);
   assert.match(html, /Internetas/u);
-  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 6);
+  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 7);
 });
 
 test('the same two annual prices appear in preview, download, print and text', async () => {
