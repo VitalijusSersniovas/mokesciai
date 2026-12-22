@@ -71,11 +71,11 @@ test('PNG card maps product photos and only shows public comparison data', async
   ]);
   const productLabels = ['Pienas', 'Elektra', 'Dyzelinas', 'Danties plombavimas'];
   assert.deepEqual(drawnText.filter((value) => productLabels.includes(value)), productLabels);
-  for (const value of ['PAVYZDYS', '100,00 €', 'Metinė suma · 2025 m.', 'example.org', '63,6 l', 'Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51']) {
+  for (const value of ['galėjau įsigyti…', '100,00 €', 'Metinė suma · 2025 m.', 'facebook.com/pagalbautenoje', '63,6 l', 'Vitalijus Šeršniovas · Lietuvos Respublikos Seimo narys', 'O ką galėtum įsigyti tu?']) {
     assert.ok(drawnText.includes(value));
   }
   assert.ok(drawnText.includes('Skaičiavimas preliminarus. Skaičiuoklę dar tobuliname.'));
-  assert.doesNotMatch(drawnText.join('\n'), /private|salary|secret|Never share|Internetas/);
+  assert.doesNotMatch(drawnText.join('\n'), /private|salary|secret|Never share|Internetas|PAVYZDYS|example\.org|apygarda|galėčiau/);
 });
 
 test('PNG card rejects incomplete comparison before requesting media', async () => {
@@ -130,8 +130,9 @@ test('share text lists exactly the selected alternatives, includes basis, and om
   const post = share({comparison: {total:'7 000 €', basis:'Su darbdavio įmoka', items: [
     {shortLabel:'Duona', quantity:'90 vnt.', price:'private'},
     {shortLabel:'Elektra', quantity:'42 kWh', source:'secret'},
-  ]}, year:2026, url:'https://example.org/', salary:'private', example:true}, 'būčiau galėjęs įsigyti');
-  assert.match(post, /Pavyzdinis skaičiavimas.*7 000 €.*su darbdavio įmoka.*būčiau galėjęs įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
+  ]}, year:2026, url:'https://example.org/', salary:'private', example:true,includesEmployer:true});
+  assert.match(post, /Mano ir darbdavio.*7 000 €.*galėjau įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
+  assert.ok(post.includes('https://www.facebook.com/pagalbautenoje/'));
   assert.doesNotMatch(post, /private|secret/);
 });
 
@@ -152,7 +153,8 @@ test('basket PNG pages show every item, the full balance and the split without p
     for (const value of ['154,00 €','150,00 €','4,00 €']) {
       assert.equal(drawnText.filter(t=>t===value).length,pictures.length);
     }
-    for(const text of ['PAVYZDYS','104,00 €  +  darbdavio įmoka 50,00 €','preliminarus']) {
+    assert.doesNotMatch(drawnText.join(' '),/PAVYZDYS|2026 M\.|example\.org|github\.io|Nr\. 51/);
+    for(const text of ['O ką galėtum įsigyti tu?', 'facebook.com/pagalbautenoje', 'Vitalijus Šeršniovas · Lietuvos Respublikos Seimo narys','104,00 €  +  darbdavio įmoka 50,00 €','preliminarus']) {
       assert.equal(drawnText.filter(t=>t.includes(text)).length,pictures.length);
     }
     assert.ok(drawnPositions.every(({x,y})=>x>=0 && x<=1080 && y>0 && y<1350));
@@ -167,7 +169,7 @@ test('annual taxes lead the basket card, with full-size uncropped photos and sep
       label:'Prekė ' + i, photo, quantity:'1 vnt.', price:'10,00 €', amount:'10,00 €',
     }));
     const basket = {total:'100,00 €', spent:n*10 + ',00 €', left:(100-n*10) + ',00 €', items};
-    await makeBasketCards({basket, year:2026, phrase:'galėčiau įsigyti'});
+    await makeBasketCards({basket, year:2026, phrase:'galėjau įsigyti'});
     const size = line => Number(line.font.match(/(\d+)px/)[1]);
     const total = drawnPositions.find(line => line.value === basket.total);
     assert.equal(canvas.width, 1080);
@@ -200,7 +202,7 @@ test('long personal product names use two lines and stay between image and calcu
   const items = Array.from({length:5}, (_, i) => ({
     label:i ? 'Prekė ' + i : label, photo:i || null, quantity:'1 vnt.', price:'12,00 €', amount:'12,00 €',
   }));
-  await makeBasketCards({basket:{total:'70,00 €', spent:'60,00 €', left:'10,00 €', items}, year:2026, phrase:'galėčiau įsigyti'});
+  await makeBasketCards({basket:{total:'70,00 €', spent:'60,00 €', left:'10,00 €', items}, year:2026, phrase:'galėjau įsigyti'});
   const start = drawnPositions.findIndex(line => line.value.includes('visa tai!'));
   assert.ok(start > 0);
   const [a, b, calculation] = drawnPositions.slice(start + 1, start + 4);

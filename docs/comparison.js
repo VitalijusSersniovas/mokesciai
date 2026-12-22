@@ -174,7 +174,7 @@ function installPriceComparison(section, onSelectionChange) {
   const list = section.querySelector("#price-grid");
   const totalLabel = section.querySelector("#comparison-total");
   const caption = section.querySelector("#comparison-caption");
-  const priceChecked = section.querySelector("#comparison-checked");
+  const priceChecked = document.getElementById("comparison-checked");
   priceChecked.dateTime = comparisonPriceChecked;
   priceChecked.textContent = comparisonPriceChecked;
   const customPrice = section.querySelector("#custom-price");

@@ -15,6 +15,12 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
 
+## Buitinės gamtinės dujos
+
+Skaičiuojant pagal mėnesio sąskaitą, PVM išskiriamas iš visos sumos. Prieš nustatant dujų kiekį atimamas pastovus mokestis. Kiekis perskaičiuojamas į MWh ir naudojamas tik akcizui. Rankiniu būdu įvestas kiekis turi pirmenybę. Jei įvedamas vien kiekis, į sąskaitą įtraukiama ir pastovioji dalis.
+
+Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js`, šaltinius, galiojimo laikotarpį ir pavyzdį skiltyje `#duju-metodika`. Dabartinis variantas remiasi [VERT skelbiamais 2026 m. antrojo pusmečio tarifais](https://www.vert.lt/dujos/Puslapiai/UAB-Ignitis-iki-2026-gruodzio-31-d.aspx) ir [„Ignitis“ apytiksliu perskaičiavimu](https://ignitis.lt/verslui/duk/dujos).
+
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
 Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią.
@@ -24,6 +30,8 @@ Pasirinkus „Rinktis pačiam“, pakeitus kiekį ar pridėjus savo pirkinį, sk
 Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Kad „Facebook“ įraše matytųsi visos prekės, prie jo reikia pridėti paveikslėlį arba visas korteles.
 
 Krepšelio nuoroda atveria `docs/krepselis.html`. Nuorodos dalyje po „#“ įrašomi rodomi duomenys. Jie vieši visiems, turintiems nuorodą. Ilgoms nuorodoms taikoma 100 eilučių ir 10 500 baitų riba. Ją viršijus lieka paveikslėliai ir tekstas. Galima rinktis tik skaičiuoklės nuorodą arba įrašą be nuorodos. Krepšelio peržiūros puslapyje nėra analitikos.
+
+Peržiūros ir nuorodos gavėjo puslapio apačioje veikia dvi nuorodos. Viena veda į skaičiuoklę, kita į [Vitalijaus Šeršniovo puslapį](https://www.facebook.com/pagalbautenoje/). Atsisiųstame PNG apačioje išlieka matomas adresas. Kad nuorodas būtų galima atidaryti iš įrašo, pridėk paruoštą tekstą su nuorodomis.
 
 ## Palaikymas
 

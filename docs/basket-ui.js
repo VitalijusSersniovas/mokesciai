@@ -30,9 +30,7 @@ function installBasket(invalidate) {
     art.append(option);
   }
   let amounts = new Map(), previous = null, automatic = true;
-  const intro = () => automatic
-    ? "Krepšelį sudėjome pagal tavo metinių mokesčių ir įmokų sumą. Gali keisti prekes ir jų kiekį."
-    : "Keisk kiekius, pridėk naujų prekių arba leisk skaičiuoklei sudaryti kitą krepšelį.";
+  const intro = () => automatic ? "" : "Keisk kiekius arba pridėk prekių.";
   let catalog = new Map(), totals = {total:0};
   let summary, customIndex = 0, expanded = false;
   const cards = new Map(), lines = new Map();
@@ -226,9 +224,7 @@ function installBasket(invalidate) {
     get("basket-auto").hidden = automatic;
     get("basket-surprise").hidden = !automatic;
     get("basket-manual").textContent = automatic ? "Rinktis pačiam" : "Pridėti prekių";
-    get("basket-store-hint").textContent = automatic
-      ? "Pridėjus prekę, pasiūlymą pritaikysime prie likusios sumos. Galėsi grąžinti ankstesnį krepšelį."
-      : "Prekės kainą ir šaltinį rasi po nuotrauka. Kiekį keisk mygtukais arba įrašyk skaičių.";
+    get("basket-store-hint").textContent = automatic ? "Pridėjus prekę, perskaičiuosime likusį krepšelį." : "";
     for (const [id,card] of cards) {
       card.controls.update();
       card.item.dataset.added = String(amounts.has(id));

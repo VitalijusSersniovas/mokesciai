@@ -260,8 +260,19 @@ progress { width:100%; margin-top:10px; accent-color:var(--teal) }
   .initiative-credit p { font-size:.84rem }
 }
 .method { background:white; border:1px solid var(--line); border-radius:var(--radius) }
-.method-grid { align-items:start }
-.method-card:last-child { grid-column:1/-1 }
+.method .method-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:13px 0 2px }
+.method-card { padding:0 16px; scroll-margin-top:12px }
+.method-card[open] { padding-bottom:16px }
+.method-card>summary { min-height:48px; font-size:1.02rem; color:var(--deep) }
+.method-card h3 { margin-top:14px; font-size:1rem }
+.method-card p { margin:8px 0 0; max-width:90ch }
+.method-card .source-links { margin-top:10px }
+.method-card #gas-method-rates { margin:12px 0; padding:6px 14px 14px; background:var(--mint); border-radius:12px }
+.method-card #product-method-list p { padding:10px 0 0; border-top:1px solid var(--line) }
+.method-shortcut { display:inline-block; padding:12px 0 0; font-size:.9rem; font-weight:600 }
+#basket-intro:empty,#basket-store-hint:empty { display:none }
+.purchase-refine .purchase-fields .field:last-child:nth-child(odd) { grid-column:1/-1 }
+.purchase-row .money-field input { font-variant-numeric:tabular-nums }
 #lankomumo-statistika { margin-bottom:12px }
 footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); font-size:.92rem; padding:26px 0 }
 .footer-inner { margin-top:8px }

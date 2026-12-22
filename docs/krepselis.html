@@ -9,31 +9,40 @@
   <meta property="og:title" content="Ką galima įsigyti už metų mokesčius?">
   <meta property="og:description" content="Atverk visą pirkinių krepšelį su nuotraukomis, kiekiais ir kainomis. Susidaryk ir savo.">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v5.jpg">
-  <link rel="stylesheet" href="./styles.css?v=20261222a">
-  <link rel="stylesheet" href="./basket.css?v=20261222a">
+  <link rel="stylesheet" href="./styles.css?v=20261222b">
+  <link rel="stylesheet" href="./basket.css?v=20261222b">
   <script src="./tax-model.js?v=20261221d" defer></script>
-  <script src="./comparison.js?v=20261222a" defer></script>
+  <script src="./comparison.js?v=20261222b" defer></script>
   <script src="./basket.js?v=20261222a" defer></script>
-  <script src="./basket-link.js?v=20261222a" defer></script>
-  <script src="./share-card.js?v=20261222a" defer></script>
-  <script src="./received.js?v=20261222a" defer></script>
+  <script src="./basket-link.js?v=20261222b" defer></script>
+  <script src="./share-card.js?v=20261222b" defer></script>
+  <script src="./received.js?v=20261222b" defer></script>
 </head>
 <body>
   <main class="shell received">
     <div class="section-top">
       <h1>Pasidalytas krepšelis</h1>
-      <a class="secondary-button" href="./#skaiciuokle">Apskaičiuoti savo mokesčius</a>
+      <a href="./#metodika">Metodika ir šaltiniai</a>
     </div>
     <p id="received-status" role="status">Ruošiame krepšelį…</p>
     <noscript>Įjunk „JavaScript“, kad pamatytum visas prekes.</noscript>
     <div id="received-pictures"></div>
+    <template id="received-card">
+      <figure class="interactive-card">
+        <img alt="Pirkinių krepšelis su kiekiais ir kainomis">
+        <figcaption class="card-links">
+          <a class="try-calculator" href="./#skaiciuokle">O ką galėtum įsigyti tu?</a>
+          <a class="card-author" href="https://www.facebook.com/pagalbautenoje/" target="_blank" rel="noopener noreferrer">Vitalijus Šeršniovas „Facebook“</a>
+          <small>Lietuvos Respublikos Seimo narys</small>
+        </figcaption>
+      </figure>
+    </template>
     <details id="received-details" hidden>
       <summary>Visi kiekiai ir kainos</summary>
       <ul id="received-lines"></ul>
       <p id="received-totals"></p>
     </details>
-    <p class="field-help">Krepšelis sudarytas pagal nuorodos kūrėjo pasirinktus duomenis. Sumos preliminarios, nuotraukos iliustracinės.</p>
-    <a class="calculate" href="./#skaiciuokle">Susidaryti savo krepšelį</a>
+    <a class="calculate" id="received-fallback" href="./#skaiciuokle" hidden>O ką galėtum įsigyti tu?</a>
   </main>
 </body>
 </html>

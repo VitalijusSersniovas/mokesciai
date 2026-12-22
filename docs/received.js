@@ -10,6 +10,7 @@
     const images = get("received-pictures"), status = get("received-status");
     const list = get("received-lines"), details = get("received-details");
     images.replaceChildren();
+    get("received-fallback").hidden = false;
     list.replaceChildren();
     details.hidden = true;
     const data = readSharedBasket(location.hash);
@@ -32,15 +33,16 @@
     details.hidden = false;
     details.open = false;
     try {
-      const cards = await window.makeBasketCards({...data, url:new URL("./", location.href).href, allItems:true}, () => generation === current);
+      const cards = await window.makeBasketCards({...data, allItems:true}, () => generation === current);
       if (current !== generation) return;
       for (const card of cards) {
-        const image = document.createElement("img");
-        image.alt = "Pirkinių krepšelis. Visus kiekius ir kainas rasi po paveikslėliu.";
+        const view = get("received-card").content.cloneNode(true);
+        const image = view.querySelector("img");
         image.src = URL.createObjectURL(card);
         urls.push(image.src);
-        images.append(image);
+        images.append(view);
       }
+      get("received-fallback").hidden = true;
       status.textContent = "";
     } catch {
       if (current !== generation) return;

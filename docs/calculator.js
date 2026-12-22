@@ -92,7 +92,7 @@ function validatePurchaseInput({ target }) {
   const shopExpenses = target.id.startsWith("vat-");
   try {
     readField(target, {
-      min: shopExpenses ? 0 : target.hasAttribute("data-purchase-currency") && !target.hasAttribute("data-unit-price") ? 0.01 : 0.000001,
+      min: shopExpenses || target.hasAttribute("data-gas-fee") ? 0 : target.hasAttribute("data-purchase-currency") && !target.hasAttribute("data-unit-price") ? 0.01 : 0.000001,
       decimals: target.hasAttribute("data-unit-price") ? 6 : shopExpenses || target.hasAttribute("data-purchase-currency") ? 2 : undefined,
     });
   } catch (error) {
@@ -358,9 +358,7 @@ function purchaseCaveats() {
   if (!result.hasExpenses) return "Pirkinių neįvedei. PVM ir akcizai neįskaičiuoti.";
   if (result.purchases.some((item) => item.missingPrice)) warnings.push("Pirkiniams be kainos PVM neapskaičiuotas.");
   if (result.purchases.some((item) => item.missingExcise)) warnings.push("Kai kuriems pirkiniams be kiekio akcizas neapskaičiuotas.");
-  if (result.purchases.some((item) => item.estimatedTax)) warnings.push("Apytikslės pirkinių sumos pažymėtos ženklu ≈.");
   if (result.purchases.some((item) => item.minCigarette)) warnings.push("Cigaretėms be kainos rodoma mažiausia akcizo suma.");
-  if (result.purchases.some((item) => item.estimatedCigarette)) warnings.push("Cigarečių akcizui įvertinti naudojame pakelio pirkimo kainą. Įstatyme vertybinė akcizo dalis skaičiuojama nuo didžiausios mažmeninės kainos.");
   return warnings.join(" ");
 }
 
@@ -419,6 +417,7 @@ function openLinkedSection() {
   if (!target) return;
   if (target.matches("details")) target.open = true;
   expandFieldDetails(target);
+  if (target.closest("#metodika")) target.scrollIntoView({block:"start"});
   if (id) {
     const url = new URL(location.href);
     for (const key of ["area-a", "area-b", "budget"]) url.searchParams.delete(key);
@@ -463,7 +462,7 @@ function renderIncomeBreakdown({ total, gpm, vsd, psd }) {
   } else {
     const amount = document.createElement("strong");
     amount.textContent = money(total);
-    intro.replaceChildren(result.example ? "Pavyzdžio bendra metinė suma " : "Tavo bendra metinė suma ", amount, " jau apima čia eurais parodytas sumas.");
+    intro.replaceChildren("Į bendrą metinę sumą (", amount, ") įtrauktos ir čia parodytos įmokos.");
   }
   for (const item of [incomeTax, ...funds]) {
     const id = item.id + "-purpose";
@@ -532,6 +531,7 @@ function renderAnnualIncome() {
     entered.hidden = !result.fromNet || result.enteredNet === result.net;
     if (!entered.hidden) entered.textContent = "Pagal tavo įvestą mėnesio sumą per metus gauta į rankas " + money(result.enteredNet) + ". Po metinio GPM perskaičiavimo suma gali skirtis.";
   }
+  element("salary-employer-basis").hidden = !wages;
   element("annual-income").hidden = before === null || wages;
   if (before === null || wages) return;
 
@@ -590,7 +590,7 @@ function renderAllocation(totals) {
   element("allocation-basis").textContent = data.taxes
     ? "Pagal biudžetų planus paskirstome " + money(data.taxes) + " mokesčių. Sumos apytikslės."
     : "Paskirstomų mokesčių pagal pateiktus duomenis nėra.";
-  element("allocation-insurance").textContent = data.insurance ? "Į bendrą sumą taip pat įeina įmokos. " + data.insurance : "";
+  element("allocation-insurance").textContent = data.insurance || "";
   element("allocation-insurance").hidden = !data.insurance;
   element("allocation-method").textContent = data.method;
   element("allocation-source").href = data.url;
@@ -691,7 +691,10 @@ function renderInstitutions() {
     const source = document.createElement("a");
     source.href = item.url;
     source.textContent = item.source;
-    row.append(heading, annual, used, source);
+    row.append(heading, annual);
+    const ref = document.createElement("p");
+    ref.append(item.name + " · ", used.textContent + " · ", source);
+    element("institution-references").append(ref);
     list.append(row);
   }
 }
@@ -784,6 +787,7 @@ element("clear-values").addEventListener("click", () => {
   resultCardSharing.reset();
   element("add-purchase").hidden = true;
   element("results-more").hidden = personalResult.hidden = true;
+  for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
   element("custom-name").value = element("custom-price").value = "";
   element("custom-unit").selectedIndex = 0;
   element("full-report").checked = true;
@@ -848,6 +852,7 @@ function calculateResult({ scroll = false, blockedAction = "", silent = false } 
     result = { ...income, year, mode, purchases, purchaseTotal: purchaseTotalRow(purchases), hasExpenses, vat,
       example: mode === "wages" && exampleIncome && wageInput.value === "1100" };
     element("results-more").hidden = false;
+    for (const section of document.querySelectorAll(".current-calculation")) section.hidden = false;
     element("stale-allocation").hidden = true;
     personalResult.hidden = false;
     element("palyginimas").hidden = false;
@@ -906,7 +911,7 @@ const resultCardSharing = installResultCardSharing(() => {
     basket: shoppingBasket.active() ? shoppingBasket.snapshot() : null,
     caveats: basketWarnings(warnings),
     basketUrl: shoppingBasket.active() ? shoppingBasket.link(publicCalculatorUrl, result.year,
-      result.example, warnings, element("share-card-voice").selectedIndex) : "",
+      result.example, warnings, 0) : "",
     url: publicCalculatorUrl,
   };
 });
@@ -915,6 +920,10 @@ for (const link of document.querySelectorAll('a[href="#krepselis"]')) link.addEv
 installPublicLinkSharing();
 renderIncomeMode();
 renderInstitutions();
+window.renderPurchaseMethods(taxYear, element("product-method-list"), element("gas-method-rates"));
+for (const link of document.querySelectorAll('a[href="#metodika"], a[href="#tavo-skaiciavimas"]')) {
+  link.addEventListener("click", () => expandFieldDetails(element(link.hash.slice(1))));
+}
 for (const [date, , , , slug] of fuelWeek) {
   const link = document.createElement("a");
   link.href = "https://www.ena.lt/Naujiena/" + slug + "/";

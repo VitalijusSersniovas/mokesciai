@@ -397,7 +397,6 @@
     return [
       `${brand} · ${data.year} m.`,
       preliminaryNotice,
-      data.example ? "Pavyzdys pagal numatytąjį atlyginimą." : "",
       `Metiniai mokesčiai ir įmokos · ${data.total}`,
       resultCaveat(data),
       data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo " + (data.wageBasis || "ant popieriaus") + "." : "",

@@ -114,7 +114,19 @@
 .received h1 { font-size:clamp(1.38rem,4vw,1.9rem) }
 .received .section-top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:18px }
 #received-status:not(:empty) { padding:15px 0; font-weight:650 }
-#received-pictures img { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 17px #162e2814; margin-bottom:14px }
+.interactive-card { margin:0 auto 14px; border-radius:14px; overflow:hidden; background:#f5f3e9; box-shadow:0 4px 17px #162e2814 }
+.share-art .interactive-card { max-width:470px }
+.interactive-card img, .interactive-card #share-card-preview { display:block; width:100%; max-width:none; height:auto; border-radius:0; box-shadow:none; margin:0 }
+/* Replace the 108 px printed footer of each 1080 px image with real links.
+   The offset scales with image width, including multi-row baskets. */
+.card-links { display:grid; position:relative; margin-top:-10%; padding:11px 5% 15px; text-align:center; background:#f5f3e9 }
+.card-links a { min-height:44px; display:flex; align-items:center; justify-content:center; font-weight:700; line-height:1.26 }
+.card-links .try-calculator { color:white; background:var(--deep); border-radius:11px; padding:10px 12px; font-size:clamp(.97rem,2.1vw,1.18rem); text-decoration:none }
+.card-links .try-calculator::after { content:"→"; padding-left:8px }
+.card-links .try-calculator:hover { background:#0b6559 }
+.card-links .card-author { padding:9px 0 2px; font-size:.98rem }
+.card-links small { color:#435c58; font-size:.87rem }
+#received-fallback { margin-top:14px }
 #received-details { border:1px solid var(--line); padding:14px; background:white; border-radius:13px }
 #received-lines li { padding:10px 0; border-top:1px solid var(--line) }
 #received-totals { font-weight:650; margin-top:8px }

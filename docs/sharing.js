@@ -2,6 +2,9 @@
 
 const publicCalculatorUrl = document.querySelector('link[rel="canonical"]').href;
 
+const authorFacebook = "https://www.facebook.com/pagalbautenoje/";
+const invite = "O ką galėtum įsigyti tu?";
+const shareSignature = "Vitalijus Šeršniovas · Lietuvos Respublikos Seimo narys\n" + authorFacebook;
 const calculatorSocialPlatforms = [
   { name: "Facebook", endpoint: "https://www.facebook.com/sharer/sharer.php", parameter: "u" },
   { name: "WhatsApp", endpoint: "https://wa.me/", parameter: "text" },
@@ -45,37 +48,39 @@ function installPublicLinkSharing() {
   });
 }
 
-function shareCardText(data, phrase) {
-  const { comparison, year, example, caveats, url } = data;
-  const intro = example ? "Pavyzdinis skaičiavimas" : data.includesEmployer
-    ? "Mano ir darbdavio mokesčiai bei įmokos" : "Mano mokesčiai ir įmokos";
+function shareCardText(data, phrase = "galėjau įsigyti") {
+  const {comparison, caveats, url} = data;
+  const intro = data.includesEmployer
+    ? "Mano ir darbdavio mokesčiai bei įmokos per metus" : "Mano mokesčiai ir įmokos per metus";
   const variants = comparison.items.map(item => item.shortLabel + " – " + item.quantity);
   return [
-    intro + " · " + year + " m. · " + comparison.total + (example ? " (" + comparison.basis.toLocaleLowerCase("lt") + ")" : "") + ".",
+    intro + " – " + comparison.total + ".",
     "Už šią sumą " + phrase + "…",
     variants.join("\narba\n"),
     (variants.length > 1 ? "Kiekvienam variantui skirta visa suma. " : "") + "Skaičiavimas preliminarus.",
     caveats,
-    "Pasitikrink ir tu " + url,
+    invite + "\n" + url,
+    shareSignature,
   ].filter(Boolean).join("\n\n");
 }
 
-function basketShareText(data, phrase, link = data.url + "#krepselis") {
-  const {basket, year, example, caveats} = data;
+function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "#krepselis") {
+  const {basket, caveats} = data;
   const lines = basket.items.map(item => "• " + item.label + " · " + item.quantity + " × " + item.price + " = " + item.amount);
   const split = basket.employer ? [
     "Mano mokesčiai ir įmokos – " + basket.own,
     "Darbdavio įmoka – " + basket.employer,
   ] : [];
   return [
-    (example ? "Pavyzdinis skaičiavimas · " : "") + year + " m.",
-    "Už per metus sumokėtus mokesčius ir įmokas " + phrase + " visa tai!",
+    "Per metus sumokėti mokesčiai ir įmokos – " + basket.total + ".",
+    "Už šią sumą " + phrase + " visa tai!",
     lines.join("\n"),
     ["Krepšelio vertė – " + basket.spent, "Dar liktų " + basket.left].join("\n"),
-    [...split, "Bendra metinė mokesčių ir įmokų suma – " + basket.total].join("\n"),
+    split.join("\n"),
     "Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""),
-    link ? "O ką už savo mokesčius įsigytum tu?\n" + link : "O ką už savo mokesčius įsigytum tu?",
-  ].join("\n\n");
+    link ? invite + "\n" + link : invite,
+    link ? shareSignature : "",
+  ].filter(Boolean).join("\n\n");
 }
 
 function installResultCardSharing(readResult) {
@@ -87,7 +92,6 @@ function installResultCardSharing(readResult) {
   const nativeShare = get("share-card-native");
   const status = get("share-card-status");
   const preview = get("share-card-preview");
-  const voice = get("share-card-voice");
   const caption = get("share-card-text");
   const copy = get("share-card-copy");
   const copyImage = get("share-copy-image");
@@ -113,7 +117,7 @@ function installResultCardSharing(readResult) {
     get("basket-link-actions").hidden = !target;
     get("open-basket-link").href = target;
     get("basket-link-note").textContent = personal
-      ? "Visi, turintys nuorodą, matys prekes, kiekius, kainas ir mokesčių sumas. Atlyginimas nerodomas."
+      ? "Nuorodą turintys žmonės matys visą krepšelį ir mokesčių sumas."
       : !target ? "Įrašo tekstas bus be nuorodos." : data.basketUrl
       ? "Nuoroda atvers skaičiuoklę be tavo duomenų."
       : "Šis krepšelis per ilgas nuorodai. Visus pirkinius gali parodyti paveikslėliuose.";
@@ -185,7 +189,7 @@ function installResultCardSharing(readResult) {
     const basket = !!data.basket;
     if (!basket && !data.comparison?.items.length) return reset();
     reset(!scroll);
-    const phrase = voice.selectedOptions[0].textContent.toLocaleLowerCase("lt");
+    const phrase = "galėjau įsigyti";
     const allItems = basket && layout.value !== "album";
     get("basket-share-links").hidden = !basket;
     get("share-image-choices").hidden = !basket || data.basket.items.length <= 5;
@@ -200,7 +204,6 @@ function installResultCardSharing(readResult) {
       if (!current()) return;
       pictures = images;
       filename = basket ? "mano-krepselis" : "mano-mokesciu-rezultatas";
-      if (data.example) filename += "-pavyzdys";
       if (basket) {
         prepared = {data,phrase};
         updateLink();
@@ -230,22 +233,17 @@ function installResultCardSharing(readResult) {
           nativeShare.hidden = !navigator.canShare({files});
         } catch { nativeShare.hidden = true; }
       }
-      get("share-card-how").textContent = [
-        basket ? "Kad „Facebook“ įraše matytųsi visos prekės, pridėk paveikslėlį arba visas korteles. Vien nuorodos peržiūra gali rodyti bendrą svetainės vaizdą."
-          : "Gali nukopijuoti tekstą ir pridėti atsisiųstą paveikslėlį prie įrašo.",
-        pictures.length > 1 ? "Paveikslėlių skaičius – " + pictures.length + ". Gali atsisiųsti kiekvieną ir visus pridėti prie vieno įrašo."
-          : "",
-      ].filter(Boolean).join(" ");
-      get("share-privacy").textContent = (basket ? "Įraše matysis visas virtualus krepšelis, tavo įrašytų prekių pavadinimai bei kainos ir mokesčių sumos. "
-        : "Įraše matysis bendra suma ir pažymėti palyginimai. ")
-        + "Atlyginimas nerodomas. Įrašą skelbi tik tu.";
+      get("share-card-how").textContent = pictures.length > 1
+        ? "Pridėk visas korteles prie vieno įrašo." : "Prie įrašo pridėk paveikslėlį ir nukopijuotą tekstą.";
+      get("share-privacy").textContent = basket ? "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas."
+        : "Viešinsi pažymėtus palyginimus ir mokesčių sumą.";
       get("edit-basket").hidden = !basket;
       ready.hidden = false;
       if (scroll) {
         get("share-card-heading").focus({preventScroll:true});
         ready.scrollIntoView({block:"start"});
       } else {
-        (document.activeElement === layout ? layout : voice).focus({preventScroll:true});
+        layout.focus({preventScroll:true});
       }
     } catch {
       if (current()) {
@@ -263,7 +261,6 @@ function installResultCardSharing(readResult) {
 
   prepare.addEventListener("click", () => createPreview(true));
   basketButton.addEventListener("click", () => createPreview(true));
-  voice.addEventListener("change", () => createPreview(false));
   layout.addEventListener("change", () => createPreview(false));
   get("share-previous").addEventListener("click", () => showPage(page-1));
   get("share-next").addEventListener("click", () => showPage(page+1));

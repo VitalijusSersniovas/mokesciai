@@ -124,7 +124,7 @@
       single ? 72 : count === 4 ? 56 : 64, colors.teal, { weight: 800, maxWidth, align });
   }
 
-  function drawHeading(context, example, phrase, count) {
+  function drawHeading(context, phrase, count) {
     const x = format.margin;
     context.fillStyle = colors.lightTeal;
     context.beginPath();
@@ -136,7 +136,6 @@
     context.fill();
     type(context, "€", x + 23, 79, 31, colors.white, { weight: 800, align: "center" });
     type(context, "Kur nukeliauja tavo mokesčiai?", x + 60, 78, 25, colors.ink, { weight: 700, maxWidth: 550 });
-    type(context, example ? "PAVYZDYS" : "PRELIMINARUS REZULTATAS", format.width - x, 78, 17, colors.teal, { weight: 800, align: "right" });
     const maxWidth = format.width - 2 * x;
     type(context, "Už per metus sumokėtus mokesčius ir įmokas", x, 161, 52, colors.ink, { weight: 800, maxWidth });
     type(context, phrase + "…", x, 238, 70, colors.teal, { weight: 800, maxWidth });
@@ -144,16 +143,15 @@
       x, 285, 26, colors.muted, { weight: 500, maxWidth });
   }
 
-  function publicHost(value) {
-    if (!value) return "";
-    try {
-      const url = new URL(value);
-      if (url.protocol !== "https:" || url.username || url.password) return "";
-      const canonical = document.querySelector?.('link[rel="canonical"]')?.href;
-      return url.hostname + (url.href === canonical ? url.pathname.replace(/\/$/, "") : "");
-    } catch {
-      return "";
-    }
+  // The downloaded bitmap retains readable addresses. On the site a real
+  // HTML footer with focusable links occupies the same bottom strip.
+  function drawFooter(ctx, height) {
+    const y = height - 61;
+    type(ctx, "O ką galėtum įsigyti tu?", 42, y, 35, colors.teal, {weight:750, maxWidth:452});
+    type(ctx, "facebook.com/pagalbautenoje", format.width - 42, y, 31, colors.teal,
+      {weight:700, align:"right", maxWidth:508});
+    type(ctx, "Vitalijus Šeršniovas · Lietuvos Respublikos Seimo narys", format.width/2, height - 20, 26, colors.muted,
+      {weight:550, align:"center", maxWidth:format.width-84});
   }
 
   function drawCaveat(context, caveat) {
@@ -169,7 +167,7 @@
     });
   }
 
-  function drawTotal(context, comparison, url, year, caveat) {
+  function drawTotal(context, comparison, year, caveat) {
     const x = format.margin;
     const width = format.width - 2 * x;
     roundedRect(context, x, 990, width, 169, 25);
@@ -190,12 +188,10 @@
     context.moveTo(x, 1223 + footerOffset);
     context.lineTo(format.width - x, 1223 + footerOffset);
     context.stroke();
-    const host = publicHost(url);
-    if (host) type(context, host, x, 1265 + footerOffset, 26, colors.teal, { weight: 700, maxWidth: width });
-    type(context, "Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51", x, (host ? 1300 : 1265) + footerOffset, 20, colors.muted, { weight: 500, maxWidth: width });
+    drawFooter(context, format.height + footerOffset);
   }
 
-  async function makeTaxShareCard({ example = false, comparison, url, year, caveats, phrase = "galėčiau įsigyti" } = {}) {
+  async function makeTaxShareCard({ comparison, year, caveats, phrase = "galėjau įsigyti" } = {}) {
     if (!comparison?.total || !comparison?.basis || !Array.isArray(comparison.items)) {
       throw new Error("Rezultato kortelei reikia apskaičiuotos sumos ir prekių palyginimų.");
     }
@@ -227,9 +223,9 @@
     const images = new Map(await Promise.all(neededSheets.map(async (sheet) => [sheet, await loadSheet(sheets[sheet])])));
     context.fillStyle = colors.background;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    drawHeading(context, example, phrase, items.length);
+    drawHeading(context, phrase, items.length);
     items.forEach((item, index) => drawProduct(context, images.get(item.sheet), item, index, items.length));
-    drawTotal(context, {...comparison, note: shortNote}, url, year, caveat);
+    drawTotal(context, {...comparison, note: shortNote}, year, caveat);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
@@ -240,7 +236,7 @@
   }
 
   function basketPostPage(ctx, data, products, images, page, pages, height) {
-    const {basket, phrase, year, example, caveats, url} = data;
+    const {basket, phrase = "galėjau įsigyti", caveats} = data;
     const {width} = format;
     const x = 42, w = width - 2 * x, center = width / 2;
     const top = 432, bottom = height - 170, gap = 18;
@@ -271,8 +267,7 @@
     box(x, 23, 48, 48, 13, mint);
     label("€", x + 24, 58, 32, dark, 40, "center");
     label("Kur nukeliauja tavo mokesčiai?", x + 62, 57, 28, colors.white, 520);
-    const pageTag = pages > 1 ? "   ·   " + (page + 1) + " / " + pages : "";
-    label(year + (example ? " M. PAVYZDYS" : " M. KREPŠELIS") + pageTag, width - x, 56, 26, mint, 390, "right");
+    if (pages > 1) label((page + 1) + " / " + pages, width - x, 56, 26, mint, 160, "right");
     ctx.fillStyle = "#367067";
     ctx.fillRect(x, 89, w, 2);
     const shift = basket.employer ? 0 : 25;
@@ -383,11 +378,7 @@
     centered("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""), bottom + 39, 25, colors.muted, 500);
     ctx.fillStyle = "#c5d5ca";
     ctx.fillRect(x, bottom + 61, w, 2);
-    label("O ką įsigytum tu?", x, bottom + 110, 35, colors.teal, 364);
-    const host = publicHost(url);
-    if (host) label(host, width - x, bottom + 110, 29, colors.teal, w - 380, "right");
-    centered("Skaičiuoklės iniciatorius · Seimo narys Vitalijus Šeršniovas · Utenos apygarda Nr. 51",
-      bottom + 148, 24, colors.muted, 500);
+    drawFooter(ctx, height);
   }
 
   function drawBasketIcon(ctx, x, y) {

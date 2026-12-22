@@ -102,8 +102,11 @@ test('custom purchases accept local prices, reject invalid fields and cannot inj
 test('the share caption covers the complete basket and excludes salary and purchase inputs', () => {
   const basket=api.basketSnapshot(api.basketSummary(budget,prices,original));
   const result=api.basketShareText({basket,year:2026,example:true,url:'https://example.org/',
-    salary:'private',purchases:['private bill'],caveats:'Preliminaru.'},'būčiau galėjusi įsigyti');
-  assert.match(result,/Pavyzdinis skaičiavimas.*būčiau galėjusi įsigyti visa tai!/s);
+    salary:'private',purchases:['private bill'],caveats:''});
+  assert.match(result,/Už šią sumą galėjau įsigyti visa tai!/);
+  assert.match(result,/O ką galėtum įsigyti tu\?/);
+  assert.ok(result.includes("https://www.facebook.com/pagalbautenoje/"));
+  assert.doesNotMatch(result,/Pavyzd|galėčiau|apygarda/);
   assert.equal(result.split('• ').length,6);
   for(const s of ['2 vnt. × 1 099,00 € = 2 198,00 €','40 bakų × 100,00 € = 4 000,00 €',
     '8 549,06 €','8,55 €','8 206,73 €','350,88 €','8 557,61 €','https://example.org/#krepselis']) {
@@ -148,7 +151,7 @@ test('sharing requires a user action, submits all generated images and clears ob
   await get('share-card-native').click();
   assert.equal(messages.length,1);
   assert.equal(messages[0].files.length,2);
-  assert.match(messages[0].text,/būčiau galėjusi įsigyti/);
+  assert.match(messages[0].text,/galėjau įsigyti/);
   controls.reset();
   assert.equal(get('share-card-ready').hidden,true);
   assert.equal(get('share-card-text').value,'');
@@ -228,4 +231,20 @@ test('choosing a link changes the post and the link target without losing any pi
   controls.reset();
   assert.equal(get('open-basket-link').href,undefined);
   assert.equal(get('share-gallery').children.length,0);
+});
+
+test('shared baskets made before the wording change and new ones have the same default invitation',()=>{
+  const link=api.sharedBasketUrl('https://example.org/',api.basketSummary(budget,prices,original),2026,true,0,0);
+  assert.equal(api.readSharedBasket(new URL(link).hash).phrase,'galėjau įsigyti');
+  for(const name of ['index','krepselis']){
+    const html=fs.readFileSync(path.join(__dirname,'..','docs',name+'.html'),'utf8');
+    assert.match(html,/<a class="try-calculator" href="(?:\.\/)?#skaiciuokle">O ką galėtum įsigyti tu\?<\/a>/);
+    assert.ok(html.includes('class="card-author" href="https://www.facebook.com/pagalbautenoje/"'));
+    assert.doesNotMatch(html,/Galėčiau įsigyti|share-card-voice/);
+  }
+  const main=fs.readFileSync(path.join(__dirname,'..','docs/index.html'),'utf8');
+  assert.match(main,/<[^>]*id="skaiciuokle"/);
+  for(const id of ['gas-method-rates','product-method-list','comparison-checked','tavo-skaiciavimas','biudzeto-metodika','apie-projekta']){
+    assert.ok(main.indexOf('id="'+id+'"')>main.indexOf('id="metodika"'),id);
+  }
 });

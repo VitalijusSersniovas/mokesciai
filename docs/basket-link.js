@@ -1,7 +1,7 @@
 "use strict";
 
 // The fragment is a public, portable snapshot. Only copy values printed on
-// the card. Do not copy the calculator's income or original purchase rows.
+// the card and the version flags used to render them. No original form fields.
 function sharedBasketUrl(base, summary, year, example, caveats, voice) {
   if (!summary?.items.length || summary.left < 0 || summary.items.length > 100) return "";
   const rows = summary.items.map(({product:p, qty}) => {
@@ -56,7 +56,7 @@ function readSharedBasket(hash) {
     const summary = basketSummary({total,employer:employer ?? 0,includesEmployer:employer !== null},catalog,quantities);
     const basket = basketSnapshot(summary);
     if (!basket) return null;
-    return {basket,year,example:!!example,phrase:["galėčiau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
+    return {basket,year,example:!!example,phrase:["galėjau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
       caveats: basketWarnings(warnings)};
   } catch {
     return null;
