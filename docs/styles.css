@@ -88,10 +88,24 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
 .paired,.vat-grid,.wage-fields,.purchase-fields,.custom-fields,.income-pair,.annual-prices,.method-grid {
   display:grid; gap:13px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end
 }
-.purchase-row { margin:15px 0; padding:15px; border:1px solid #c9ded6; background:var(--wash); border-radius:14px }
-.purchase-head { display:flex; align-items:flex-end; gap:12px }
-.purchase-head .field { flex:1 }
-.remove-purchase { font-weight:500; color:var(--danger); min-height:48px }
+#purchase-list:not(:empty) { display:grid; gap:8px; margin-top:15px }
+.purchase-row { --inset:15px; position:relative; border:1px solid #c9ded6; border-radius:12px; background:white }
+.purchase-row[open] { padding:0 var(--inset) var(--inset); background:var(--wash) }
+.purchase-line { min-height:48px; border-radius:11px; color:var(--ink); font-size:1rem }
+.purchase-line::before { color:var(--teal) }
+.purchase-row[open]>.purchase-line { margin-right:5.5rem }
+.purchase-row[open]>.purchase-line :is(.purchase-quantity,.purchase-cost) { display:none }
+.purchase-row:not([open])>.purchase-line {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto minmax(25%,max-content);
+  gap:10px; padding:8px var(--inset); font-size:.94rem; white-space:nowrap; font-variant-numeric:tabular-nums
+}
+.purchase-row:not([open])>.purchase-line:hover { background:var(--mint) }
+.purchase-row:not([open]) .purchase-name { overflow:hidden; text-overflow:ellipsis }
+.purchase-quantity { color:var(--muted); font-weight:500; text-align:right }
+.purchase-cost { color:var(--teal); font-weight:750; text-align:right }
+.purchase-row:not([open])>.purchase-line.needs-fix { box-shadow:inset 0 0 0 1px var(--danger); background:#fff2f3 }
+.purchase-line.needs-fix :is(.purchase-cost,.purchase-name) { color:var(--danger) }
+.remove-purchase { position:absolute; top:0; right:var(--inset); font-weight:500; color:var(--danger); min-height:48px }
 .purchase-fields:not(:empty) { margin-top:12px }
 .purchase-fields .field label { font-size:.865rem }
 .purchase-fields .field:only-child,.purchase-service-price { grid-column:1/-1 }
@@ -121,7 +135,6 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
 @media (max-width:600px) { .report-error a { width:100% } }
 .result-message,.stale-message { color:#794006; background:#fff4de }
 .stale-message a { color:inherit; font-weight:700 }
-.purchase-head strong { flex:1 }
 
 /* The annual result and the amounts behind the chart. */
 .total-card {
@@ -318,10 +331,11 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .category-grid { gap:6px }
   .category { min-height:76px; padding:8px 3px; font-size:.84rem; text-wrap:balance }
   .calculate { font-size:1rem; padding:10px 12px }
-  .purchase-row { padding:12px; margin-inline:-6px }
+  #purchase-list:not(:empty) { margin-inline:-6px }
+  .purchase-row { --inset:12px }
+  .purchase-row:not([open])>.purchase-line { gap:6px; font-size:.885rem; padding-inline:9px }
   .purchase-fields { gap:10px }
   .purchase-refine .purchase-fields { grid-template-columns:1fr }
-  .purchase-head { gap:8px }
   .purchase-fields select { padding-inline:8px 3px }
   .field-details[open] { padding-inline:10px }
   .money-field input { padding-left:9px }
@@ -358,6 +372,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .privacy,.field-help,.contrib-note,.notice { font-size:.875rem }
 }
 @media (max-width:359px) {
+  .purchase-row:not([open])>.purchase-line { padding-inline:6px; font-size:.82rem }
   .purchase-fields { grid-template-columns:1fr }
   .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }

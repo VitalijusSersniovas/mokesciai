@@ -92,7 +92,7 @@ function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
   const add = new TestElement('button');
   const readInput = (field, options = {}) => {
     if (field.value === '') {
-      if (options.required) throw new Error(field.id + ': required');
+      if (options.required) showError(field, field.id + ': required');
       return null;
     }
     return Number(field.value.replace(',', '.'));
@@ -152,6 +152,8 @@ test('adding six purchases keeps earlier entries above the choices and only scro
   for (const [i, [key, field, value]] of items.entries()) {
     if (i) form.editor.add(key, button);
     const row = form.list.children[i];
+    assert.ok(row.open);
+    assert.ok(form.list.children.slice(0, i).every(item => !item.open));
     const input = name => row.find('purchase-' + (i + 1) + '-' + name);
     const first = input(['diesel','petrol','homeGas'].includes(key) ? field : 'product');
     assert.ok(first.focused && first.preventScroll);
@@ -168,12 +170,103 @@ test('adding six purchases keeps earlier entries above the choices and only scro
   }
   assert.equal(form.field('price').value, '300');
   assert.equal(form.list.find('purchase-2-quantity').value, '10');
-  form.list.children.at(-1).children[0].children.at(-1).dispatchEvent({type:'click'});
+  form.list.find('purchase-6-remove').dispatchEvent({type:'click'});
   assert.ok(button.focused);
   assert.equal(form.entered().length, 5);
   form.editor.clear();
   assert.equal(form.list.children.length, 0);
   assert.equal(form.entered().length, 0);
+});
+
+function toggleLine(form, number = 1) {
+  form.list.find('purchase-' + number + '-line').dispatchEvent({type:'click', preventDefault(){}});
+}
+
+function lineValues(form, number = 1) {
+  return form.list.find('purchase-' + number + '-line').children.map(el => el.textContent.replace(/\s/gu, ' '));
+}
+
+test('switching from a fuel amount to beer and back edits the original line without losing the second purchase', () => {
+  const form = purchaseForm('', 2026, 'diesel');
+  form.fill('price','300');
+  form.editor.add('beer');
+  const second = form.list.find('purchase-2-quantity');
+  second.value = '10';
+  second.dispatchEvent({type:'input'});
+  assert.deepEqual(lineValues(form), ['Dyzelinas','≈ 144,44 l','300,00 €']);
+  const before = form.entered();
+  toggleLine(form);
+  assert.deepEqual(form.list.children.map(el => el.open), [true,false]);
+  assert.deepEqual(lineValues(form,2), ['Alus','10 l','≈ 31,80 €']);
+  assert.deepEqual(form.entered(),before);
+  assert.equal(form.field('price').value,'300');
+  form.fill('price', '120');
+  form.fill('unit-price', '2');
+  toggleLine(form,2);
+  assert.deepEqual(form.list.children.map(el => el.open), [false,true]);
+  assert.deepEqual(lineValues(form), ['Dyzelinas','60 l','120,00 €']);
+  assert.equal(form.entered().length,2);
+  assert.equal(form.entered()[0].price,144000);
+  assert.deepEqual(form.entered()[1],before[1]);
+  toggleLine(form,2);
+  assert.ok(form.list.children.every(el => !el.open));
+});
+
+test('collapsed lines keep the actual quantity, unit, refined price and included flag', () => {
+  const f = purchaseForm('', 2026, 'cigarettes');
+  f.fill('quantity','4');
+  f.fill('known-price','24,80');
+  f.field('included').checked = true;
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Cigaretės','4 pak.','24,80 €']);
+  toggleLine(f);
+  assert.ok(f.field('included').checked);
+  assert.equal(f.field('known-price').value,'24,80');
+  f.choose('product','heated');
+  f.fill('quantity','10');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Kaitinamasis tabakas','10 vnt.','—']);
+  const bill = purchaseForm('publicTransport',2026);
+  bill.fill('service-price','25');
+  toggleLine(bill);
+  assert.deepEqual(lineValues(bill), ['Viešasis transportas','—','25,00 €']);
+});
+
+test('monthly gas summaries keep the selected m³ or MWh and never treat the fixed fee as consumption', () => {
+  const f = purchaseForm('',2026,'homeGas');
+  f.fill('service-price','15');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Gamtinės dujos','≈ 14,87 m³','15,00 €']);
+  toggleLine(f);
+  f.choose('gas-unit','MWh');
+  f.fill('gas-quantity','0,105');
+  f.fill('service-price','');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Gamtinės dujos','0,105 MWh','≈ 10,47 €']);
+  toggleLine(f);
+  f.fill('service-price','10,50');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Gamtinės dujos','0,105 MWh','10,50 €']);
+});
+
+test('blank and invalid entries never show example amounts or stale values in a collapsed line', () => {
+  const f = purchaseForm('',2026,'petrol');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Benzinas','','Neįvesta']);
+  assert.equal(f.entered().length, 0);
+  toggleLine(f);
+  f.fill('price','150');
+  f.fill('unit-price','2');
+  f.fill('known-quantity','12');
+  f.editor.add('diesel');
+  assert.deepEqual(lineValues(f), ['Benzinas','','Pataisyti']);
+  assert.throws(f.entered,/nesutampa/);
+  f.editor.expand(f.list.children[0]);
+  assert.deepEqual(f.list.children.map(el => el.open), [true, false]);
+  f.fill('known-quantity','75');
+  toggleLine(f);
+  assert.deepEqual(lineValues(f), ['Benzinas','75 l','150,00 €']);
+  assert.equal(f.entered().length, 1);
 });
 
 test('new purchase rows start without a choice or active price fields', () => {

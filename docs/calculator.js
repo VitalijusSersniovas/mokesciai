@@ -50,7 +50,9 @@ function showError(field, message) {
 
 function expandFieldDetails(field) {
   for (let details = field.closest("details"); details; details = details.parentElement.closest("details")) {
-    details.open = true;
+    // Close the other purchase before positioning the invalid input on screen.
+    if (details.classList.contains("purchase-row")) purchaseEditor.expand(details);
+    else details.open = true;
   }
 }
 
