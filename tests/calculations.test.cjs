@@ -12,6 +12,12 @@ const model = vm.runInNewContext(
 );
 const { toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWagesFromPayrollNet, wageTaxMonths, selfEmploymentTaxes, vatInPrice, budget2026, personalBudget, comparePrice, referencePrices, buildGpmBreakdown, buildInsuranceBreakdown, vsdfExpenseWeights, psdfExpenseWeights } = model;
 
+test('the allocation heading is the same in the calculator and exported reports', () => {
+  const budget = personalBudget({total: 30000, vsd: 10000, psd: 2000});
+  assert.equal(budget.title, 'Kur preliminariai nukeliauja tavo sumokėti mokesčiai?');
+  assert.ok(read('index.html').includes('<h2>' + budget.title + '</h2>'));
+});
+
 test('money rounds decimal half-cents upward', () => {
   assert.equal(toCents(1.005), 101);
   assert.equal(toCents(10.075), 1008);

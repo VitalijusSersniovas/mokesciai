@@ -654,7 +654,10 @@ function renderResult(announce = false) {
     : "Suvestinė pagal įvestas sumas ir apskaičiuotus pirkinių mokesčius.";
   if (element("result-period-label")) element("result-period-label").textContent = result.year + " m.";
   if (element("result-year-context")) element("result-year-context").textContent = resultYearContext();
-  element("result-caption").textContent = "Vidutiniškai " + money(Math.round(total / 365)) + " mokesčių ir įmokų per dieną";
+  element("daily-label").textContent = totals.employer > 0
+    ? "Tavo ir darbdavio mokesčiai bei įmokos per dieną"
+    : vsd || psd ? "Tavo mokesčiai ir įmokos per dieną" : "Tavo mokesčiai per dieną";
+  element("daily-amount").textContent = "≈ " + money(Math.round(total / 365));
   renderPurchaseSummary(caveats);
   const comparisonCaveats = element("comparison-caveats");
   comparisonCaveats.textContent = caveats;
@@ -745,7 +748,7 @@ element("edit-employer").addEventListener("click", (event) => {
 });
 element("edit-purchases").addEventListener("click", () => element("vat-standard").focus());
 document.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => {
-  purchaseEditor.add(button.dataset.add);
+  purchaseEditor.add(button.dataset.add, button);
 }));
 element("share-toggle").addEventListener("click", event => {
   const box = element("sharing-options");

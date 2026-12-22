@@ -367,7 +367,7 @@ function purchaseTotalRow(items) {
     const notify = () => listElement.dispatchEvent(new Event("change", { bubbles: true }));
     const getRules = () => purchaseRules[getYear()];
 
-    function addPurchase(event, preset) {
+    function addPurchase(event, preset, source = addButton) {
       event?.preventDefault();
       const id = (otherOnly ? "other-purchase-" : "purchase-") + nextId;
       const row = create("div", { className: "purchase-row" });
@@ -601,7 +601,11 @@ function purchaseTotalRow(items) {
 
       let previousYear = getYear();
       const entry = {
-        focus: product.wrapper.hidden ? (services[preset] ? servicePrice.input : price.input) : product.input,
+        get focus() {
+          if (!product.wrapper.hidden) return product.input;
+          if (services[preset]) return servicePrice.input;
+          return basis.input.value === "quantity" ? quantity.input : price.input;
+        },
         // A category click or auto-filled unit price is not a purchase yet.
         hasEntry() {
           return [price, quantity, quantityRefinement, priceRefinement, servicePrice, gasQuantity]
@@ -784,9 +788,9 @@ function purchaseTotalRow(items) {
         const index = rows.indexOf(entry);
         rows.splice(index, 1);
         row.remove();
-        const next = rows[index] ?? rows[index - 1];
-        (next?.focus ?? addButton).focus();
         notify();
+        const fallback = source.hidden ? listElement.parentElement.querySelector("[data-add]") : source;
+        (rows[index]?.focus ?? fallback).focus();
       });
       row.append(header, fields, priceExample, refine, includedLabel);
       rows.push(entry);
@@ -795,13 +799,18 @@ function purchaseTotalRow(items) {
         product.input.value = preset;
         product.input.dispatchEvent(new Event("change"));
       }
-      entry.focus.focus();
       notify();
+      // The next choices follow this row. Only adding a row should move the page.
+      entry.focus.focus({preventScroll: true});
+      row.scrollIntoView({
+        block: "start", inline: "nearest",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
     }
 
     addButton.addEventListener("click", addPurchase);
     return {
-      add: key => addPurchase(null, key),
+      add: (key, source) => addPurchase(null, key, source),
       clear() { rows.length = 0; listElement.replaceChildren(); },
       read: ({skipUnused = false} = {}) => rows.filter(row => !skipUnused || row.hasEntry()).map(row => row.read()),
       refresh: () => rows.forEach((row) => row.refresh()),

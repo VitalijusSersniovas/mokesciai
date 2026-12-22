@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="author" content="Vitalijus Šeršniovas">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Apskaičiuok savo mokesčius ir įmokas. Pamatyk, kiek šios sumos tektų mokykloms, sveikatai, gynybai ir kitoms sritims.">
+  <meta name="description" content="Apskaičiuok savo mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
   <link rel="canonical" href="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="lt_LT">
   <meta property="og:site_name" content="Kur nukeliauja tavo mokesčiai?">
   <meta property="og:title" content="Kur nukeliauja tavo mokesčiai?">
-  <meta property="og:description" content="Apskaičiuok savo mokesčius ir įmokas. Pamatyk, kiek šios sumos tektų mokykloms, sveikatai, gynybai ir kitoms sritims.">
+  <meta property="og:description" content="Apskaičiuok savo mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
   <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v5.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -20,12 +20,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur nukeliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261222b">
+  <link rel="stylesheet" href="./styles.css?v=20261222c">
   <link rel="stylesheet" href="./basket.css?v=20261222b">
   <script src="./tax-model.js?v=20261221d" defer></script>
-  <script src="./spending-data.js?v=20261221f" defer></script>
+  <script src="./spending-data.js?v=20261222c" defer></script>
   <script src="./insurance-spending.js?v=20261221a" defer></script>
-  <script src="./purchases.js?v=20261222b" defer></script>
+  <script src="./purchases.js?v=20261222c" defer></script>
   <script src="./report.js?v=20261222b" defer></script>
   <script src="./comparison.js?v=20261222b" defer></script>
   <script src="./basket.js?v=20261222a" defer></script>
@@ -33,7 +33,7 @@
   <script src="./basket-ui.js?v=20261222b" defer></script>
   <script src="./share-card.js?v=20261222b" defer></script>
   <script src="./sharing.js?v=20261222b" defer></script>
-  <script src="./calculator.js?v=20261222b" defer></script>
+  <script src="./calculator.js?v=20261222c" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -224,7 +224,12 @@
               </div>
             </details>
             </details>
-            <h3 class="choice-label">Ką dar perki? <small>Nebūtina</small></h3>
+            <div id="purchase-list"></div>
+            <div class="choice-label">
+              <h3>Ką dar perki?</h3>
+              <small>Nebūtina</small>
+              <button id="add-purchase" class="text-btn" type="button" aria-label="Pridėti pirkinį iš viso sąrašo" hidden>Visas sąrašas</button>
+            </div>
             <div class="category-grid">
               <button type="button" class="category" data-add="petrol" aria-label="Pridėti · Benzinas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h12M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17M5 10h8m0 3h2a2 2 0 0 1 2 2v2a2 2 0 1 0 4 0V9l-4-4m1 1v4h3"/></svg>Benzinas</button>
               <button type="button" class="category" data-add="diesel" aria-label="Pridėti · Dyzelinas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h12M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17M5 10h8M9 13v5h.7a2.5 2.5 0 0 0 0-5zm0 3h2a2 2 0 0 1 2 2v2a2 2 0 1 0 4 0V9l-4-4m1 1v4h3"/></svg>Dyzelinas</button>
@@ -232,10 +237,8 @@
               <button type="button" class="category" data-add="cigarettes" aria-label="Pridėti · Tabakas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 14h20v4H2zM6 14v4m12-4v4M15 5a4 4 0 0 0 4 4 2 2 0 0 1 2 2m-11-8a3 3 0 0 0 2 5 4 4 0 0 1 4 3"/></svg>Tabakas</button>
               <button type="button" class="category" data-add="homeGas" aria-label="Pridėti · Gamtinės dujos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-6-3-8l-1 4c0-5-3-9-3-9zM12 13c-5 5-2 9 0 9s5-3 0-9z"/></svg>Gamtinės dujos</button>
               <button type="button" class="category" data-add="" aria-label="Pridėti · Kitos išlaidos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Kitos išlaidos</button>
-</div>
+            </div>
             <p class="field-help">„Kitos išlaidos“ – automobilių dujos, saldinti gėrimai ir viešasis transportas.</p>
-            <div id="purchase-list"></div>
-            <button id="add-purchase" class="secondary-button add-purchase" hidden type="button">+ Pridėti dar vieną pirkinį</button>
         </section>
 
         <div class="compute-actions">
@@ -249,7 +252,7 @@
         <div class="total-card" id="tax-total-card">
           <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai ir įmokos per metus</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
           <div class="total-amount" id="total-amount">—</div>
-          <p id="result-caption"></p>
+          <p id="result-caption"><span id="daily-label"></span> <strong id="daily-amount"></strong></p>
           <p class="notice">Preliminarus skaičiavimas. Skaičiuoklę dar tobuliname.</p>
         </div>
         <div class="breakdown">
@@ -277,7 +280,7 @@
 
           <div class="equivalent" id="wage-equivalent" hidden><span id="wage-equivalent-calculation"></span> <strong id="wage-equivalent-value"></strong></div>
           <nav class="result-links" aria-label="Tavo rezultatai">
-            <a href="#tavo-skaiciavimas">Kaip apskaičiuota?</a><a href="#krepselis">Peržiūrėti krepšelį ↓</a><a href="#asmeninis-biudzetas">Kur tektų mokesčiai? ↓</a>
+            <a href="#tavo-skaiciavimas">Kaip apskaičiuota?</a><a href="#krepselis">Peržiūrėti krepšelį ↓</a><a href="#asmeninis-biudzetas">Kur nukeliauja mokesčiai? ↓</a>
           </nav>
         </div>
         <p class="sr-only" id="result-announcement" role="status"></p>
@@ -477,7 +480,7 @@
     </section>
 
     <section class="subpanel paper" id="asmeninis-biudzetas">
-      <div class="section-top"><h2>Kur galėtų nukeliauti tavo mokesčiai?</h2><span class="tag" id="budget-period"></span></div>
+      <div class="section-top"><h2>Kur preliminariai nukeliauja tavo sumokėti mokesčiai?</h2><span class="tag" id="budget-period"></span></div>
       <p class="stale-message" id="stale-allocation" hidden></p>
       <p id="allocation-basis" class="description"></p>
       <p id="allocation-insurance" class="funds-note"></p>
@@ -551,7 +554,8 @@
             <p id="salary-employer-basis"></p>
             <p class="field-help" id="result-year-context"></p>
             <p class="field-help" id="amount-kind"></p>
-            <p class="field-help">Suvestinėje sumas apvaliname iki eurų. Ataskaitoje jas matysi centų tikslumu.</p>
+            <p class="field-help">Dienos vidurkį gauname metinę mokesčių ir įmokų sumą padaliję iš 365. Jei į metinę sumą įtraukta darbdavio įmoka, ji įskaičiuota ir į dienos vidurkį.</p>
+            <p class="field-help">Metinę sumą suvestinėje apvaliname iki eurų. Ataskaitoje ją matysi centų tikslumu.</p>
             <p class="field-help" id="wage-estimate" hidden></p>
           <details id="tax-bases" class="purchase-summary" hidden>
             <summary><span class="details-icon" aria-hidden="true">+</span> Metinio skaičiavimo pagrindai</summary>

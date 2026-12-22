@@ -43,6 +43,7 @@ class TestElement {
 
   append(...children) {
     this.children.push(...children);
+    for (const child of children) if (typeof child === 'object') child.parentElement = this;
     if (this.tag === 'select' && this.value === '') {
       const first = this.children[0];
       this.value = first.tag === 'optgroup' ? first.children[0].value : first.value;
@@ -55,7 +56,9 @@ class TestElement {
   }
 
   setAttribute() {}
-  focus() {}
+  focus(options) { this.focused = true; this.preventScroll = options?.preventScroll; }
+  scrollIntoView(options) { this.scrolls = [...(this.scrolls || []), options]; }
+  remove() { this.parentElement.children = this.parentElement.children.filter(child => child !== this); }
   select() {}
 
   addEventListener(name, listener) {
@@ -80,7 +83,7 @@ function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
   const otherOnly = product === 'other';
   let year = initialYear;
   const ctx = {
-    window: {},
+    window: { matchMedia: query => ({ matches: query === '(prefers-reduced-motion: reduce)' }) },
     Event: class { constructor(type) { this.type = type; } },
     document: { createElement: (tag) => new TestElement(tag) },
   };
@@ -131,8 +134,47 @@ function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
     return textOf(prices) + textOf(plans);
   };
   const result = () => editor.read()[0];
-  return { field, fill, choose, chooseBasis, setYear, result, methods, entered: () => editor.read({skipUnused:true}), summary: () => ctx.purchaseResultRow(result()) };
+  return { list, editor, field, fill, choose, chooseBasis, setYear, result, methods, entered: () => editor.read({skipUnused:true}), summary: () => ctx.purchaseResultRow(result()) };
 }
+
+test('adding six purchases keeps earlier entries above the choices and only scrolls to the new row', () => {
+  const html = read('index.html');
+  const choices = html.indexOf('class="category-grid"');
+  assert.ok(html.indexOf('id="purchase-list"') >= 0);
+  assert.ok(html.indexOf('id="purchase-list"') < html.indexOf('id="add-purchase"'));
+  assert.ok(html.indexOf('id="add-purchase"') < choices);
+  const form = purchaseForm('', 2026, 'diesel');
+  const items = [
+    ['diesel', 'price', '300'], ['beer', 'quantity', '10'], ['petrol', 'price', '75'],
+    ['cigarettes', 'quantity', '4'], ['homeGas', 'service-price', '15'], ['', 'service-price', '24'],
+  ];
+  const button = new TestElement('button');
+  for (const [i, [key, field, value]] of items.entries()) {
+    if (i) form.editor.add(key, button);
+    const row = form.list.children[i];
+    const input = name => row.find('purchase-' + (i + 1) + '-' + name);
+    const first = input(['diesel','petrol','homeGas'].includes(key) ? field : 'product');
+    assert.ok(first.focused && first.preventScroll);
+    assert.equal(row.scrolls[0].block, 'start');
+    assert.equal(row.scrolls[0].behavior, 'instant');
+    if (!key) {
+      input('product').value = 'publicTransport';
+      input('product').dispatchEvent({type:'change'});
+    }
+    input(field).value = value;
+    input(field).dispatchEvent({type:'input'});
+    assert.equal(form.entered().length, i + 1);
+    assert.ok(form.list.children.every(item => item.scrolls.length === 1));
+  }
+  assert.equal(form.field('price').value, '300');
+  assert.equal(form.list.find('purchase-2-quantity').value, '10');
+  form.list.children.at(-1).children[0].children.at(-1).dispatchEvent({type:'click'});
+  assert.ok(button.focused);
+  assert.equal(form.entered().length, 5);
+  form.editor.clear();
+  assert.equal(form.list.children.length, 0);
+  assert.equal(form.entered().length, 0);
+});
 
 test('new purchase rows start without a choice or active price fields', () => {
   const blank = purchaseForm('');
