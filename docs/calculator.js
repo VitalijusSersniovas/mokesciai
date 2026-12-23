@@ -654,12 +654,50 @@ element("show-areas").addEventListener("click", event => {
   if (!expanded && !personalResult.hidden) element("asmeninis-biudzetas").scrollIntoView({block:"start"});
 });
 
-function allocationReport(budget) {
+const municipalitySelect = element("municipality");
+const municipalPercent = new Intl.NumberFormat("lt-LT", {style: "percent", minimumFractionDigits: 4, maximumFractionDigits: 4});
+for (const name of [...municipalityRates.keys()].sort(new Intl.Collator("lt-LT").compare)) {
+  const option = document.createElement("option");
+  option.value = name;
+  option.textContent = name + " savivaldybė";
+  municipalitySelect.append(option);
+}
+
+function localComparison(totals, name) {
+  // A combined GPM line in an older report cannot be apportioned reliably.
+  if (!name || (totals.manual && totals.gpm == null)) return null;
+  const planned = municipalityEstimate(totals.gpm ?? 0, name, currentBudget.year);
+  if (!planned) return null;
+  const earlier = taxYear === currentBudget.year ? null : municipalityEstimate(totals.gpm ?? 0, name, taxYear);
+  const percent = municipalPercent.format(planned.share);
+  return {
+    amount: "≈ " + money(planned.cents),
+    context: "Šiai savivaldybei numatyta " + percent + " visoms savivaldybėms skirto GPM. Tai apytikslė dalis, nes VMI paskirsto bendras įplaukas.",
+    comparison: earlier ? "Pagal " + earlier.year + " m. tvarką iš to paties GPM tektų apie " + money(earlier.cents) + "." : "",
+    report: "Iš jų " + name + " savivaldybei pagal " + planned.year + " m. planą tektų apie "
+      + money(planned.cents) + " (" + percent + " visų savivaldybių dalies)."
+      + (earlier ? " Pagal " + earlier.year + " m. tvarką – apie " + money(earlier.cents) + "." : "")
+      + " Tai bendrų įplaukų proporcija.",
+  };
+}
+
+function renderMunicipality(totals) {
+  const local = localComparison(totals, municipalitySelect.value);
+  element("municipality-field").hidden = totals.manual && totals.gpm == null;
+  element("municipality-result").hidden = !local;
+  element("local-amount").textContent = local?.amount ?? "";
+  element("local-context").textContent = local?.context ?? "";
+  element("local-comparison").textContent = local?.comparison ?? "";
+}
+municipalitySelect.addEventListener("change", () => renderMunicipality(annualTotals()));
+
+function allocationReport(budget, local = null) {
   if (budget.municipal === null) return {title: budget.title, rows: [["Paskirstymui reikia atskiros GPM sumos", "—"]]};
   const rows = [
     ["Visų savivaldybių biudžetams iš tavo GPM", money(budget.municipal)],
     [budget.state ? "Valstybės biudžetui iš viso (žemiau – šios sumos dalys)" : "Valstybės biudžetui iš viso", money(budget.state)],
   ];
+  if (local) rows[0].push(local.report);
   if (budget.state) {
     for (const area of budget.areas) {
       const part = area.ministry == null ? "" : " (iš jų krašto apsaugai " + money(area.ministry) + ")";
@@ -676,6 +714,7 @@ function renderAllocation(totals) {
   element("municipal-note").textContent = !known ? data.method : totals.gpm
     ? "Tai apie " + breakdownPercentage.format(data.municipalShare) + " tavo metinio gyventojų pajamų mokesčio (" + money(totals.gpm) + ")."
     : "Pagal įvestus duomenis gyventojų pajamų mokesčio (GPM) nėra.";
+  renderMunicipality(totals);
   element("state-line").hidden = !known;
   element("state-amount").textContent = known ? "≈ " + money(data.state) : "";
   element("allocation-basis").hidden = !data.state;
@@ -819,7 +858,7 @@ function reportData(includePurchases) {
     annualHeading: annualHeading(),
     total: money(total),
     includesEmployer: result.employer?.cents != null,
-    budget: budget ? allocationReport(budget) : null,
+    budget: budget ? allocationReport(budget, localComparison(totals, municipalitySelect.value)) : null,
     comparison: includePurchases ? priceReportRows(total, result.comparisonFuel ?? result.purchases, cardScope()) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
@@ -899,6 +938,8 @@ function hideResult() {
 element("clear-values").addEventListener("click", () => {
   clearErrors();
   form.reset();
+  municipalitySelect.value = "";
+  renderMunicipality({gpm:0});
   hideResult();
   for (const input of form.querySelectorAll("input:not([type=checkbox]):not([type=radio])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();

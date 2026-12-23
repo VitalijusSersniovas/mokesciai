@@ -457,7 +457,7 @@
         item.taxes != null ? "Mokesčiai už pirkinius per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
       paragraph(choicesHeading(data), comparisons),
-      data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
+      data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value, note]) => name + " · " + value + (note ? "\n" + note : ""))) : "",
       paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
       methodology ? "Kaip skaičiuojame? · " + methodology : "",

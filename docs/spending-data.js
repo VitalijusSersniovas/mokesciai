@@ -44,12 +44,93 @@ const defenceFundRates = {
 
 // Municipal shares of GPM after the statutory fund deduction, in millionths.
 const municipalGpmRates = { 2025: 506_400, 2026: 504_400, 2027: 506_800 };
-function buildGpmBreakdown(cents, year = 2025) {
+// Annex 5, final column, in millionths of the nationwide municipal GPM pool.
+// Columns: municipality (genitive), 2026, 2027. Do not substitute the local
+// revenue forecasting coefficients in Article 3(2)(3) for these shares.
+const municipalityRates = new Map([
+  ["Vilniaus miesto", {2026: 209694, 2027: 211002}],
+  ["Alytaus miesto", {2026: 16151, 2027: 15774}],
+  ["Birštono", {2026: 2755, 2027: 2659}],
+  ["Druskininkų", {2026: 7144, 2027: 7062}],
+  ["Kauno miesto", {2026: 104149, 2027: 102664}],
+  ["Klaipėdos miesto", {2026: 55565, 2027: 53128}],
+  ["Marijampolės", {2026: 16982, 2027: 16611}],
+  ["Neringos", {2026: 3539, 2027: 3500}],
+  ["Palangos miesto", {2026: 8468, 2027: 8655}],
+  ["Panevėžio miesto", {2026: 26781, 2027: 26582}],
+  ["Šiaulių miesto", {2026: 35645, 2027: 35880}],
+  ["Visagino", {2026: 7634, 2027: 7580}],
+  ["Akmenės rajono", {2026: 7000, 2027: 6942}],
+  ["Alytaus rajono", {2026: 8198, 2027: 8165}],
+  ["Anykščių rajono", {2026: 8320, 2027: 8260}],
+  ["Biržų rajono", {2026: 7620, 2027: 8026}],
+  ["Ignalinos rajono", {2026: 5376, 2027: 5293}],
+  ["Jonavos rajono", {2026: 14087, 2027: 14096}],
+  ["Joniškio rajono", {2026: 6847, 2027: 6838}],
+  ["Jurbarko rajono", {2026: 8705, 2027: 8794}],
+  ["Kaišiadorių rajono", {2026: 9124, 2027: 9376}],
+  ["Kauno rajono", {2026: 38953, 2027: 39657}],
+  ["Kėdainių rajono", {2026: 14954, 2027: 15298}],
+  ["Kelmės rajono", {2026: 8661, 2027: 8557}],
+  ["Klaipėdos rajono", {2026: 25749, 2027: 26335}],
+  ["Kretingos rajono", {2026: 11930, 2027: 11988}],
+  ["Kupiškio rajono", {2026: 5568, 2027: 5566}],
+  ["Lazdijų rajono", {2026: 5948, 2027: 6089}],
+  ["Mažeikių rajono", {2026: 17548, 2027: 17460}],
+  ["Molėtų rajono", {2026: 5848, 2027: 5796}],
+  ["Pakruojo rajono", {2026: 6313, 2027: 6439}],
+  ["Panevėžio rajono", {2026: 11911, 2027: 11991}],
+  ["Pasvalio rajono", {2026: 7691, 2027: 7697}],
+  ["Plungės rajono", {2026: 10699, 2027: 10925}],
+  ["Prienų rajono", {2026: 8264, 2027: 8351}],
+  ["Radviliškio rajono", {2026: 11722, 2027: 11741}],
+  ["Raseinių rajono", {2026: 9574, 2027: 9691}],
+  ["Rokiškio rajono", {2026: 10060, 2027: 10196}],
+  ["Skuodo rajono", {2026: 5340, 2027: 5291}],
+  ["Šakių rajono", {2026: 8896, 2027: 8911}],
+  ["Šalčininkų rajono", {2026: 10663, 2027: 10649}],
+  ["Šiaulių rajono", {2026: 13240, 2027: 13414}],
+  ["Šilalės rajono", {2026: 7265, 2027: 7127}],
+  ["Šilutės rajono", {2026: 12443, 2027: 12409}],
+  ["Širvintų rajono", {2026: 5092, 2027: 5133}],
+  ["Švenčionių rajono", {2026: 7596, 2027: 7527}],
+  ["Tauragės rajono", {2026: 12114, 2027: 12206}],
+  ["Telšių rajono", {2026: 12987, 2027: 12641}],
+  ["Trakų rajono", {2026: 13259, 2027: 13085}],
+  ["Ukmergės rajono", {2026: 11527, 2027: 11719}],
+  ["Utenos rajono", {2026: 12816, 2027: 12539}],
+  ["Varėnos rajono", {2026: 7476, 2027: 7495}],
+  ["Vilkaviškio rajono", {2026: 11404, 2027: 11704}],
+  ["Vilniaus rajono", {2026: 39988, 2027: 40510}],
+  ["Zarasų rajono", {2026: 5620, 2027: 5489}],
+  ["Elektrėnų", {2026: 9059, 2027: 9244}],
+  ["Kalvarijos", {2026: 3330, 2027: 3513}],
+  ["Kazlų Rūdos", {2026: 3533, 2027: 3543}],
+  ["Pagėgių", {2026: 2613, 2027: 2601}],
+  ["Rietavo", {2026: 2562, 2027: 2586}],
+]);
+
+function gpmShares(year) {
   if (!Object.hasOwn(municipalGpmRates, year) || !Object.hasOwn(defenceFundRates, year))
     throw new RangeError("Nėra patikrintų GPM dalybų taisyklių. Metai " + year);
   const defenceShare = (defenceFundRates[year].gpmRate ?? 0) * 1000;
-  // Savivaldybių dalis apskaičiuojama po atskaitymo Gynybos fondui.
   const municipalShare = Math.round((1_000_000 - defenceShare) * municipalGpmRates[year] / 1_000_000);
+  return { municipalShare, defenceShare };
+}
+
+function municipalityEstimate(gpm, name, year) {
+  const part = municipalityRates.get(name)?.[year];
+  if (!part || !Number.isSafeInteger(gpm) || gpm < 0) return null;
+  const { municipalShare } = gpmShares(year);
+  // Round once after both ratios. For high incomes the numerator exceeds
+  // Number.MAX_SAFE_INTEGER even though each of the inputs is safe.
+  const numerator = BigInt(gpm) * BigInt(municipalShare) * BigInt(part);
+  const cents = Number((numerator + 500_000_000_000n) / 1_000_000_000_000n);
+  return { name, year, cents, share: part / 1_000_000 };
+}
+
+function buildGpmBreakdown(cents, year = 2025) {
+  const { municipalShare, defenceShare } = gpmShares(year);
   const destinations = [
     ["Visų savivaldybių biudžetams", municipalShare],
     [defenceShare ? "Valstybės biudžetui, atskyrus Gynybos fondo dalį" : "Valstybės biudžetui", 1_000_000 - municipalShare - defenceShare],

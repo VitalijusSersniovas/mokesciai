@@ -383,6 +383,12 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 #state-line, #municipal-line h3 { font-size:1.04rem; font-weight:650 }
 #municipal-line strong, #state-line strong { color:var(--deep); font-size:1.23rem; font-weight:750; font-variant-numeric:tabular-nums }
 #municipal-note { flex-basis:100%; margin-top:1px }
+#municipality-field { flex-basis:100%; margin-top:10px }
+#municipality-field label { font-size:.94rem }
+#municipality-result { margin-top:10px; padding:11px 13px; background:var(--tint); border-radius:10px }
+.municipality-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 12px; color:var(--deep); font-size:.95rem; font-weight:650 }
+#municipality-result p.description { font-size:.88rem; margin-top:5px; color:#405368 }
+#municipality-result strong { white-space:nowrap }
 #allocation-basis { margin-top:5px }
 .budget-list dt { display:flex; align-items:center; gap:8px; line-height:1.3 }
 .budget-list .line-icon { color:var(--area); width:21px; height:21px; flex:none }

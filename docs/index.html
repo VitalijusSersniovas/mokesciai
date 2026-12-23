@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223q">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223r">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,16 +21,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223q">
-  <script src="./tax-model.js?v=20261223q" defer></script>
-  <script src="./spending-data.js?v=20261223q" defer></script>
-  <script src="./insurance-spending.js?v=20261223q" defer></script>
-  <script src="./purchases.js?v=20261223q" defer></script>
-  <script src="./report-pdf.js?v=20261223q" defer></script>
-  <script src="./report.js?v=20261223q" defer></script>
-  <script src="./comparison.js?v=20261223q" defer></script>
-  <script src="./sharing.js?v=20261223q" defer></script>
-  <script src="./calculator.js?v=20261223q" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223r">
+  <script src="./tax-model.js?v=20261223r" defer></script>
+  <script src="./spending-data.js?v=20261223r" defer></script>
+  <script src="./insurance-spending.js?v=20261223r" defer></script>
+  <script src="./purchases.js?v=20261223r" defer></script>
+  <script src="./report-pdf.js?v=20261223r" defer></script>
+  <script src="./report.js?v=20261223r" defer></script>
+  <script src="./comparison.js?v=20261223r" defer></script>
+  <script src="./sharing.js?v=20261223r" defer></script>
+  <script src="./calculator.js?v=20261223r" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -330,6 +330,17 @@
                 <h3>Visoms savivaldybėms per metus</h3>
                 <strong id="municipal-amount"></strong>
                 <p id="municipal-note" class="description"></p>
+                <div id="municipality-field" class="field">
+                  <label for="municipality">Kiek tektų tavo savivaldybei?</label>
+                  <select id="municipality" autocomplete="off" aria-controls="municipality-result">
+                    <option value="">Pasirink savivaldybę</option>
+                  </select>
+                  <div id="municipality-result" aria-live="polite" aria-atomic="true" hidden>
+                    <p class="municipality-total"><span>Iš jų pagal 2027 m. planą</span><strong id="local-amount"></strong></p>
+                    <p id="local-context" class="description"></p>
+                    <p id="local-comparison" class="description"></p>
+                  </div>
+                </div>
               </div>
               <h3 id="state-line">Valstybės biudžetui per metus <strong id="state-amount"></strong></h3>
               <p id="allocation-basis" class="description"></p>
@@ -592,7 +603,19 @@
         <details class="method-card" id="biudzeto-metodika">
           <summary>Mokesčių paskirstymas ir įstaigos</summary>
           <p>Skaičiuojame, kaip 2026 m. sumokėti mokesčiai pasiskirstytų pagal 2027 m. planą. Konkrečių tavo mokėjimų atsekti negalime.</p>
-          <p>Iš gyventojų pajamų mokesčio (GPM) pirmiausia 2 % tenka Valstybės gynybos fondui. Visų savivaldybių biudžetams kartu tenka 50,68 % likučio. Taigi iš 100 € GPM savivaldybėms tektų apie 49,67 €. Tavo savivaldybės dalis priklauso nuo atskiros paskirstymo tvarkos. Fiksuoto GPM už verslo liudijimą čia neskaičiuojame.</p>
+          <p>Iš gyventojų pajamų mokesčio (GPM) pirmiausia 2 % tenka Valstybės gynybos fondui. Visų savivaldybių biudžetams kartu tenka 50,68 % likučio. Taigi iš 100 € GPM savivaldybėms tektų apie 49,67 €. Fiksuoto GPM už verslo liudijimą čia neskaičiuojame.</p>
+          <details class="field-details" id="savivaldybiu-metodika">
+            <summary>Kaip apskaičiuojama pasirinktos savivaldybės dalis?</summary>
+            <p>VMI paskirsto bendras visų savivaldybių GPM įplaukas. Kiekvienai savivaldybei tenkanti dalis nurodyta atitinkamų metų biudžeto įstatymo 5 priedo paskutiniame stulpelyje. Skaičiuoklėje šią proporciją pritaikome tavo GPM daliai, kuri tektų visoms savivaldybėms kartu.</p>
+            <p>Pavyzdžiui, pagal 2027 m. planą Utenos rajonui tenka 1,2539 % savivaldybėms skirto GPM. Iš kiekvieno 1 000 € tavo GPM visoms savivaldybėms tektų apie 496,66 €, o Utenos rajonui iš šios sumos – apie 6,23 €.</p>
+            <p>Abu metus lyginame naudodami tą pačią įvestą GPM sumą. 2026 m. savivaldybėms skiriama 50,44 % po 2 % atskaitymo Gynybos fondui likusio GPM, 2027 m. plane – 50,68 %. Iki centų apvaliname tik galutinį rezultatą.</p>
+            <p>Šis palyginimas neparodo, kiek pasikeistų savivaldybės pajamos, jei joje deklaruotum gyvenamąją vietą. Pasirinkta savivaldybė matoma tavo išsamioje ataskaitoje. Į viešą dalijimosi nuorodą jos neįtraukiame.</p>
+            <div class="source-links">
+              <a href="https://www.e-tar.lt/rs/legalact/dcff3500df1711f08918e1adc7c5b1ec/">2026 m. biudžeto įstatymas · 3 straipsnis ir 5 priedas</a>
+              <a href="https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=24">2027 m. patobulintas projektas · 5 priedas</a>
+              <a href="https://finmin.lrv.lt/public/canonical/1792577007/28153/SB_2027%20m.%20projektas.pdf#page=2">Finansų ministerija · kaip VMI paskirsto GPM</a>
+            </div>
+          </details>
           <p>Valstybės biudžetui priskiriame likusį GPM, įskaitant Gynybos fondo dalį, PVM, akcizus ir kitus įvestus valstybės mokesčius. VSD, PSD ir darbdavio įmokos į šią diagramą nepatenka. Jas į bendrą metų sumą įtraukiame vieną kartą.</p>
           <details class="field-details" id="biudzeto-grupavimas">
             <summary>Pagal ką apskaičiuotos 15 sričių sumos?</summary>

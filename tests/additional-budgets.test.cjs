@@ -125,3 +125,55 @@ test('manual other taxes never increase municipal GPM, old combined amounts stay
   assert.match(transfers.allocationReport(old).rows[0][0],/atskiros GPM/);
   assert.equal(transfers.personalBudget(transfers.manual({mode:'none',purchases:[],vat:3000,hasExpenses:true})).municipal,0);
 });
+
+const towns = vm.runInNewContext([
+  read('tax-model.js'), read('spending-data.js'), 'const taxYear = calculationYear;',
+  slice('const municipalPercent', 'for (const name of'),
+  slice('function localComparison(', 'function renderMunicipality('),
+  '({ municipalityRates, municipalityEstimate, localComparison })',
+].join('\n'));
+
+test('all 60 municipalities divide the whole municipal GPM pool each year', () => {
+  const {municipalityRates, municipalityEstimate} = towns;
+  assert.equal(municipalityRates.size, 60);
+  for (const year of [2026, 2027]) {
+    const parts = Array.from(municipalityRates.values(), item => item[year]);
+    assert.ok(parts.every(item => Number.isInteger(item) && item > 0));
+    assert.equal(parts.reduce((a,b) => a+b, 0), 1_000_000);
+    const amounts = Array.from(municipalityRates.keys(), name => municipalityEstimate(1_000_000_000_000, name, year).cents);
+    assert.equal(amounts.reduce((a,b) => a+b, 0), year === 2026 ? 494312000000 : 496664000000);
+  }
+  assert.equal(municipalityEstimate(100000,'Vilniaus miesto',2027).share, 0.211002);
+  assert.equal(municipalityEstimate(100000,'Vilniaus rajono',2027).share, 0.040510);
+});
+
+test('Utena receives a share of the collective pool, rounding only the final estimate', () => {
+  const {municipalityEstimate: estimate} = towns;
+  const name = 'Utenos rajono';
+  assert.equal(estimate(275912,name,2026).cents, 1748);
+  assert.equal(estimate(275912,name,2027).cents, 1718);
+  assert.equal(estimate(100000,name,2027).cents, 623);
+  assert.equal(estimate(80,name,2027).cents, 0);
+  assert.equal(estimate(0,name,2027).cents, 0);
+  assert.equal(estimate(5000,name,2025), null);
+  assert.equal(estimate(5000,'',2027), null);
+  for (const bad of [null, -1, 0.5, NaN, Infinity]) assert.equal(estimate(bad,name,2027), null);
+});
+
+test('a municipality selection is an optional personal report note, never added to the total', () => {
+  const totals = Object.freeze({total:697587,employer:35088,vsd:248209,psd:138378,gpm:275912});
+  const name = 'Utenos rajono';
+  assert.equal(towns.localComparison(totals,''), null);
+  assert.equal(towns.localComparison({manual:true,gpm:null},name), null);
+  const local = towns.localComparison(totals,name);
+  assert.match(local.amount,/17,18/);
+  assert.match(local.context,/1,2539/);
+  assert.match(local.comparison,/2026.*17,48/);
+  const budget = transfers.personalBudget(totals);
+  const original = transfers.allocationReport(budget);
+  const selected = transfers.allocationReport(budget,local);
+  assert.match(selected.rows[0][2], /Utenos rajono savivaldybei.*17,18.*17,48/);
+  selected.rows[0].pop();
+  assert.deepEqual(selected,original);
+  assert.equal(towns.localComparison({...totals,gpm:0},name).amount.includes('0,00'),true);
+});
