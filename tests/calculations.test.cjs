@@ -34,8 +34,7 @@ test('the 2026 personal calculation and the 2027 spending scenario have independ
   assert.match(script, /buildGpmBreakdown\(reference \? null : gpm, currentBudget.year\)/);
   assert.match(script, /!incomeTaxRules\(taxYear\).monthlyChildAllowance/);
   assert.match(read('index.html'), /id="result-period-label">2026 m\./);
-  assert.doesNotMatch(read('index.html') + read('basket-ui.js'), /Dar gali išleisti|Metinės kainos pagal kiekvieną pirkinį/);
-  assert.match(read('basket-ui.js'), /over \? "Trūksta" : "Dar liktų"/);
+  assert.doesNotMatch(read('index.html') + read('sharing.js'), /Dar gali išleisti|Metinės kainos pagal kiekvieną pirkinį/);
 });
 
 test('money rounds decimal half-cents upward', () => {

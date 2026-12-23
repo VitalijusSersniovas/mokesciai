@@ -25,7 +25,7 @@ button:disabled { opacity:.62; cursor:default }
 .skip:focus { display:block; padding:12px }
 .shell { width:min(1160px,94%); margin:auto }
 .site-header { border-bottom:1px solid var(--line); background:white }
-.header-inner,.header-inner nav,.wordmark,.section-top,.total-top,.comparison-header,.footer-inner {
+.header-inner,.header-inner nav,.wordmark,.section-top,.total-top,.footer-inner {
   display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap
 }
 .header-inner { min-height:62px; padding:10px 0 }
@@ -62,7 +62,7 @@ button:disabled { opacity:.62; cursor:default }
 #wages,#vat-standard { font-size:1.25rem }
 .money-field input::placeholder { color:#657585; font-size:1rem; font-weight:400 }
 .money-field input:focus,select:focus { border-color:var(--accent) }
-.field-help,.privacy,.description,.comparison-source-note,.comparison-header p,.contrib-note,.contrib-intro,.institution-budget-total,.share-card-ready span,.public-share-copy p,.method-card p,.method>p,#budget-branches,#defence-amount {
+.field-help,.privacy,.description,.comparison-source-note,.contrib-note,.contrib-intro,.institution-budget-total,.public-share-copy p,.method-card p,.method>p,#budget-branches,#defence-amount {
   margin-top:7px; color:var(--muted); font-size:.9rem; line-height:1.46
 }
 .field-help:empty,.share-feedback:empty { display:none }
@@ -184,7 +184,7 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 #catalog-sources p { border-top:1px solid var(--line); padding-block:8px; margin:0 }
 #catalog-sources strong { display:block; color:var(--ink) }
 #catalog-sources a { overflow-wrap:anywhere }
-.description,.comparison-header p,.contrib-intro { font-size:1rem }
+.description,.contrib-intro { font-size:1rem }
 #purchase-results>li,#purchase-total { display:grid; grid-template-columns:minmax(0,.39fr) minmax(0,1fr); gap:8px 18px; align-items:center; border-top:1px solid var(--line); padding:18px 0 }
 #purchase-results>li:first-child { margin-top:18px }
 .annual-prices { gap:9px; align-items:stretch }
@@ -239,20 +239,11 @@ progress { width:100%; margin-top:10px; accent-color:var(--accent) }
 .report-buttons a { display:inline-flex; align-items:center; margin-left:auto }
 .public-share { margin:16px 0; padding:16px; background:var(--wash); border-radius:12px }
 .public-share h2 { font-size:1.15rem }
-.public-share-actions,.site-link-field,.share-card-ready { margin-top:14px }
-.share-card-ready { display:grid; grid-template-columns:minmax(0, .76fr) minmax(0,1.24fr); gap:clamp(16px,3vw,34px); align-items:center; border-radius:16px; padding:var(--pad); background:var(--wash); border:1px solid var(--line); margin-bottom:16px }
-#share-card-preview { display:block; aspect-ratio:auto 4/5; width:100%; max-width:470px; border-radius:13px; box-shadow:0 4px 17px #162e2814; margin:auto }
-.share-card-tools h3 { font-size:1.32rem; margin-bottom:16px }
-.share-card-tools textarea { field-sizing:content; max-height:32rem; margin:12px 0; padding:12px; font:inherit; line-height:1.4; color:var(--ink); width:100%; resize:vertical; display:block; border:1px solid #b3c0cd; border-radius:10px }
-.share-card-tools .calculate { width:auto; font-size:.95rem; margin:0; padding:10px 16px }
-#share-card-status { font-weight:650; color:var(--accent); margin-bottom:14px }
+.public-share-actions,.site-link-field { margin-top:14px }
 .initiative-credit { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px; padding:0 0 22px; border-bottom:1px solid var(--line); margin-bottom:16px }
 .initiative-credit img { object-fit:cover; object-position:50% 24%; border-radius:50%; border:3px solid white; box-shadow:0 0 0 1px #ccd5de }
 .initiative-credit a { display:inline-block; font-size:1.35rem; font-weight:750; letter-spacing:-.03em; text-decoration-thickness:1px; text-underline-offset:4px }
 @media (max-width:740px) {
-  .share-card-ready { grid-template-columns:1fr; padding:13px }
-  #share-card-preview { max-width:320px }
-  .share-card-tools .public-share-actions>* { flex:1 1 200px; text-align:center }
   .initiative-credit { flex-wrap:nowrap; gap:13px }
   .initiative-credit img { flex:none; width:68px; height:68px }
   .initiative-credit a { font-size:1.1rem }
@@ -271,7 +262,6 @@ progress { width:100%; margin-top:10px; accent-color:var(--accent) }
 .method-card .source-links { margin-top:10px }
 .method-card #gas-method-rates { margin:12px 0; padding:6px 14px 14px; background:var(--tint); border-radius:12px }
 .method-card #product-method-list p { padding:10px 0 0; border-top:1px solid var(--line) }
-#basket-intro:empty,#basket-store-hint:empty { display:none }
 .purchase-refine .purchase-fields .field:last-child:nth-child(odd) { grid-column:1/-1 }
 .purchase-row .money-field input { font-variant-numeric:tabular-nums }
 #lankomumo-statistika { margin-bottom:12px }
@@ -303,7 +293,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .wordmark { font-size:.98rem; gap:7px }
   .brand-icon { width:30px; height:30px; font-size:1.15rem }
   .header-inner nav { font-size:.875rem }
-  .header-inner nav a:not(:last-child) { display:none }
+  .header-inner nav a:not([href="#po-viena"]) { display:none }
   .hero { padding:14px 4px }
   .hero h1 { font-size:clamp(1.55rem,7.2vw,2.5rem) }
   .hero p { margin-top:7px; font-size:.91rem }
@@ -362,7 +352,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 
 }
 @media print {
-  .share-card-ready,#share-card-status { display:none }
   .site-header,.hero,footer,#tax-form,.report-actions,.method,button { display:none }
   .workspace { display:block }
   .paper,.total-card { color:black; background:white; box-shadow:none }
@@ -531,3 +520,88 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 #mobile-total .result-period-label { order:0; padding:3px 6px; background:white }
 #mobile-total .total-amount { margin:6px 0; color:var(--deep); font-size:clamp(2rem,10vw,2.7rem) }
 #mobile-total #result-caption { font-size:.9rem; gap:2px 6px }
+
+/* Each product is compared against the entire annual amount. */
+@media (max-width:359px) {
+  .header-inner { flex-wrap:nowrap }
+  .header-inner nav { font-size:.8rem; text-align:right }
+  .header-inner .wordmark { font-size:.9rem; flex-wrap:nowrap }
+}
+#choice-heading { margin:0 0 12px; line-height:1.28 }
+#single-products { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0 }
+#single-products button { display:flex; flex-direction:column; width:100%; height:100%; text-align:left; font-size:.92rem; font-weight:650; line-height:1.28; overflow:hidden; background:#f7f9fc; border:1px solid #bbcbdc; border-radius:12px }
+#single-products button:hover { border-color:var(--accent); box-shadow:0 3px 12px #163b6018 }
+#single-products .price-photo { display:block; width:100%; margin:0 0 9px; border-radius:0 }
+#single-products button>:not(.price-photo) { padding:0 10px 5px }
+#single-products strong { font-size:1.17rem; letter-spacing:-.03em; color:var(--deep); font-weight:750 }
+#single-products small { font-size:.84rem; color:var(--muted); font-weight:500; margin-bottom:5px }
+#single-products .product-action { color:var(--accent); font-size:.875rem; margin-top:auto; padding-bottom:10px; text-decoration:underline; text-underline-offset:3px }
+#expand-products { width:100% }
+#single-products .choice-or { font-size:.81rem; color:#4a6078; font-weight:600; letter-spacing:0 }
+
+/* Product and summary sharing. */
+#share-product { color:var(--ink); width:min(716px,96%); max-width:none; max-height:94dvh; padding:0 clamp(14px,3vw,26px) 16px; border:0; border-radius:20px }
+#share-product::backdrop { background:#091e35a6 }
+#share-product .share-top { padding:9px 0 }
+#dismiss-product { white-space:nowrap; min-height:44px }
+/* Keep the local, private preview proportional to the 1200 × 630 card. */
+.social-poster { background:#102942; color:white; border-radius:14px; container-type:inline-size; overflow:hidden; font-weight:700; line-height:1.16 }
+.poster-brand { display:flex; align-items:center; gap:1.7cqw; margin-inline:4%; height:9.65cqw; border-bottom:1px solid #2c4a60; font-size:3.58cqw; letter-spacing:-.02em }
+.poster-brand span { display:inline-grid; place-items:center; width:4.7cqw; height:4.7cqw; border-radius:50%; background:#72ebcc; color:#102942; font-size:3cqw }
+.poster-brand small { font-size:2.44cqw; margin-left:auto; color:#72ebcc }
+.poster-main { display:grid; grid-template-columns:46cqw 42.8cqw; height:34cqw; padding-inline:4%; align-items:center; justify-content:space-between }
+.poster-figures { display:flex; flex-direction:column; color:#c1dbe8; font-size:2.39cqw; letter-spacing:-.015em }
+.poster-basis { font-size:1.96cqw }
+.poster-sum { color:white; letter-spacing:-.025em; font-weight:750; white-space:nowrap; display:flex; align-items:center; height:7.1cqw }
+.poster-count { color:#72ebcc; height:8.4cqw }
+.poster-intro { margin-top:1.25cqw; padding-top:2.6cqw; border-top:1px solid #305067 }
+.poster-photo { background:white; align-self:center; color:#102942; border-radius:1.9cqw; text-align:center; overflow:hidden; min-width:0 }
+#poster-photo { margin:-2.1cqw 0; border-radius:0 }
+#poster-name { display:grid; place-items:center; position:relative; background:white; font-size:2.55cqw; padding:.4cqw .8cqw; min-height:5.7cqw; letter-spacing:-.018em }
+.poster-question { display:grid; place-items:center; background:#72ebcc; color:#102942; text-align:center; font-size:3.1cqw; height:8.85cqw; letter-spacing:-.02em }
+#site-poster { display:block; width:100%; height:auto; border-radius:14px }
+#preview-list { display:grid; font-size:2.3cqw; color:#c1dbe8; gap:1cqw; min-width:0 }
+#preview-list strong { font-size:4.4cqw; color:white; display:block; letter-spacing:-.015em }
+#preview-list.shared-totals { padding-left:1.3cqw }
+#preview-list.shared-totals div+div { padding-top:1cqw; border-top:1px solid #305067 }
+#preview-list small { font-size:2cqw }
+#sharing-options { width:min(688px,96%); padding:0 clamp(12px,3vw,24px) 12px; max-height:94dvh; border-radius:20px; color:var(--ink) }
+#sharing-options .share-top { padding:9px 0 }
+#share-kind { background:#e2ebf5; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:4px; gap:3px; border-radius:12px; margin-bottom:13px }
+#share-kind button { border:0; background:transparent; color:var(--deep); padding:8px 3px; min-height:42px; border-radius:9px; font-size:.96rem; font-weight:700 }
+#share-kind button[aria-pressed=true], #main-share-buttons .facebook-share { background:var(--accent); color:#fff; border-color:var(--accent) }
+#share-kind button:disabled { opacity:.5 }
+#share-kind button:hover:not([aria-pressed=true]):enabled { background:white }
+#sharing-options #public-share-heading { font-size:.95rem; line-height:1.4; margin:12px 0; color:var(--muted) }
+#main-share-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+#main-share-buttons>* { line-height:1.2; text-align:center; padding:10px 5px; font-size:.98rem }
+#main-share-buttons .facebook-share:hover { background:var(--deep) }
+#sharing-options .share-extra { border-top:1px solid var(--line,#d5deeb) }
+.share-extra>summary { min-height:44px; padding-block:12px; font-size:.95rem; font-weight:650; color:var(--deep) }
+#other-networks { margin:0 0 12px; gap:6px }
+#other-networks>* { flex:1 1 124px; font-size:.92rem; padding:8px 10px; text-align:center }
+@media(max-width:520px) {
+  #share-kind button { font-size:clamp(.78rem,3.8vw,.94rem) }
+  #sharing-options .share-top h2 { font-size:1.14rem }
+  #main-share-buttons>* { font-size:.89rem }
+  #sharing-options .poster-links a { font-size:.86rem }
+  #sharing-options #public-share-heading { font-size:.91rem }
+}
+#product-disclosure { margin:12px 0 14px }
+#product-actions { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+#product-actions>* { padding:9px; line-height:1.25; text-align:center; font-size:.93rem }
+#product-actions .fb-product { background:var(--accent); color:#fff; border-color:var(--accent) }
+#product-actions .fb-product:hover { background:var(--deep) }
+#product-link-field { margin-top:9px }
+.poster-links { display:flex; justify-content:space-between; flex-wrap:wrap; gap:0 15px; margin-top:6px }
+.poster-links a { font-size:.91rem; font-weight:600; padding-block:12px }
+#incoming-product { color:var(--deep); font-weight:550; margin:0 0 16px; padding-right:68px }
+@media (max-width:540px),(min-width:901px) and (max-width:1010px) {
+  #single-products { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+}
+@media (max-width:555px) {
+  #product-actions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #product-actions>* { padding:9px 4px; font-size:.89rem }
+  #share-product .share-top h2 { font-size:1.12rem }
+  .poster-links a { font-size:.88rem }
+}

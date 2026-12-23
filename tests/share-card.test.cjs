@@ -236,13 +236,75 @@ test('continuous sharing view draws every picture, quantity and amount, includin
   }
 });
 
-test('link, summary and basket use separate addresses without the income field', () => {
-  const script=fs.readFileSync(path.join(__dirname,'..','docs','sharing.js'),'utf8');
-  const get=vm.runInNewContext(script+'\nresultShareLink',{productCardOrigin:'https://kortele.test',
+const sharing = fs.readFileSync(path.join(__dirname, '..', 'docs', 'sharing.js'), 'utf8');
+const model = {scope:'d', total:855260, income:662499, employer:35088, buying:157673, salary:'private'};
+
+test('only calculator and summary addresses can be created, with no private fields', () => {
+  const get=vm.runInNewContext(sharing+'\nresultShareLink',{productCardOrigin:'https://kortele.test',
     document:{querySelector(){return {href:'https://calc.test/'}}}});
-  const model={scope:"d",income:662499,employer:35088,buying:157673,salary:"secret",basketUrl:"https://calc.test/krepselis.html#v1.TEST"};
-  assert.equal(get("link",model),"https://calc.test/?v=20261223o");
-  assert.equal(get("summary",model),"https://kortele.test/v2/2026/d/suvestine/662499/35088/157673");
-  assert.equal(get("basket",model),"https://kortele.test/v2/2026/krepselis/TEST");
-  assert.equal(get("basket",{...model,basketUrl:model.basketUrl+'a'.repeat(1800)}),"");
+  assert.equal(get('link',model),'https://calc.test/?v=20261223p');
+  const summary='https://kortele.test/v2/2026/d/suvestine/662499/35088/157673';
+  assert.equal(get('summary',model),summary);
+  assert.equal(get('summary',{...model,manual:true}),summary+'/n');
+  assert.equal(get('basket',{...model,basketUrl:'https://calc.test/krepselis.html#v1.TEST'}),'');
+});
+
+test('share previews and individual cards use only controls in the current calculator', () => {
+  const html = fs.readFileSync(path.join(__dirname,'..','docs','index.html'),'utf8');
+  function node() {
+    return {
+      children:[], dataset:{}, style:{}, classList:{add(){}}, listeners:{},
+      addEventListener(name,fn){this.listeners[name]=fn;},
+      append(...children){this.children.push(...children);},
+      prepend(...children){this.children.unshift(...children);},
+      replaceChildren(...children){this.children=children;},
+      setAttribute(key,value){this[key]=value;}, removeAttribute(key){delete this[key];},
+      before(){}, showModal(){this.open=true;}, close(){this.open=false;this.listeners.close?.();},
+      querySelector(){return this.children[0];}, focus(){}, scrollIntoView(){},
+    };
+  }
+  const elements = new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g), ([,id])=>[id,node()]));
+  const get = id => {
+    assert.doesNotMatch(id,/basket|show-products|preview-(spent|left|items)/);
+    assert.ok(elements.has(id),'Missing share control '+id);
+    return elements.get(id);
+  };
+  const doc = {getElementById:get, createElement:node, querySelector(){return {href:'https://calc.test/'}}};
+  const source = require('./fixtures/fuel-week.cjs')() + '\n' +
+    fs.readFileSync(path.join(__dirname,'..','docs','comparison.js'),'utf8') + '\n' + sharing;
+  const api = vm.runInNewContext(source+'\n({installPublicLinkSharing,installProductSharing,priceReportRows})',
+    {URL, navigator:{}, document:doc});
+  const links=api.installPublicLinkSharing();
+  links.render('summary',model);
+  const rows=()=>get('preview-list').children.map(row=>row.children[0].textContent);
+  assert.deepEqual(rows(),['Nuo atlyginimo','Darbdavio įmoka','Mokesčiai už pirkinius']);
+  assert.match(get('save-preview').href,/suvestine\/662499\/35088\/157673\.png\?download$/);
+  links.render('summary',{scope:'p',income:0,employer:0,buying:157673,total:157673});
+  assert.deepEqual(rows(),['Mokesčiai už pirkinius']);
+  links.render('link',model);
+  assert.equal(get('preview-poster').hidden,true);
+  assert.equal(get('site-poster').hidden,false);
+  assert.deepEqual(rows(),[]);
+  assert.equal(get('site-link-value').value,'https://calc.test/?v=20261223p');
+  links.clear();
+  assert.equal(get('site-link-value').value,'');
+  const products=api.installProductSharing(()=>true);
+  const list=()=>get('single-products').children.map(li=>li.children[0]);
+  const comparison=api.priceReportRows(model.total,[],model.scope);
+  products.update(comparison,model.total,model.scope);
+  assert.equal(list().length,6);
+  assert.equal(products.incoming('avocado'),true);
+  assert.equal(list()[0].dataset.item,'avocado');
+  assert.equal(list()[1].children[1].children[0].textContent,'arba ');
+  list()[0].listeners.click();
+  assert.match(get('product-link').value,/\/d\/avocado\/855260$/);
+  get('dismiss-product').listeners.click();
+  assert.equal(get('product-link').value,'');
+  assert.equal(products.incoming('tank'),true);
+  assert.equal(list()[0].dataset.item,'diesel');
+  get('expand-products').listeners.click();
+  assert.equal(list().length,comparison.items.length);
+  products.clear();
+  assert.equal(list().length,0);
+  assert.equal(get('expand-products').hidden,true);
 });

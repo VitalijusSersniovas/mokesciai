@@ -192,18 +192,39 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.doesNotMatch(printCopy.innerHTML, comparisonDates);
   const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   assert.ok(text.includes('arba Kita prekė'));
-  assert.ok(text.includes('https://example.org/#mano-krepselis'));
-  assert.doesNotMatch(text,/Kiekių nesudėk/u);
+  for (const output of [text, preview.innerHTML, printCopy.innerHTML, html]) {
+    assert.doesNotMatch(output, /krepš|krepselis|tax-report-basket|Kiekių nesudėk/iu);
+    const order = [...data.comparison.items.map(item => item.label), data.budget.title];
+    const positions = order.map(label => output.indexOf(label));
+    assert.ok(positions.every((p, i) => p > (i ? positions[i - 1] : -1)));
+  }
   for (const markup of [preview.innerHTML, printCopy.innerHTML, html]) {
-    assert.doesNotMatch(markup,/tax-report-example|Kiekių nesudėk|tax-report-choice-note/u);
-    const link = markup.indexOf('href="https://example.org/#mano-krepselis"');
-    assert.ok(link > markup.indexOf('Kita prekė') && link < markup.indexOf(data.budget.title));
+    assert.doesNotMatch(markup,/tax-report-example|tax-report-choice-note/u);
     assert.ok(markup.includes('<span class="choice-or">arba </span>50 vnt.'));
     assert.ok(!markup.includes('<span class="choice-or">arba </span>0 vnt.'));
   }
   await dialog.close();
   assert.equal(document.body.classes.has('tax-export-printing'), false);
   assert.equal(document.body.children.length, 0);
+});
+
+test('individual comparisons retain their share links and open sharing from the preview', async () => {
+  const { document, report, files } = setup();
+  const url = 'https://mokesciu-kortele.artfulhippo5.chatgpt.site/v2/2026/a/milk/10000';
+  const item = { ...data.comparison.items[0], id: 'milk', url, photo: null };
+  const shared = [];
+  report.open({ ...data, comparison: { ...data.comparison, items: [item] } }, null, id => shared.push(id));
+  const dialog = document.body.find(element => element.tag === 'dialog');
+  const preview = dialog.find(element => element.tag === 'article');
+  for (const markup of [preview.innerHTML, await files[0].text()]) {
+    assert.ok(markup.includes('href="' + url + '"'));
+    assert.match(markup, /class="report-product-link" data-product="milk"[^>]*>Dalytis/);
+  }
+  await preview.dispatchEvent({
+    type: 'click', preventDefault() {},
+    target: { closest: selector => selector === '.report-product-link' ? { dataset: { product: item.id } } : null },
+  });
+  assert.deepEqual(shared, ['milk']);
 });
 
 test('report remains downloadable when a sheet fails to load', async () => {

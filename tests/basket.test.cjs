@@ -5,8 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = name => fs.readFileSync(path.join(__dirname, '..', 'docs', name + '.js'), 'utf8');
 const api = vm.runInNewContext([
-  require('./fixtures/fuel-week.cjs')(), source('comparison'), source('basket'), source('sharing'), source('basket-link'),
-  '({pricedComparisons, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, basketShareText, fitBasket, sharedBasketUrl, readSharedBasket, reportBasketFragment, readReportBasket})',
+  require('./fixtures/fuel-week.cjs')(), source('comparison'), source('basket'), source('basket-link'),
+  '({pricedComparisons, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, fitBasket, sharedBasketUrl, readSharedBasket, readReportComparison})',
 ].join('\n'), {URL, btoa, atob, TextEncoder, TextDecoder, document:{querySelector(){return {href:'https://example.org/'}}}});
 const catalog = purchases => new Map(api.pricedComparisons(purchases).map(p=>[p.id,p]));
 const prices = catalog([{key:'diesel',quantity:50,unitCost:2}]);
@@ -14,22 +14,18 @@ const budget = {total:855761,employer:35088,includesEmployer:true};
 const original = api.basketSuggestion(prices, budget.total, 'all', new Map());
 const clean = value => value.replace(/\s/gu,' ');
 
-test('a report basket keeps annual taxes, employer split and fuel prices without the original pay or bills', () => {
-  const amounts = {total:855260,vsd:248209,psd:138378,employer:35088,excise:33216};
-  const r={year:2026,mode:'wages',hasExpenses:true,example:false,tax:275912,vat:124457,
-    employer:{cents:35088},gross:7777777,purchases:[{key:'petrol',quantity:123,unitCost:1.75},{key:'diesel',quantity:88,unitCost:2}]};
-  const hash=api.reportBasketFragment(r, amounts);
-  assert.doesNotMatch(hash,/7777777|petrol|diesel|\/123\/|\/88\//);
-  const restored=api.readReportBasket(hash, 2026);
-  assert.equal(restored.tax+restored.vsd+restored.psd+restored.vat+restored.reportExcise+restored.employer.cents,amounts.total);
+test('a previously saved report still opens a comparison with the same annual taxes and fuel prices', () => {
+  const hash='#mano-krepselis/2026/0/22/855260/275912/248209/138378/35088/124457/33216/20000/17500';
+  const restored=api.readReportComparison(hash,2026);
+  assert.equal(restored.tax+restored.vsd+restored.psd+restored.vat+restored.reportExcise+restored.employer.cents,855260);
   assert.equal(restored.employer.cents,35088);
   assert.equal(restored.comparisonFuel[0].key,'petrol');
   assert.equal(catalog(restored.comparisonFuel).get('diesel').cents,200);
-  assert.equal(api.reportBasketFragment(restored,amounts),hash);
-  assert.equal(api.readReportBasket(hash,2027),null);
-  assert.equal(api.readReportBasket(hash.replace('/855260/','/12345/'),2026),null);
-  assert.equal(api.readReportBasket(hash + '/1',2026),null);
-  assert.equal(api.readReportBasket('#mano-krepselis/2026/1/0/985080/985080/0/0/0/0/0/19500/17200',2026).tax,985080);
+  assert.equal(restored.fromReport,true);
+  assert.equal(api.readReportComparison(hash,2027),null);
+  assert.equal(api.readReportComparison(hash.replace('/855260/','/12345/'),2026),null);
+  assert.equal(api.readReportComparison(hash + '/1',2026),null);
+  assert.equal(api.readReportComparison('#mano-krepselis/2026/1/0/985080/985080/0/0/0/0/0/19500/17200',2026).tax,985080);
 });
 
 test('tenths of a litre fit the budget exactly and survive sharing, while avocados stay whole', () => {
@@ -134,80 +130,6 @@ test('custom purchases accept local prices, reject invalid fields and cannot inj
   assert.throws(()=>api.basketSummary(budget,custom,new Map([['custom',.5]])));
 });
 
-test('the share caption covers the complete basket and excludes salary and purchase inputs', () => {
-  const basket=api.basketSnapshot(api.basketSummary(budget,prices,original));
-  const result=api.basketShareText({basket,year:2026,example:true,url:'https://example.org/',
-    salary:'private',purchases:['private bill'],caveats:''});
-  assert.match(result,/Už šią sumą galėjau įsigyti visa tai!/);
-  assert.match(result,/O ką galėtum įsigyti tu\?/);
-  assert.ok(result.includes("https://www.facebook.com/pagalbautenoje/"));
-  assert.doesNotMatch(result,/Pavyzd|galėčiau|apygarda/);
-  assert.equal(result.split('• ').length,6);
-  for(const s of ['2 vnt. × 1 099,00 € = 2 198,00 €','2 004 l × 2,00 € = 4 008,00 €',
-    '8 557,06 €','0,55 €','8 206,73 €','350,88 €','8 557,61 €','https://example.org/#krepselis']) {
-    assert.ok(clean(result).includes(s),s);
-  }
-  assert.doesNotMatch(result,/arba|private|Tavo duomenys/);
-});
-
-function mockSharing() {
-  const elements = new Map(), messages = [], revoked = [];
-  function get(id) {
-    if (!elements.has(id)) elements.set(id,{
-      hidden:true, selectedOptions:[{textContent:'Būčiau galėjusi įsigyti'}],
-      addEventListener(type, fn) { this[type]=fn; },
-      removeAttribute(attr) {delete this[attr];},
-      focus(){},scrollIntoView(){},replaceChildren(){this.children=[];},append(item){this.children.push(item);},
-    });
-    return elements.get(id);
-  }
-  let seq=0;
-  const window={makeBasketCards:async()=>[new Blob(['abc']),new Blob(['def'])]};
-  const install = vm.runInNewContext(source('sharing')+'\ninstallResultCardSharing',{
-    window,File:require('node:buffer').File,document:{createElement(){return {append(){}}},querySelector(){return {href:'https://example.org/'}},getElementById:get},
-    URL:{createObjectURL(){return 'blob:'+(++seq);},revokeObjectURL(url){revoked.push(url);}},
-    navigator:{canShare:({files})=>!!files?.length,share:async value=>messages.push(value)},
-  });
-  const basket=api.basketSnapshot(api.basketSummary(budget,prices,original));
-  get('basket-link-type').value='basket';
-  const controls=install(()=>({basket,year:2026,url:'https://example.org/',basketUrl:'https://example.org/krepselis.html#v1.TEST'}));
-  return {get,window,controls,messages,revoked};
-}
-
-test('sharing requires a user action, submits all generated images and clears obsolete URLs',async()=>{
-  const {get,controls,messages,revoked}=mockSharing();
-  await get('share-basket').click();
-  assert.equal(messages.length,0);
-  assert.equal(get('share-card-ready').hidden,false);
-  assert.equal(get('share-card-download').download,'mano-krepselis-1.png');
-  get('share-next').click();
-  assert.equal(get('share-card-download').download,'mano-krepselis-2.png');
-  assert.equal(get('share-card-native').hidden,false);
-  await get('share-card-native').click();
-  assert.equal(messages.length,1);
-  assert.equal(messages[0].files.length,2);
-  assert.match(messages[0].text,/galėjau įsigyti/);
-  controls.reset();
-  assert.equal(get('share-card-ready').hidden,true);
-  assert.equal(get('share-card-text').value,'');
-  assert.equal(get('share-card-download').href,undefined);
-  assert.deepEqual(revoked.sort(),['blob:1','blob:2','blob:3','blob:4']);
-  await get('share-card-native').click();
-  assert.equal(messages.length,1);
-});
-
-test('a late image generation cannot restore a previous basket',async()=>{
-  const {window,controls,get}=mockSharing();
-  let resolve;
-  window.makeBasketCards=()=>new Promise(done=>{resolve=done;});
-  const pending=get('share-basket').click();
-  controls.reset();
-  resolve([new Blob(['old'])]);
-  await pending;
-  assert.equal(get('share-card-ready').hidden,true);
-  assert.equal(get('share-card-download').href,undefined);
-});
-
 test('fit prioritises the chosen items in order, never adds or increases purchases and leaves original intact', () => {
   for (const total of [0,1,1000,250000,500000,855761]) {
     const fitted=api.fitBasket(prices,total,original);
@@ -254,28 +176,11 @@ test('invalid, oversized, empty and over-budget basket links fail safely',()=>{
   assert.equal(api.sharedBasketUrl('https://example.org/',api.basketSummary({total:1200},prices,original),2026,false,0,0),'');
 });
 
-test('choosing a link changes the post and the link target without losing any pictures',async()=>{
-  const {get,controls}=mockSharing();
-  await get('share-basket').click();
-  assert.equal(get('share-gallery').children.length,2);
-  assert.match(get('share-card-text').value,/krepselis\.html#v1\.TEST/);
-  const type=get('basket-link-type');
-  type.value='calculator';type.change();
-  assert.equal(get('open-basket-link').href,'https://example.org/#krepselis');
-  assert.doesNotMatch(get('share-card-text').value,/v1\.TEST/);
-  type.value='none';type.change();
-  assert.equal(get('basket-link-actions').hidden,true);
-  assert.doesNotMatch(get('share-card-text').value,/https/);
-  controls.reset();
-  assert.equal(get('open-basket-link').href,undefined);
-  assert.equal(get('share-gallery').children.length,0);
-});
-
-test('shared baskets made before the wording change and new ones have the same default invitation',()=>{
+test('the read-only page keeps previously shared links and the return to calculator',()=>{
   const link=api.sharedBasketUrl('https://example.org/',api.basketSummary(budget,prices,original),2026,true,0,0);
   assert.equal(api.readSharedBasket(new URL(link).hash).phrase,'galėjau įsigyti');
-  for(const name of ['index','krepselis']){
-    const html=fs.readFileSync(path.join(__dirname,'..','docs',name+'.html'),'utf8');
+  {
+    const html=fs.readFileSync(path.join(__dirname,'..','docs','krepselis.html'),'utf8');
     assert.match(html,/<a class="try-calculator" href="(?:\.\/)?#skaiciuokle">O ką galėtum įsigyti tu\?<\/a>/);
     assert.ok(html.includes('class="card-author" href="https://www.facebook.com/pagalbautenoje/"'));
     assert.doesNotMatch(html,/Galėčiau įsigyti|share-card-voice/);
@@ -293,9 +198,7 @@ test('already shared purchase-only links remain readable after removing the extr
   assert.equal(received.purchasesOnly,true);
   assert.equal(received.basket.employer,'');
   assert.equal(received.basket.items.length,3);
-  const message = clean(api.basketShareText({...received,url}));
-  assert.match(message,/Pirkinių PVM ir akcizai per metus – 1 581,74 €/u);
-  assert.doesNotMatch(message,/darbdav|atlygin|dyzelin|GPM|VSD|PSD/iu);
+  assert.equal(clean(received.basket.total),'1 581,74 €');
   const withEmployer = api.basketSummary(budget,prices,original);
   assert.equal(api.readSharedBasket(new URL(api.sharedBasketUrl('https://example.org/',withEmployer,2026,false,8,0)).hash), null);
 });
@@ -313,4 +216,33 @@ test('current links use litres and avocados, previous links still return the old
   assert.equal(snapshot.items[0].quantity,'3 vnt.');
   assert.equal(snapshot.items[1].quantity,'5 l');
   assert.equal(clean(snapshot.spent),'12,37 €');
+});
+
+test('old calculator links point to the product list without any basket UI', () => {
+  const script=source('calculator');
+  const route=script.slice(script.indexOf('function openLinkedSection()'),script.indexOf('function annualTotals()'));
+  for (const hash of ['#krepselis','#mano-krepselis','#palyginimas','#po-viena']) {
+    const location=new URL('https://example.org/calc/'+hash);
+    const visited=[];
+    const history={replaceState(_,title,url){location.href=url;}};
+    const element=id=>({id,closest:()=>false,scrollIntoView:()=>visited.push(id)});
+    vm.runInNewContext(route+'\nopenLinkedSection();',{
+      URL,location,history,element,expandFieldDetails(){},personalResult:{hidden:false,contains:()=>true},
+    });
+    assert.equal(location.hash,'#po-viena');
+    assert.deepEqual(visited,['po-viena']);
+  }
+});
+
+test('the calculator and archive load their own scripts and all menu links have a destination', () => {
+  for (const page of ['index.html','krepselis.html']) {
+    const html=fs.readFileSync(path.join(__dirname,'..','docs',page),'utf8');
+    const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
+    assert.equal(ids.length,new Set(ids).size);
+    for(const [,file] of html.matchAll(/(?:src|href)="\.\/([\w-]+\.(?:js|css))\?/g)) {
+      assert.ok(fs.existsSync(path.join(__dirname,'..','docs',file)),file);
+      if(page==='index.html') assert.doesNotMatch(file,/basket|share-card/);
+    }
+    for(const [,anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor),anchor);
+  }
 });

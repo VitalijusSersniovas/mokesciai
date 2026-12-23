@@ -157,7 +157,7 @@ test('simple calculator has one optional standard VAT field, with refinements af
   assert.doesNotMatch(form, /type="submit"|Rodyti rezultatus/);
 });
 
-test('one annual result shows all three sections in order with only the shopping view switch', () => {
+test('the tax summary flows directly into products and then the allocation without view switches', () => {
   const html = read('index.html');
   assert.equal(html.match(/id="total-amount"/g).length, 1);
   assert.match(html, /<title>KIEK MOKESČIŲ SUMOKI PER METUS\?<\/title>/);
@@ -167,27 +167,26 @@ test('one annual result shows all three sections in order with only the shopping
   for (const file of ['index.html', ...fs.readdirSync(root).filter(name => name.endsWith('.js'))]) {
     assert.ok(!oldTabs.test(read(file)), file + ' still references result tabs');
   }
-  const panels = [...html.matchAll(/<[^>]*\sid="panel-(sum|basket|areas)"[^>]*>/g)];
-  assert.deepEqual(panels.map(m => m[1]), ['sum','basket','areas']);
+  const panels = [...html.matchAll(/<[^>]*\sid="panel-(sum|products|areas)"[^>]*>/g)];
+  assert.deepEqual(panels.map(m => m[1]), ['sum','products','areas']);
   for (const [tag] of panels) {
     assert.doesNotMatch(tag, /\shidden\b|\saria-hidden="true"|display:\s*none/);
   }
-  assert.match(html, /id="show-products"[^>]+aria-pressed="true">Prekių sąrašas/);
-  assert.match(html, /id="show-basket"[^>]+aria-pressed="false">Krepšelis/);
+  assert.match(html, /href="#po-viena">Prekių sąrašas<\/a>/);
+  assert.doesNotMatch(html, /krepš|krepselis|basket|compare-mode|show-products|share-card\.js/i);
+  assert.deepEqual([...html.matchAll(/data-kind="([^"]+)"/g)].map(m=>m[1]), ['link','summary']);
   assert.match(html, /Kam ir kiek išleidau per metus\?/);
   assert.doesNotMatch(html, /choice-example|choice-note|Kiek kainavo kiekvienas pirkinys/);
-  const order = ['panel-basket', 'single-products', 'expand-products', 'create-basket', 'basket-panel', 'panel-areas'];
+  const order = ['panel-products', 'choice-heading', 'single-products', 'expand-products', 'panel-areas', 'asmeninis-biudzetas'];
   const positions = order.map(id => html.indexOf('id="' + id + '"'));
   assert.ok(positions.every((p,i) => p > (i ? positions[i-1] : 0)));
   assert.doesNotMatch(html, /Nustebink mane|value="individual"/);
   for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total','share-purchases','purchase-goods','salary-net','annual-pay','purchase-ideas']) {
-    for (const file of ['index.html','calculator.js','sharing.js','basket-ui.js','comparison.js']) {
+    for (const file of ['index.html','calculator.js','sharing.js','comparison.js']) {
       assert.ok(!read(file).includes('"' + id + '"'), file + ': ' + id);
     }
   }
-  for (const id of ['basket-manual','basket-auto','basket-custom','share-basket']) {
-    assert.ok(html.includes('id="' + id + '"'), id);
-  }
+  assert.doesNotMatch(read('calculator.js'), /installBasket|shoppingBasket|createBasket|installResultCardSharing/);
 });
 
 test('reopening the food group reuses the same amount and keeps it out of excise rows', () => {

@@ -254,3 +254,20 @@ function priceReportRows(total, purchases, scope) {
   }));
   return {items};
 }
+
+// Keep amounts from reports downloaded before the product list became the only view.
+function readReportComparison(hash, expectedYear) {
+  if (!/^#mano-krepselis(?:\/\d{1,15}){12}$/.test(hash)) return null;
+  const [year,index,flags,total,tax,vsd,psd,employer,vat,excise,diesel,petrol] = hash.split("/").slice(1).map(Number);
+  const mode = ["wages","paid","self","dividends","none","pension"][index];
+  if (year !== expectedYear || !mode || flags > 63 || (flags & 12) === 12 ||
+      !total || total !== tax+vsd+psd+employer+vat+excise || !diesel || !petrol ||
+      (employer && !(flags & 4)) || (!(flags & 2) && (vat || excise)) ||
+      (["none","pension"].includes(mode) && (tax || vsd || psd || (flags & 12))) ||
+      (mode === "dividends" && (vsd || psd))) return null;
+  const comparisonFuel = [{key:"diesel",unitCost:diesel/10000,quantity:1},{key:"petrol",unitCost:petrol/10000,quantity:1}];
+  if (flags & 16) comparisonFuel.reverse();
+  return {year,mode,example:!!(flags & 1),hasExpenses:!!(flags & 2),partial:!!(flags & 32),
+    tax,vsd,psd,vat,reportExcise:excise,purchases:[],comparisonFuel,fromReport:true,
+    caption:"Metinės sumos iš ataskaitos",employer:flags & 4 ? {cents:employer} : flags & 8 ? {cents:null} : undefined};
+}

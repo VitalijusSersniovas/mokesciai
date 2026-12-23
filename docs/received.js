@@ -15,7 +15,7 @@
     details.hidden = true;
     const data = readSharedBasket(location.hash);
     if (!data) {
-      status.textContent = "Krepšelio nuoroda nepilna arba sugadinta. Paprašyk visos nuorodos arba susidaryk savo krepšelį.";
+      status.textContent = "Krepšelio nuoroda nepilna arba sugadinta. Paprašyk visos nuorodos arba atverk skaičiuoklę.";
       return;
     }
     const {basket} = data;

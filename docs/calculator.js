@@ -12,7 +12,6 @@ const staleResult = element("stale-result");
 const priceChecked = element("comparison-checked");
 priceChecked.dateTime = priceChecked.textContent = comparisonPriceChecked;
 const singleProducts = installProductSharing(() => staleResult.hidden || calculateResult({ blockedAction:"Prieš dalydamasis pataisyk duomenis." }));
-const shoppingBasket = installBasket(() => resultCardSharing.reset(), singleProducts.show);
 const taxYear = calculationYear;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
@@ -184,7 +183,6 @@ function showBlockedAction(field, message, action) {
 }
 
 function showInvalidCalculation({field, message}) {
-  resultCardSharing.reset();
   const row = field.closest(".purchase-row");
   const product = row?.querySelector(".purchase-head select")?.selectedOptions[0]?.textContent
     || row?.querySelector(".purchase-kind input:checked + span")?.firstChild?.textContent
@@ -408,22 +406,9 @@ function renderPurchaseSummary(caveats) {
   warning.textContent = caveats;
 }
 
-function openBasket() {
-  singleProducts.mode(false);
-  history.replaceState(history.state, "", "#krepselis");
-}
-
-function createBasket() {
-  if (!staleResult.hidden && !calculateResult({blockedAction:"Prieš kurdamas krepšelį pataisyk duomenis."})) return;
-  openBasket();
-  shoppingBasket.start();
-}
-element("create-basket").addEventListener("click", createBasket);
-element("show-basket").addEventListener("click", shoppingBasket.visit);
-
 function openLinkedSection() {
   if (location.hash.startsWith("#mano-krepselis/")) {
-    const restored = readReportBasket(location.hash, taxYear);
+    const restored = readReportComparison(location.hash, taxYear);
     if (!restored) {
       element("incoming-product").textContent = "Šios ataskaitos sumų atkurti nepavyko. Įrašyk savo duomenis.";
       element("incoming-product").hidden = false;
@@ -434,28 +419,21 @@ function openLinkedSection() {
     form.hidden = true;
     element("from-report").hidden = false;
     element("from-report-description").textContent = (result.example ? "Pavyzdys. " : "") +
-      "Gali rinktis prekes už " + money(annualTotals().total) + ". Šią sumą perkėlėme iš tavo ataskaitos.";
+      "Prekių kainas palyginome su tavo ataskaitoje nurodyta suma – " + money(annualTotals().total) + ".";
     for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
     personalResult.hidden = element("results-more").hidden = false;
     staleResult.hidden = true;
-    shoppingBasket.clear();
-    resultCardSharing.reset();
     renderResult();
-    createBasket();
-    return;
-  }
-  if (location.hash === "#mano-krepselis" && !personalResult.hidden) {
-    createBasket();
-    return;
+    history.replaceState(history.state, "", "#po-viena");
   }
   if (location.hash.startsWith("#preke-") && singleProducts.incoming(location.hash.slice(7))) {
     wageInput.focus({preventScroll:true});
     wageInput.select();
     return;
   }
-  if (location.hash === "#po-viena" || location.hash === "#krepselis") singleProducts.mode(location.hash === "#po-viena");
-  if (location.hash === "#krepselis") shoppingBasket.visit();
   const anchors = {
+    "#krepselis":"po-viena", "#mano-krepselis":"po-viena", "#palyginimas":"po-viena",
+    "#panel-basket":"po-viena", "#krepselio-metodika":"prekiu-metodika",
     "#simtas": "skaiciuokle", "#islaidos": "skaiciuokle", "#spending-overview": "skaiciuokle", "#spending-heading": "skaiciuokle",
     "#spending-list": "skaiciuokle", "#spending-overview-tab": "skaiciuokle", "#spending-insurance-tab": "contributions",
   };
@@ -469,10 +447,8 @@ function openLinkedSection() {
     url.hash = id;
     history.replaceState(history.state, "", url);
   }
-  // Keep the product and basket controls in view when following either link.
-  const destination = ["po-viena", "krepselis"].includes(target.id) ? element("palyginimas") : target;
-  if (id || destination.closest("#metodika") || (!personalResult.hidden && personalResult.contains(destination))) {
-    destination.scrollIntoView({block:"start"});
+  if (id || target.closest("#metodika") || (!personalResult.hidden && personalResult.contains(target))) {
+    target.scrollIntoView({block:"start"});
   }
 }
 
@@ -757,11 +733,8 @@ function renderResult() {
   comparisonCaveats.textContent = caveats;
   comparisonCaveats.hidden = !caveats || !result.hasExpenses;
 
-  const comparison = {total, employer: totals.employer, includesEmployer: result.employer?.cents != null,
-    employerMissing: result.employer?.cents === null, example: !!result.example, purchases: result.comparisonFuel ?? result.purchases};
   const scope = cardScope();
-  singleProducts.update(priceReportRows(total, comparison.purchases, scope), total, scope);
-  shoppingBasket.update(comparison);
+  singleProducts.update(priceReportRows(total, result.comparisonFuel ?? result.purchases, scope), total, scope);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
   announcementTimer = setTimeout(() => {
     element("result-announcement").textContent = "Per metus iš viso " + money(total) + ".";
@@ -801,9 +774,6 @@ function reportData(includePurchases) {
     year: result.year,
     mode: (result.example ? "Pavyzdys. " : "") + result.caption,
     annualHeading: annualHeading(),
-    canCreateBasket: total > 0,
-    basketFragment: reportBasketFragment(result, totals),
-    basketLabel: element("create-basket").textContent,
     total: money(total),
     includesEmployer: result.employer?.cents != null,
     budget: budget ? { title: budget.title, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
@@ -879,7 +849,6 @@ function hideResult() {
   element("child-result").hidden = true;
   element("result-announcement").textContent = "";
   staleResult.hidden = true;
-  resultCardSharing.reset();
   element("results-more").hidden = personalResult.hidden = true;
   for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
   placeAnnualTotal();
@@ -890,7 +859,6 @@ element("clear-values").addEventListener("click", () => {
   hideResult();
   for (const input of form.querySelectorAll("input:not([type=checkbox]):not([type=radio])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
-  shoppingBasket.clear();
   singleProducts.clear();
   exampleIncome = false;
   element("sample-wage").hidden = true;
@@ -955,7 +923,6 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
     element("results-more").hidden = false;
     for (const section of document.querySelectorAll(".current-calculation")) section.hidden = false;
     personalResult.hidden = false;
-    resultCardSharing.reset();
     staleResult.hidden = true;
     showFundShares = false;
     renderResult();
@@ -985,68 +952,38 @@ const shareDialog = element("sharing-options");
 const shareKinds = [...element("share-kind").querySelectorAll("[data-kind]")];
 const publicSharing = installPublicLinkSharing();
 function showShareView(kind) {
-  resultCardSharing.reset();
   for (const button of shareKinds) button.setAttribute("aria-pressed",String(button.dataset.kind === kind));
-  for (const id of ["other-share","basket-tools","summary-tools"]) element(id).open = false;
-  element("basket-tools").hidden = kind !== "basket";
+  for (const id of ["other-share","summary-tools"]) element(id).open = false;
   element("summary-tools").hidden = kind !== "summary";
   const summary = element("share-summary");
   summary.replaceChildren();
   if (kind === "summary") window.taxReport.openShare(reportData(false), summary);
   const {total,employer,lines}=annualTotals();
   const buying = lines.filter(line=>line.group==="buying").reduce((n,line)=>n+line.cents,0);
-  const data = kind === "basket" ? readBasketShare(kind) : {};
-  const fallback = publicSharing.render(kind, {
-    ...data, total, employer, buying, income:total-employer-buying, scope:cardScope(), manual:result.mode==="paid",
+  publicSharing.render(kind, {
+    total, employer, buying, income:total-employer-buying, scope:cardScope(), manual:result.mode==="paid",
   });
-  if (fallback) element("basket-tools").open = true;
   shareDialog.scrollTop = 0;
 }
 function chooseShare(kind) {
   if (!staleResult.hidden && !calculateResult({blockedAction:"Prieš dalydamasis pataisyk duomenis."})) return;
-  const hasBasket = !!shoppingBasket.snapshot();
-  for (const button of shareKinds) button.disabled = button.dataset.kind === "basket" && !hasBasket;
   shareDialog.showModal();
-  showShareView(kind === "basket" && !hasBasket ? "link" : kind);
+  showShareView(kind);
 }
 for (const button of shareKinds) button.addEventListener("click", () => showShareView(button.dataset.kind));
-element("basket-tools").addEventListener("toggle", () => {
-  if (element("basket-tools").open && shareDialog.open) resultCardSharing.preview("basket");
-});
 shareDialog.addEventListener("close", () => {
-  resultCardSharing.reset();
   publicSharing.clear();
   element("share-summary").replaceChildren();
 });
 element("close-sharing").addEventListener("click", () => shareDialog.close());
-element("edit-basket").addEventListener("click", () => {
-  shareDialog.close();
-  openBasket();
-  shoppingBasket.edit();
-});
-shareDialog.querySelector(".try-calculator").addEventListener("click", () => shareDialog.close());
 element("share-toggle").addEventListener("click", () => chooseShare("link"));
 element("view-report").addEventListener("click", () => {
   if (staleResult.hidden || calculateResult({blockedAction:"Ataskaita neatidaryta."})) {
-    window.taxReport.open(reportData(true), () => chooseShare("summary"), singleProducts.show, createBasket);
+    window.taxReport.open(reportData(true), () => chooseShare("summary"), singleProducts.show);
   }
 });
 
-function readBasketShare(kind) {
-  if (!staleResult.hidden) return null;
-  const warnings = cardScope().endsWith("p") ? 8 : (result.employer?.cents === null ? 1 : 0) |
-    (!result.hasExpenses ? 2 : result.partial || result.purchases.some(item => item.missingPrice || item.missingExcise) ? 4 : 0);
-  return {
-    year:result.year, example:!!result.example, includesEmployer:result.employer?.cents != null,
-    purchasesOnly: warnings === 8,
-    basket:kind === "basket" ? shoppingBasket.snapshot() : null,
-    caveats:basketWarnings(warnings), url:publicCalculatorUrl,
-    basketUrl:kind === "basket" ? shoppingBasket.link(publicCalculatorUrl,result.year,result.example,warnings,0) : "",
-  };
-}
-const resultCardSharing = installResultCardSharing(readBasketShare, chooseShare);
-
-for (const link of document.querySelectorAll('a[href="#krepselis"], a[href="#asmeninis-biudzetas"]')) {
+for (const link of document.querySelectorAll('a[href="#po-viena"], a[href="#asmeninis-biudzetas"]')) {
   link.addEventListener("click", event => {
     event.preventDefault();
     if (personalResult.hidden && !calculateResult()) return;

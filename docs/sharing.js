@@ -25,11 +25,10 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
 }
 
 function resultShareLink(kind, data) {
-  if (kind === "link") return publicCalculatorUrl + "?v=20261223o";
+  if (kind === "link") return publicCalculatorUrl + "?v=20261223p";
   const base = productCardOrigin + "/v2/2026/";
   if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
-  const token = data.basketUrl?.split("#v1.")[1];
-  return token && token.length <= 1800 ? base + "krepselis/" + token : "";
+  return "";
 }
 
 function posterCaptions(prefix, scope, sum, intro, quantity) {
@@ -84,17 +83,8 @@ function installPublicLinkSharing() {
     try { await navigator.share({url:target}); }
     catch (e) { if(e.name !== "AbortError") selectLink(); }
   });
-  function addRow(name,value,photo){
+  function addRow(name,value){
     const row=document.createElement("div"), caption=document.createElement("span"), num=document.createElement("strong");
-    if (photo !== undefined){
-      const tile=document.createElement("span");
-      tile.className="price-photo";
-      if (photo!==null){
-        tile.dataset.sheet=comparisonSheets[Math.floor(photo/4)];
-        tile.dataset.tile=String(photo%4);
-      } else tile.textContent="€";
-      row.append(tile);
-    }
     caption.textContent=name;
     num.textContent=value;
     row.append(caption,num);
@@ -102,42 +92,22 @@ function installPublicLinkSharing() {
   }
   function render(kind,data){
     clear();
-    const isBasket=kind==="basket", generic=kind==="link";
+    const generic = kind === "link";
     target = resultShareLink(kind,data);
-    const fullBasketOnly = isBasket && !target;
+    if (!target) return;
     get("site-poster").hidden = !generic;
-    get("preview-poster").hidden = generic || fullBasketOnly;
-    const message=get("public-share-heading");
-    get("main-share-buttons").hidden = open.parentElement.hidden = get("other-share").hidden = fullBasketOnly;
-    if (fullBasketOnly) {
-      message.textContent = "Krepšelis per ilgas „Facebook“ nuorodai. Žemiau gali atsisiųsti visus pirkinius paveikslėliuose arba nukopijuoti jų sąrašą.";
-      return true;
-    }
-    if (generic) message.textContent="Nuoroda atvers skaičiuoklę be tavo duomenų.";
+    get("preview-poster").hidden = generic;
+    const message = get("public-share-heading");
+    if (generic) message.textContent = "Nuoroda atvers skaičiuoklę be tavo duomenų.";
     else {
-      const {scope,total,basket}=data;
-      posterCaptions("preview",scope,money(total),isBasket?"Dar liktų":"Per dieną vidutiniškai",
-        isBasket?basket.left:money(Math.round(total/365)));
-      get("preview-spent").hidden = !isBasket;
-      get("preview-poster").classList.toggle("basket-poster",isBasket);
-      list.className=isBasket?"shared-goods":"shared-totals";
-      if (isBasket) {
-        get("preview-spent").querySelector("strong").textContent=basket.spent;
-        for(const row of basket.items.slice(0,3)) addRow(row.custom?"Kita prekė":row.label,row.quantity,row.photo);
-        if (basket.items.length>3){
-          const more=document.createElement("small");
-          more.textContent="Visas sąrašas – nuorodoje";
-          list.append(more);
-        }
-        message.textContent="Atvėrus nuorodą matysis visas krepšelis, kiekiai, kainos ir mokesčių suma."+
-          (basket.items.some(r=>r.custom)?" Matysis ir tavo įrašyti pavadinimai.":"");
-      } else {
-        const type=scope.at(-1),hasEmployer="bd".includes(type);
-        if (type!=="p") addRow(hasEmployer && !data.manual?"Nuo atlyginimo":"Nuo pajamų",money(data.income));
-        if (hasEmployer) addRow("Darbdavio įmoka",money(data.employer));
-        if ("dtp".includes(type)) addRow("Mokesčiai už pirkinius",money(data.buying));
-        message.textContent="Matysis šios sumos. Atlyginimas ir pirkinių sąrašas į nuorodą nepateks.";
-      }
+      const {scope,total} = data;
+      posterCaptions("preview",scope,money(total),"Per dieną vidutiniškai",money(Math.round(total/365)));
+      list.className = "shared-totals";
+      const type = scope.at(-1), hasEmployer = "bd".includes(type);
+      if (type !== "p") addRow(hasEmployer && !data.manual ? "Nuo atlyginimo" : "Nuo pajamų",money(data.income));
+      if (hasEmployer) addRow("Darbdavio įmoka",money(data.employer));
+      if ("dtp".includes(type)) addRow("Mokesčiai už pirkinius",money(data.buying));
+      message.textContent = "Matysis šios sumos. Atlyginimas ir pirkinių sąrašas į nuorodą nepateks.";
     }
     input.value = open.href = target;
     save.href = generic ? get("site-poster").src : target+".png?download";
@@ -149,7 +119,6 @@ function installPublicLinkSharing() {
       links[i].href=url.href;
     });
     email.href="mailto:?subject="+encodeURIComponent("Kiek mokesčių sumoki per metus?")+"&body="+encodeURIComponent(target);
-    return false;
   }
   return {render,clear};
 }
@@ -174,242 +143,7 @@ function shareCardText(data, phrase = "galėjau įsigyti") {
   ].filter(Boolean).join("\n\n");
 }
 
-function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "#krepselis") {
-  const {basket, caveats} = data;
-  const lines = basket.items.map(item => "• " + item.label + " · " + item.quantity + " × " + item.price + " = " + item.amount);
-  const split = basket.employer ? [
-    "Mano mokesčiai ir įmokos – " + basket.own,
-    "Darbdavio įmoka – " + basket.employer,
-  ] : [];
-  return [
-    (data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus – " : "Per metus sumokėti mokesčiai ir įmokos – ") + basket.total + ".",
-    "Už šią sumą " + phrase + " visa tai!",
-    lines.join("\n"),
-    ["Krepšelio vertė – " + basket.spent, "Dar liktų " + basket.left].join("\n"),
-    split.join("\n"),
-    projectionNotice(data.year) + (caveats ? " " + caveats : ""),
-    link ? invite + "\n" + link : invite,
-    link ? shareSignature : "",
-  ].filter(Boolean).join("\n\n");
-}
-
-function installResultCardSharing(readResult, chooseShare) {
-  const get = id => document.getElementById(id);
-  const basketButton = get("share-basket");
-  const ready = get("share-card-ready");
-  const download = get("share-card-download");
-  const nativeShare = get("share-card-native");
-  const status = get("share-card-status");
-  const preview = get("share-card-preview");
-  const caption = get("share-card-text");
-  const copy = get("share-card-copy");
-  const copyImage = get("share-copy-image");
-  let objectUrl = "", revision = 0, page = 0;
-  let pictures = [], files = [], filename = "";
-  let pendingButton, prepared;
-  const linkType = get("basket-link-type");
-  const linkInput = get("basket-link-value");
-  const layout = get("share-layout");
-  const gallery = get("share-gallery");
-  let extraUrls = [];
-
-  function updateLink() {
-    if (!prepared) return;
-    const {data, phrase} = prepared;
-    if (linkType.value === "basket" && !data.basketUrl) linkType.value = "calculator";
-    const personal = linkType.value === "basket";
-    const target = personal ? data.basketUrl : linkType.value === "none" ? "" : data.url + "#krepselis";
-    caption.value = basketShareText(data, phrase, target);
-    linkInput.value = target;
-    linkInput.hidden = true;
-    get("share-copy-status").textContent = "";
-    get("basket-link-actions").hidden = !target;
-    get("open-basket-link").href = target;
-    get("basket-link-note").textContent = personal
-      ? "Nuorodą turintys žmonės matys visą krepšelį ir mokesčių sumas."
-      : !target ? "Įrašo tekstas bus be nuorodos." : data.basketUrl
-      ? "Nuoroda atvers skaičiuoklę be tavo duomenų."
-      : "Šis krepšelis per ilgas nuorodai. Visus pirkinius gali parodyti paveikslėliuose.";
-  }
-
-  linkType.addEventListener("change", updateLink);
-  get("copy-basket-link").addEventListener("click", async () => {
-    const link = linkInput.value;
-    if (!link || !prepared) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      if (link === linkInput.value) get("share-copy-status").textContent = "Nuoroda nukopijuota.";
-    } catch {
-      if (link !== linkInput.value) return;
-      linkInput.hidden = false;
-      linkInput.focus();
-      linkInput.select();
-      get("share-copy-status").textContent = "Nuoroda pažymėta. Nukopijuok ją.";
-    }
-  });
-
-  function reset(keepTools = false) {
-    revision++;
-    ready.hidden = !keepTools;
-    nativeShare.hidden = true;
-    copyImage.hidden = true;
-    download.removeAttribute("href");
-    if (!keepTools) preview.removeAttribute("src");
-    copy.disabled = true;
-    caption.value = "";
-    prepared = null;
-    linkInput.value = "";
-    get("open-basket-link").removeAttribute("href");
-    get("share-copy-status").textContent = "";
-    for (const url of extraUrls) URL.revokeObjectURL(url);
-    extraUrls = [];
-    gallery.hidden = true;
-    gallery.replaceChildren();
-    if (pendingButton) pendingButton.disabled = false;
-    pendingButton = null;
-    status.textContent = "";
-    files = [];
-    pictures = [];
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = "";
-    get("share-pager").hidden = true;
-  }
-
-  const pageName = index => filename + (pictures.length > 1 ? "-" + (index + 1) : "") + ".png";
-  function showPage(index) {
-    if (!pictures[index]) return;
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    page = index;
-    objectUrl = URL.createObjectURL(pictures[page]);
-    preview.src = download.href = objectUrl;
-    download.download = pageName(page);
-    const many = pictures.length > 1;
-    get("share-pager").hidden = !many;
-    get("share-previous").disabled = page === 0;
-    get("share-next").disabled = page === pictures.length - 1;
-    get("share-page-number").textContent = (page + 1) + " iš " + pictures.length;
-    download.textContent = many ? "Atsisiųsti " + (page + 1) + " paveikslėlį" : "Atsisiųsti paveikslėlį";
-    status.textContent = "";
-  }
-
-  let kind;
-  async function createPreview(scroll, selection = kind) {
-    kind = selection;
-    const data = readResult(kind);
-    if (!data) return;
-    if (!data.basket) return reset();
-    reset(!scroll);
-    const phrase = "galėjau įsigyti";
-    const allItems = layout.value !== "album";
-    get("basket-share-links").hidden = false;
-    get("share-image-choices").hidden = data.basket.items.length <= 5;
-    const currentRevision = revision;
-    const current = () => revision === currentRevision;
-    pendingButton = basketButton;
-    pendingButton.disabled = true;
-    status.textContent = "Ruošiamas įrašas…";
-    try {
-      const images = await window.makeBasketCards({...data, phrase, allItems}, current);
-      if (!current()) return;
-      pictures = images;
-      filename = "mano-krepselis";
-      prepared = {data,phrase};
-      updateLink();
-      copy.disabled = false;
-      copyImage.hidden = typeof ClipboardItem !== "function" || !navigator.clipboard?.write;
-      preview.alt = "Mano krepšelis su kiekiais, kainomis ir metine mokesčių suma";
-      showPage(0);
-      if (pictures.length > 1) {
-        gallery.hidden = false;
-        pictures.forEach((picture, i) => {
-          const image = document.createElement("img");
-          image.alt = "Krepšelio kortelė " + (i + 1);
-          image.src = URL.createObjectURL(picture);
-          extraUrls.push(image.src);
-          const link = document.createElement("a");
-          link.href = image.src;
-          link.download = pageName(i);
-          link.append(image, "Atsisiųsti " + (i + 1) + " kortelę");
-          gallery.append(link);
-        });
-      }
-      if (typeof File === "function" && navigator.canShare && navigator.share) {
-        try {
-          files = pictures.map((picture, index) => new File([picture], pageName(index), {type:"image/png"}));
-          nativeShare.hidden = !navigator.canShare({files});
-        } catch { nativeShare.hidden = true; }
-      }
-      get("share-card-how").textContent = pictures.length > 1
-        ? "Pridėk visas korteles prie vieno įrašo." : "Prie įrašo pridėk paveikslėlį ir nukopijuotą tekstą.";
-      get("share-privacy").textContent = "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas.";
-      get("edit-basket").hidden = false;
-      ready.hidden = false;
-      if (scroll) {
-        if (!chooseShare) {
-          get("share-card-heading").focus({preventScroll:true});
-          ready.scrollIntoView({block:"start"});
-        }
-      } else {
-        layout.focus({preventScroll:true});
-      }
-    } catch {
-      if (current()) {
-        reset();
-        status.textContent = "Įrašo paruošti nepavyko. Bandyk dar kartą.";
-        status.scrollIntoView({block:"nearest"});
-      }
-    } finally {
-      if (current()) {
-        pendingButton.disabled = false;
-        pendingButton = null;
-      }
-    }
-  }
-
-  basketButton.addEventListener("click", () => chooseShare ? chooseShare("basket") : createPreview(true));
-  layout.addEventListener("change", () => createPreview(false));
-  get("share-previous").addEventListener("click", () => showPage(page-1));
-  get("share-next").addEventListener("click", () => showPage(page+1));
-  copy.addEventListener("click", async () => {
-    const currentRevision = revision;
-    try {
-      await navigator.clipboard.writeText(caption.value);
-      if (revision === currentRevision) status.textContent = "Tekstas nukopijuotas. Įklijuok jį į savo įrašą.";
-    } catch {
-      if (revision !== currentRevision) return;
-      caption.focus();
-      caption.select();
-      status.textContent = "Tekstas pažymėtas. Nukopijuok jį įrenginio kopijavimo komanda.";
-    }
-  });
-  copyImage.addEventListener("click", async () => {
-    if (!pictures.length) return;
-    const currentRevision = revision;
-    try {
-      await navigator.clipboard.write([new ClipboardItem({"image/png":pictures[page]})]);
-      if (revision === currentRevision) status.textContent = "Paveikslėlis nukopijuotas. Įklijuok jį į savo įrašą.";
-    } catch {
-      if (revision === currentRevision) status.textContent = "Atsisiųsk paveikslėlį ir pridėk jį prie įrašo.";
-    }
-  });
-  nativeShare.addEventListener("click", async () => {
-    if (!files.length) return;
-    const currentRevision = revision;
-    try {
-      const post = {files, text:caption.value};
-      await navigator.share(navigator.canShare(post) ? post : {files});
-      if (revision === currentRevision) status.textContent = "Jei programėlė neperkėlė teksto, nukopijuok ir įklijuok jį.";
-    } catch (error) {
-      if (revision === currentRevision && error.name !== "AbortError") {
-        status.textContent = "Atsisiųsk paveikslėlius ir pridėk juos prie įrašo.";
-      }
-    }
-  });
-
-  return {reset, preview:selection=>createPreview(true,selection)};
-}
-
-// A comparison uses all annual taxes for one item. The editable basket stays intact.
+// A comparison uses all annual taxes for one item.
 // Build the preview here so no salary, purchase list or result is sent on a card click.
 function installProductSharing(canShare) {
   const get = id => document.getElementById(id);
@@ -482,7 +216,6 @@ function installProductSharing(canShare) {
   });
 
   function render() {
-    if (pane.hidden) return;
     const rows = items.slice();
     const index = first ? rows.findIndex(row => row.id === first) : -1;
     if (index>0) rows.unshift(...rows.splice(index,1));
@@ -525,21 +258,8 @@ function installProductSharing(canShare) {
     if (expanded) grid.children[6]?.querySelector("button")?.focus({preventScroll:true});
     else pane.scrollIntoView({block:"start"});
   });
-  function mode(single) {
-    pane.hidden = !single;
-    get("basket-panel").hidden = get("basket-intro").hidden = single;
-    get("show-products").setAttribute("aria-pressed", String(single));
-    get("show-basket").setAttribute("aria-pressed", String(!single));
-    render();
-  }
-  for(const [id,single] of [["show-basket",false],["show-products",true]]) {
-    get(id).addEventListener("click", () => {
-      mode(single);
-      history.replaceState(history.state,"",single ? "#po-viena" : "#krepselis");
-    });
-  }
   return {
-    show, mode,
+    show,
     update(comparison, total, kind){
       items = comparison.items;
       sum = money(total);
@@ -556,7 +276,7 @@ function installProductSharing(canShare) {
       const hint = get("incoming-product");
       hint.textContent = "Įrašyk savo pajamas. Prekių sąraše pirmiausia pamatysi palyginimą su preke „" + chosen.label + "“.";
       hint.hidden = false;
-      mode(true);
+      render();
       return true;
     },
     clear(){
@@ -564,8 +284,7 @@ function installProductSharing(canShare) {
       expanded = false;
       items = [];
       get("incoming-product").hidden = true;
-      grid.replaceChildren();
-      mode(true);
+      render();
     },
   };
 }
