@@ -60,18 +60,6 @@ button:disabled { opacity:.62; cursor:default }
 .money-field input { padding-right:34px; font-size:1.12rem; font-weight:650; font-variant-numeric:tabular-nums }
 .money-field .unit-months input,.unit-months input { padding-right:55px }
 #wages,#vat-standard { font-size:1.25rem }
-#wage-basis {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); clear:both;
-  background:var(--tint); padding:4px; gap:4px; margin-bottom:9px; border-radius:12px
-}
-#wage-basis label { position:relative }
-#wage-basis input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
-#wage-basis span {
-  display:flex; align-items:center; justify-content:center; text-align:center;
-  font-size:.94rem; font-weight:650; color:var(--deep); border-radius:9px; min-height:44px; padding:4px
-}
-#wage-basis input:checked + span { background:var(--accent); color:white }
-#wage-basis input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px }
 .money-field input::placeholder { color:#657585; font-size:1rem; font-weight:400 }
 .money-field input:focus,select:focus { border-color:var(--accent) }
 .field-help,.privacy,.description,.comparison-source-note,.comparison-header p,.contrib-note,.contrib-intro,.institution-budget-total,.share-card-ready span,.public-share-copy p,.method-card p,.method>p,#budget-branches,#defence-amount {

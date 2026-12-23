@@ -4,7 +4,6 @@ const element = (id) => document.getElementById(id);
 const form = element("tax-form");
 const errorMessage = element("form-error");
 const incomeMode = element("income-mode");
-const wageBasis = form.elements.namedItem("wage-basis");
 const wageInput = element("wages");
 const wageNpd = element("wage-npd");
 const reportHelp = element("report-help");
@@ -28,12 +27,7 @@ const calculatedParts = {
   "Darbdavio įmoka": ["Už tave moka darbdavys", "#a23b76"],
 };
 let exampleIncome = true;
-
-
 let showFundShares = false;
-let wageEntryBasis = wageBasis.value;
-const wageInputs = { gross: "", net: "" };
-wageInputs[wageEntryBasis] = wageInput.value;
 
 class InvalidField extends Error {
   constructor(field, message) {
@@ -158,14 +152,6 @@ function renderIncomeMode() {
   element("self-actual-panel").hidden = element("self-expense-mode").value !== "actual";
 }
 
-function changeWageBasis() {
-  wageInputs[wageEntryBasis] = wageInput.value;
-  wageEntryBasis = wageBasis.value;
-  wageInput.value = wageInputs[wageEntryBasis];
-  const net = wageEntryBasis === "net";
-  element("wage-npd-field").hidden = !net;
-}
-
 function clearReportError() {
   reportErrorField = undefined;
   if (!reportError) return;
@@ -222,8 +208,8 @@ function updateFromForm({target, type}) {
   if (!text && type === "input") return;
   if (text && type === "change" && lastText.get(target) === target.value) return;
   if (text) lastText.set(target, target.value);
-  if (target === wageInput && wageBasis.value === "net") exampleIncome = false;
-  element("sample-wage").hidden = !exampleIncome || wageBasis.value !== "net";
+  if (target === wageInput) exampleIncome = false;
+  element("sample-wage").hidden = !exampleIncome;
   calculateResult({ silent: true });
 }
 
@@ -243,11 +229,10 @@ function readIncome(year, mode = incomeMode.value) {
       if (higher + lower > 12) {
         showError(element("disability-lower"), "Abiejų negalios kategorijų mėnesių suma negali viršyti 12.");
       }
-      const isNet = wageBasis.value === "net";
       const pensionRate = element("wage-pension").checked ? 0.03 : 0;
-      const npd = isNet ? wageNpd.value : null;
+      const npd = wageNpd.value;
       const inferGross = year === 2025 ? grossWagesFromNet : grossWagesFromPayrollNet;
-      const gross = isNet ? inferGross(annual, higher, lower, undefined, pensionRate, npd !== "no", year) : annual;
+      const gross = inferGross(annual, higher, lower, undefined, pensionRate, npd !== "no", year);
       const threshold = incomeTaxRules(year).firstIncomeTaxThreshold;
       if (gross > threshold && higher + lower > 0) {
         showError(higher ? element("disability-higher") : element("disability-lower"),
@@ -259,11 +244,11 @@ function readIncome(year, mode = incomeMode.value) {
       return {
         ...amounts,
         employer: employerContribution(gross, element("employer-profile").value, monthlyEmployer, year),
-        fromNet: isNet,
-        enteredNet: isNet ? toCents(annual) : null,
+        fromNet: true,
+        enteredNet: toCents(annual),
         npd,
         gross: toCents(gross),
-        caption: isNet ? "Atlyginimas · įvertis iš sumos į rankas" : "Atlyginimas · metinė prievolė",
+        caption: "Atlyginimas · įvertis iš sumos į rankas",
       };
     }
     case "dividends": {
@@ -594,9 +579,9 @@ function wageEstimate() {
     yes: "Perskaičiavimui naudojamas metinis NPD.",
     unknown: "Perskaičiuojant daroma prielaida, kad taikytas metinis NPD.",
   };
-  return "Įvertintas metinis atlyginimas ant popieriaus – " + money(result.gross) + ". " + basis[result.npd]
+  return "Apytikslis metinis atlyginimas prieš mokesčius – " + money(result.gross) + ". " + basis[result.npd]
     + (result.year >= 2026 && result.gross > toCents(incomeTaxRules(result.year).firstIncomeTaxThreshold)
-      ? " Įvertis remiasi tolygiu atlyginimu. Jei prašei darbdavio GPM tarifą taikyti pagal sukauptas pajamas, naudok sumą ant popieriaus." : "");
+      ? " Skaičiuojame, kad kas mėnesį gavai tiek pat. Jei darbdavys GPM tarifą taikė pagal sukauptas pajamas, tikslesnes sumas gali įrašyti pasirinkęs „Jau sumokėti mokesčiai“." : "");
 }
 
 function employerContext() {
@@ -942,11 +927,8 @@ element("clear-values").addEventListener("click", () => {
   purchaseEditor.clear();
   shoppingBasket.clear();
   singleProducts.clear();
-  wageInputs.net = wageInputs.gross = "";
-  wageEntryBasis = "net";
   exampleIncome = false;
   element("sample-wage").hidden = true;
-  changeWageBasis();
   applyHomeMode();
   renderIncomeMode();
   selectResult(element("tab-sum"));
@@ -963,7 +945,6 @@ function showIncomeInput() {
   if (field.getBoundingClientRect().top < 40) field.scrollIntoView({block:"center"});
 }
 incomeMode.addEventListener("change", () => { renderIncomeMode(); showIncomeInput(); });
-element("wage-basis").addEventListener("change", changeWageBasis);
 element("self-expense-mode").addEventListener("change", renderIncomeMode);
 form.addEventListener("input", updateFromForm);
 form.addEventListener("change", updateFromForm);
@@ -1006,7 +987,7 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
     const vat = purchases.reduce((sum, item) => sum + item.vat, 0);
     const hasExpenses = purchases.length > 0 || ["vat-standard","vat-home","vat-12","vat-5"].some(id => element(id).value.trim());
     result = { ...income, year, mode, purchases, purchaseTotal: purchaseTotalRow(purchases), hasExpenses, vat,
-      example: mode === "wages" && wageBasis.value === "net" && exampleIncome && wageInput.value === "1100" };
+      example: mode === "wages" && exampleIncome && wageInput.value === "1100" };
     element("results-more").hidden = false;
     for (const section of document.querySelectorAll(".current-calculation")) section.hidden = false;
     personalResult.hidden = false;

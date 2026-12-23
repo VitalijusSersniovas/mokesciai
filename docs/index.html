@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223m">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223n">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,20 +21,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223m">
-  <link rel="stylesheet" href="./basket.css?v=20261223m">
-  <script src="./tax-model.js?v=20261223m" defer></script>
-  <script src="./spending-data.js?v=20261223m" defer></script>
-  <script src="./insurance-spending.js?v=20261223m" defer></script>
-  <script src="./purchases.js?v=20261223m" defer></script>
-  <script src="./report.js?v=20261223m" defer></script>
-  <script src="./comparison.js?v=20261223m" defer></script>
-  <script src="./basket.js?v=20261223m" defer></script>
-  <script src="./basket-link.js?v=20261223m" defer></script>
-  <script src="./basket-ui.js?v=20261223m" defer></script>
-  <script src="./share-card.js?v=20261223m" defer></script>
-  <script src="./sharing.js?v=20261223m" defer></script>
-  <script src="./calculator.js?v=20261223m" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223n">
+  <link rel="stylesheet" href="./basket.css?v=20261223n">
+  <script src="./tax-model.js?v=20261223n" defer></script>
+  <script src="./spending-data.js?v=20261223n" defer></script>
+  <script src="./insurance-spending.js?v=20261223n" defer></script>
+  <script src="./purchases.js?v=20261223n" defer></script>
+  <script src="./report.js?v=20261223n" defer></script>
+  <script src="./comparison.js?v=20261223n" defer></script>
+  <script src="./basket.js?v=20261223n" defer></script>
+  <script src="./basket-link.js?v=20261223n" defer></script>
+  <script src="./basket-ui.js?v=20261223n" defer></script>
+  <script src="./share-card.js?v=20261223n" defer></script>
+  <script src="./sharing.js?v=20261223n" defer></script>
+  <script src="./calculator.js?v=20261223n" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -66,11 +66,7 @@
           <p class="field-help" id="incoming-product" hidden></p>
           <div id="wages-panel">
             <div class="field">
-              <label for="wages" id="wages-label">Atlyginimas per mėnesį</label>
-              <div id="wage-basis" role="radiogroup" aria-label="Kokią atlyginimo sumą įrašysi?">
-                <label><input type="radio" name="wage-basis" value="net" checked><span>Į rankas</span></label>
-                <label><input type="radio" name="wage-basis" value="gross"><span>Ant popieriaus</span></label>
-              </div>
+              <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
               <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" placeholder="Įrašyk sumą" aria-describedby="sample-wage"><span aria-hidden="true">€</span></div>
               <p class="field-help" id="sample-wage">Tai pavyzdys. Įrašyk savo atlyginimą.</p>
             </div>
@@ -637,16 +633,15 @@
         </details>
         <details class="method-card" id="atlyginimo-metodika">
           <summary>Atlyginimas, NPD ir darbdavio įmoka</summary>
-          <p>Taikome 2026 m. tarifus ir metinį NPD. Įvedus sumą į rankas, atlyginimas ant popieriaus atkuriamas atsižvelgiant į tai, ar darbdavys taikė NPD. Galutinei metinei GPM prievolei skaičiuojamas priklausantis metinis NPD. Pažymėta II pakopos įmoka naudojama tik šiam perskaičiavimui. Dividendams skaičiuojamas 15 % GPM.</p>
+          <p>Taikome 2026 m. tarifus ir metinį NPD. Iš sumos į rankas apskaičiuojame apytikslį atlyginimą prieš mokesčius. Atsižvelgiame į tai, ar darbdavys taikė NPD. Galutinei metinei GPM prievolei skaičiuojamas priklausantis metinis NPD. Pažymėta II pakopos įmoka naudojama tik šiam perskaičiavimui. Dividendams skaičiuojamas 15 % GPM.</p>
           <p>Minimali mėnesio alga (MMA) yra 1 153 €. Kai metinės pajamos iki 13 836 €, įprastas metinis NPD siekia iki 8 964 €. Virš šios ribos NPD mažėja po 49 centus už kiekvieną papildomą eurą, kol pasiekia nulį.</p>
           <p>Skaičiavimams taikomas vidutinis darbo užmokestis (VDU) yra 2 312,15 €. Metinėms pajamoms iki 83 237,40 € taikome 20 % GPM. Daliai nuo šios ribos iki 138 729 € taikome 25 %, o viršijančiai daliai – 32 %.</p>
           <p>Darbuotojo VSD tarifas yra 12,52 % iki 60 VDU, PSD – 6,98 % nuo viso atlyginimo. Individualiai veiklai įmokas skaičiuojame nuo 90 % pelno iki 43 VDU (99 422,45 €). Mėnesio PSD minimumas, kai jis taikomas, yra 80,48 €.</p>
           <h3>Įmokos</h3>
-          <p>VSD ir PSD įmokas įvertiname pagal atlyginimą ant popieriaus. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
+          <p>VSD ir PSD įmokas įvertiname pagal atlyginimą prieš mokesčius. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
           <p>Į bendrą metinę sumą įtraukiame ir darbdavio už tave mokamą įmoką. Iš atlyginimo į rankas jos neatimame. Jei įmokai apskaičiuoti trūksta duomenų, ją gali įrašyti iš algalapio. Mėnesio sumą apvaliname iki centų ir dauginame iš 12. Abu siūlomi tarifai apima 1,31 % nedarbo draudimui ir 0,14 % nelaimingų atsitikimų draudimui. Į 1,77 % tarifą įeina ir po 0,16 % Garantiniam bei Ilgalaikio darbo išmokų fondams. Jei sutartis terminuota, taikoma kita rizikos grupė ar lengvata, įrašyk sumą iš algalapio.</p>
           <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines metines sumas.</p>
-          <p class="field-help" id="wage-help">Pasirink „Į rankas“, jei įrašai sumą po mokesčių, arba „Ant popieriaus“, jei įrašai sumą prieš mokesčius.</p>
-          <p class="field-help" id="wage-npd-help">Jei nežinai, skaičiuojame su įprastai taikomu metiniu NPD. Jei NPD keitėsi, tikslesniam įverčiui naudok algalapyje nurodytą sumą ant popieriaus.</p>
+          <p class="field-help" id="wage-npd-help">Jei nežinai, ar darbdavys taikė NPD, skaičiuojame su įprastu metiniu NPD. Jei per metus NPD keitėsi, tikslesnį rezultatą gausi pasirinkęs „Jau sumokėti mokesčiai“ ir įrašęs faktines sumas.</p>
           <p class="field-help" id="disability-help">Įvesk mėnesius, už kuriuos priklausė didesnis NPD dėl negalios. Teisė paprastai pradedama taikyti nuo kito mėnesio. Abiejų kategorijų suma iki 12 mėnesių.</p>
           <p class="field-help" id="employer-help">Jei įrašysi darbdavio įmoką („Sodrai įm.“), naudosime šią sumą. Jei ji kinta, įrašyk mėnesio vidurkį.</p>
           <div class="source-links">

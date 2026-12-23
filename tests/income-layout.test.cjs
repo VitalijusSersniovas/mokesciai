@@ -5,13 +5,13 @@ const test = require('node:test');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
 
-test('the salary field offers net pay by default and gross pay beside it', () => {
+test('one visible monthly salary field accepts only take-home pay', () => {
   const wages = html.slice(html.indexOf('id="wages-panel"'), html.indexOf('id="pension-panel"'));
-  const choices = wages.match(/<input\b[^>]*\bname="wage-basis"[^>]*>/g) ?? [];
-  assert.equal(choices.length, 2);
-  for (const choice of choices) assert.match(choice, /\btype="radio"/);
-  assert.deepEqual(choices.map(tag => tag.match(/\bvalue="([^"]+)"/)?.[1]).sort(), ['gross', 'net']);
-  for (const tag of choices) assert.equal(/\schecked\b/.test(tag), tag.includes('value="net"'));
+  assert.equal(html.match(/\bid="wages"/g)?.length, 1);
+  assert.match(wages, /<input\b[^>]*\bid="wages"/);
+  assert.match(wages, /<label\b(?![^>]*(?:\bhidden\b|sr-only))[^>]*\bfor="wages"[^>]*>Atlyginimas į rankas per mėnesį<\/label>/);
+  assert.doesNotMatch(html, /wage-basis|value="gross"/);
+  assert.doesNotMatch(wages, /type="radio"|role="(?:radiogroup|switch)"|<select\b|Ant popieriaus/i);
 });
 
 test('the mobile total follows income and precedes purchases, with one annual result', () => {

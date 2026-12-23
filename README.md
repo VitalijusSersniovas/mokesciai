@@ -7,7 +7,7 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 ## Kaip skaityti rezultatą
 
 - Rezultatas atsinaujina automatiškai. Telefone metinę sumą matai iškart po pajamomis, kompiuteryje – virš trijų skirtukų „Kiek sumokėjau?“, „Ką galėjau įsigyti?“ ir „Kur nukeliauja?“. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
-- Prie atlyginimo pasirink „Į rankas“ arba „Ant popieriaus“ ir įrašyk mėnesio sumą. Jei nori, pridėk pirkinių. Skiltyje „Daugiau pasirinkimų“ gali pasirinkti kitą pajamų rūšį, patikslinti NPD, pensijų kaupimą ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
+- Įrašyk, kiek atlyginimo per mėnesį gauni į rankas. Jei nori, pridėk pirkinių. Skiltyje „Daugiau pasirinkimų“ gali pasirinkti kitą pajamų rūšį, patikslinti NPD, pensijų kaupimą ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
 - Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
