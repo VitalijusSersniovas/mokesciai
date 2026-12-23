@@ -486,7 +486,7 @@ function installProductSharing(canShare) {
     const rows = items.slice();
     const index = first ? rows.findIndex(row => row.id === first) : -1;
     if (index>0) rows.unshift(...rows.splice(index,1));
-    const nodes = (expanded ? rows : rows.slice(0,6)).map(item => {
+    const nodes = (expanded ? rows : rows.slice(0,6)).map((item, index) => {
       const li = document.createElement("li"), button = document.createElement("button");
       button.type = "button";
       button.dataset.item = item.id;
@@ -498,7 +498,13 @@ function installProductSharing(canShare) {
       photo(tile,item.photo);
       const qty = document.createElement("strong"), name = document.createElement("span");
       const price = document.createElement("small"), action = document.createElement("span");
-      qty.textContent = item.quantity;
+      if (index && !item.quantity.startsWith("0 ")) {
+        const alternative = document.createElement("span");
+        alternative.className = "choice-or";
+        alternative.textContent = "arba ";
+        qty.append(alternative);
+      }
+      qty.append(item.quantity);
       name.textContent = item.label;
       price.textContent = item.price;
       action.className = "product-action";
@@ -538,6 +544,11 @@ function installProductSharing(canShare) {
     update(comparison, total, kind){
       items = comparison.items;
       sum = money(total);
+      get("choice-heading").textContent = "Ką galėjau nusipirkti už " + sum + "?";
+      const example = get("choice-example");
+      example.hidden = !comparison.example.length;
+      example.firstElementChild.textContent = comparison.example[0] || "";
+      example.lastElementChild.textContent = comparison.example[1] || "";
       scope = kind;
       render();
     },

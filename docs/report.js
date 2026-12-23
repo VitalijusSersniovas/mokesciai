@@ -3,9 +3,9 @@
 
   const brand = "KIEK MOKESČIŲ SUMOKI PER METUS?";
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
-  const annualTaxHeading = data => data.annualHeading || (data.includesEmployer
-    ? "Metų mokesčiai su darbdavio įmoka"
-    : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus");
+  const annualTaxHeading = data => data.annualHeading || "Visi su tavimi susiję mokesčiai";
+  const choicesHeading = data => "Ką galėjau nusipirkti už " + data.total + "?";
+  const choicesNote = "Kiekviena kortelė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.";
   const institutionHeading = data => data?.year ? data.year + " m. įstaigų finansavimas vienam gyventojui" : "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
@@ -78,14 +78,15 @@
     return `<span class="tax-report-photo"><img${css} src="${escapeHtml(src)}" alt=""></span>`;
   }
 
-  function comparisonCard(item, photos) {
+  function comparisonCard(item, photos, index) {
     const label = productName(item);
+    const alternative = index && !item.quantity.startsWith("0 ") ? '<span class="choice-or">arba </span>' : "";
     const url = /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/(?:v2\/)?2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
     const action = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="report-product-link" data-product="${escapeHtml(item.id)}" aria-label="Dalytis · ${escapeHtml(label)} · ${escapeHtml(item.quantity)}">Dalytis</a>` : "";
     return `<li>
       ${comparisonPhoto(item, photos)}
       <div class="tax-report-product">
-        <strong>${escapeHtml(item.quantity)}</strong>
+        <strong>${alternative}${escapeHtml(item.quantity)}</strong>
         <h3>${escapeHtml(label)}</h3>
         <p class="tax-report-unit-price">${escapeHtml(item.price)}</p>
       </div>
@@ -190,10 +191,13 @@
 
   function reportContent(data, photos) {
     const caveat = resultCaveat(data);
+    const example = data.comparison?.example;
     const comparisonSection = data.comparison?.items?.length
-      ? `<section aria-label="Perkamosios galios palyginimas">
-           <h2>Ką galėjau įsigyti už visų metų mokesčius ir įmokas?</h2>
-           <ul class="tax-report-products" role="list">${data.comparison.items.map((item) => comparisonCard(item, photos)).join("")}</ul>
+      ? `<section aria-label="Ką galėjau įsigyti už metų mokesčius?">
+           <h2>${escapeHtml(choicesHeading(data))}</h2>
+           ${example?.length === 2 ? `<p class="tax-report-example"><strong>${escapeHtml(example[0])}</strong> <span>arba</span> <strong>${escapeHtml(example[1])}</strong></p>` : ""}
+           <p class="tax-report-choice-note">${choicesNote}</p>
+           <ul class="tax-report-products" role="list">${data.comparison.items.map((item,index) => comparisonCard(item, photos, index)).join("")}</ul>
            ${photos && photos.size < requestedPhotoIndices(data).length ? '<p class="tax-report-picture-credit">Dalies iliustracijų nepavyko įkelti.</p>' : ""}
          </section>`
       : "";
@@ -259,6 +263,14 @@
     .tax-report-purchase-total dd { font-size: 1.15rem; }
     .tax-report-purchase-total .tax-report-purchase-amounts > div { background: #f2f5f9; border-color: #d7dfe8; }
     .tax-report-purchase-total .tax-report-purchase-amounts :is(dt,dd) { color: #1d3148; }
+    .tax-report-document .tax-report-example { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 13px; text-align:center; color:#173451; background:#edf5fc; padding:11px 8px; border-radius:10px; font-size:1.08rem; line-height:1.3; break-inside:avoid; }
+    .tax-report-example span { background:#23527e; border:1px solid #23527e; border-radius:18px; color:white; font-size:.82rem; padding:3px 11px; font-weight:750; text-transform:uppercase; }
+    .tax-report-document .tax-report-choice-note { margin:7px 0; font-size:.93rem; break-after:avoid; }
+    .tax-report-product .choice-or { font-size:.79rem; letter-spacing:0; color:#4a6078; font-weight:600; }
+    @media screen and (max-width:650px) {
+      .tax-report-document .tax-report-example { flex-direction:column; gap:4px; font-size:1rem; }
+    }
+    @media print { .tax-report-example span { color:#173451; background:white } }
     .tax-report-document .tax-report-products {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -380,6 +392,10 @@
     const methodology = methodUrl(data);
     const comparisons = (data.comparison?.items ?? []).map(item =>
       [productName(item), item.quantity, item.price].join(" · "));
+    if (comparisons.length) {
+      comparisons.unshift("Kiekviena eilutė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.");
+      if (data.comparison.example?.length === 2) comparisons.unshift(data.comparison.example.join(" arba ") + ".");
+    }
     return [
       [data.year + " m. mokesčių ataskaita", preliminaryNotice, data.mode].filter(Boolean).join("\n"),
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
@@ -388,7 +404,7 @@
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount),
         item.taxes != null ? "Mokesčiai už pirkinius per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
-      paragraph("Ką galėjau įsigyti už visų metų mokesčius ir įmokas?", comparisons),
+      paragraph(choicesHeading(data), comparisons),
       data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
       paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
@@ -421,6 +437,9 @@
       .tax-export-dialog h2.tax-export-title { font-size: 1.24rem; margin: 0; }
       .tax-export-header, .tax-export-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
       .tax-export-header { justify-content: space-between; margin-bottom: 9px; }
+      .tax-export-header .check-field { flex:1 1 152px; min-width:0; margin:0; gap:9px; font-size:.94rem; line-height:1.28; }
+      .tax-export-header .check-field p { margin:0 }
+      .tax-export-header button { margin-left:auto; }
       .tax-export-actions { margin-block: 12px; }
       .tax-export-actions .secondary-button, .tax-export-header .secondary-button { text-decoration: none; display: inline-grid; align-items: center; min-height: 40px; }
       .tax-export-actions a[aria-disabled="true"], .tax-export-actions button:disabled { opacity: .6; cursor: wait; }
@@ -465,7 +484,7 @@
     return paragraph;
   }
 
-  function makeDialog(title) {
+  function makeDialog(title, control) {
     installDialogStyles();
     const active = document.activeElement;
     const dialog = document.createElement("dialog");
@@ -473,11 +492,15 @@
     dialog.setAttribute("aria-label", title);
     const header = document.createElement("div");
     header.className = "tax-export-header";
-    const heading = document.createElement("h2");
-    heading.className = "tax-export-title";
-    heading.textContent = title;
+    if (control) header.append(control);
+    else if (control === undefined) {
+      const heading = document.createElement("h2");
+      heading.className = "tax-export-title";
+      heading.textContent = title;
+      header.append(heading);
+    }
     const closeButton = makeButton("Uždaryti");
-    header.append(heading, closeButton);
+    header.append(closeButton);
     dialog.append(header);
 
     function close() {
@@ -604,7 +627,14 @@
   }
 
   function open(fullData, shareFromReport, shareProduct) {
-    const { dialog, show } = makeDialog("Ataskaitos peržiūra");
+    const option = document.createElement("label");
+    option.className = "check-field";
+    const include = document.createElement("input");
+    include.type = "checkbox";
+    include.id = "full-report";
+    include.checked = true;
+    option.append(include, makeParagraph("Įtraukti kainų ir įstaigų palyginimus"));
+    const { dialog, show } = makeDialog("Išsami mokesčių ataskaita", fullData.comparison || fullData.institutions ? option : null);
     const { actions, status } = makeActions();
     const print = makeButton("Spausdinti arba išsaugoti PDF");
     print.classList.add("tax-export-primary");
@@ -670,14 +700,6 @@
       makeParagraph("Norėdamas išsaugoti PDF, spausdinimo lange pasirink PDF formatą."),
       actions, status, sharing, copy,
     );
-    const option = document.createElement("label");
-    option.className = "check-field";
-    const include = document.createElement("input");
-    include.type = "checkbox";
-    include.id = "full-report";
-    include.checked = true;
-    option.append(include, makeParagraph("Įtraukti kainų ir įstaigų palyginimus"));
-    if (fullData.comparison || fullData.institutions) dialog.append(option);
     dialog.append(preview, footer);
     document.body.append(printCopy);
     show();

@@ -9,6 +9,18 @@ const { comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRo
   require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRows })'
 );
 
+test('each alternative uses the entire annual amount and the same prices as the product cards', () => {
+  const example = (cents, purchases = []) => Array.from(priceReportRows(cents, purchases, 'd').example);
+  assert.deepEqual(example(985080), ['8 telefonus „iPhone 17“', '7 kompiuterius „MacBook Air“']);
+  assert.deepEqual(example(133233), ['1 telefoną „iPhone 17“', '1 kompiuterį „MacBook Air“']);
+  assert.deepEqual(example(1208900), ['11 telefonų „iPhone 17“', '9 kompiuterius „MacBook Air“']);
+  assert.deepEqual(example(10000), ['80,3 l pieno', '51,2 l dyzelino']);
+  const diesel = { key: 'diesel', quantity: 1, unitCost: 2, ownPrice: true, estimatedTax: 'excise' };
+  assert.deepEqual(example(10000, [diesel]), ['80,3 l pieno', '50 l dyzelino']);
+  assert.deepEqual(example(1), []);
+  assert.deepEqual(example(0), []);
+});
+
 test('divisible purchases are rounded down to the affordable tenth', () => {
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
   assert.equal(comparePrice(100, diesel).quantity, 0.5);

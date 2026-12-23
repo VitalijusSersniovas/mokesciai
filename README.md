@@ -35,7 +35,7 @@ Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js
 
 ## [Dalijimasis viena preke](https://vitalijussersniovas.github.io/mokesciai/#po-viena)
 
-Skiltyje „Ką galėjau įsigyti?“ pasirink „Po vieną prekę“. Kiekvienos prekės kiekis skaičiuojamas iš visos metinės mokesčių ir įmokų sumos. Paspausk prekės kortelę, jos nuotrauką krepšelyje arba prekę išsamioje ataskaitoje. Galėsi nukopijuoti nuorodą, dalytis ja socialiniuose tinkluose arba atsisiųsti paveikslą. Krepšelio kiekiai nepasikeis.
+Skiltyje „Ką galėjau įsigyti?“ pasirink „Po vieną prekę“. Kiekviena kortelė rodo atskirą pasirinkimą už visą metinę sumą. Pavyzdžiui, už 9 850,80 € galėtum nusipirkti 8 telefonus „iPhone 17“ arba 7 kompiuterius „MacBook Air“. Kiekių nesudėk. Krepšelyje sudedame visų pasirinktų prekių kainas. Paspausk prekės kortelę, jos nuotrauką krepšelyje arba prekę išsamioje ataskaitoje. Galėsi nukopijuoti nuorodą, dalytis ja socialiniuose tinkluose arba atsisiųsti paveikslą. Krepšelio kiekiai nepasikeis.
 
 [„MacBook Air“ kortelės pavyzdys](https://mokesciu-kortele.artfulhippo5.chatgpt.site/2026/d/laptop/1789922) rodo, kiek kompiuterių būtų galima įsigyti už 17 899,22 €. Mygtukas „Apskaičiuoti savo mokesčius“ atvers skaičiuoklę. Įrašęs savo pajamas, gavėjas pirmiausia matys pasirinktą prekę ir galės ją palyginti su kitomis.
 

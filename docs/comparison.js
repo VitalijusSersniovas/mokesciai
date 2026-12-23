@@ -243,19 +243,36 @@ function productCardUrl(price, total, scope) {
   return productCardOrigin + "/v2/2026/" + scope + "/" + id + "/" + total + override;
 }
 
+// Use the very same quantities as the cards, including any fuel price edits.
+const comparisonPlural = new Intl.PluralRules("lt-LT");
+function choiceExample(counts) {
+  const phone = counts.get("iphone"), laptop = counts.get("laptop");
+  function units(n, forms) {
+    return quantityFormat.format(n) + " " + forms[comparisonPlural.select(n)];
+  }
+  if (phone > 0 && laptop > 0) return [
+    units(phone, {one:"telefoną", few:"telefonus", other:"telefonų"}) + " „iPhone 17“",
+    units(laptop, {one:"kompiuterį", few:"kompiuterius", other:"kompiuterių"}) + " „MacBook Air“",
+  ];
+  const milk = counts.get("milk"), fuel = counts.get("diesel");
+  if (milk > 0 && fuel > 0) return [quantityFormat.format(milk) + " l pieno", quantityFormat.format(fuel) + " l dyzelino"];
+  return [];
+}
+
 function priceReportRows(total, purchases, scope) {
-  return {
-    items: pricedComparisons(purchases).map(price => {
-      const count = comparePrice(total, price);
-      return {
-        id: price.id,
-        url: productCardUrl(price, total, scope),
-        label: price.label,
-        shortLabel: price.label,
-        photo: price.photo,
-        quantity: price.tank ? tankCount(count.quantity) : count.value,
-        price: formatUnitPrice(price),
-      };
-    }),
-  };
+  const counts = new Map();
+  const items = pricedComparisons(purchases).map(price => {
+    const count = comparePrice(total, price);
+    counts.set(price.id, count.quantity);
+    return {
+      id: price.id,
+      url: productCardUrl(price, total, scope),
+      label: price.label,
+      shortLabel: price.label,
+      photo: price.photo,
+      quantity: price.tank ? tankCount(count.quantity) : count.value,
+      price: formatUnitPrice(price),
+    };
+  });
+  return {items, example:choiceExample(counts)};
 }

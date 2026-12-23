@@ -55,7 +55,7 @@ function installBasket(invalidate, shareItem) {
     art.append(option);
   }
   let amounts = new Map(), previous = null, automatic = true;
-  const intro = () => editing ? "Keisk kiekius arba pridėk prekių." : "";
+  const intro = () => editing ? "Keisk kiekius arba pridėk prekių." : "Čia sudedame visų pasirinktų prekių kainas.";
   let catalog = new Map(), totals = {total:0};
   let summary, customIndex = 0, expanded = false;
   const cards = new Map(), lines = new Map();

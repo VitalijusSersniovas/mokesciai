@@ -140,9 +140,12 @@ const data = {
 
 test('report dialog gives a direct HTML download and a separate print document', async () => {
   const { document, report, files, images, printCalls } = setup();
-  report.open({ ...data, comparison: { ...data.comparison, priceChecked: '2026-11-19' } });
+  report.open({ ...data, comparison: { ...data.comparison, example: ['82 l pieno', '50 vnt. kitos prekės'], priceChecked: '2026-11-19' } });
   const dialog = document.body.find((element) => element.tag === 'dialog');
   assert.equal(dialog.attributes.get('open'), '');
+  assert.equal(dialog.attributes.get('aria-label'), 'Išsami mokesčių ataskaita');
+  assert.equal(dialog.find(element => element.textContent === 'Ataskaitos peržiūra'), undefined);
+  assert.equal(dialog.find(element => element.id === 'full-report').checked, true);
   const download = dialog.find((element) => element.textContent === 'Atsisiųsti HTML');
   assert.equal(download.attributes.get('aria-disabled'), 'true');
   assert.equal(download.href, undefined);
@@ -170,7 +173,7 @@ test('report dialog gives a direct HTML download and a separate print document',
     './media/palyginimai-paslaugos.webp 0,512',
   ]);
   assert.doesNotMatch(html, /src="\.\/media\//u);
-  const comparisonAt = html.indexOf('Ką galėjau įsigyti už visų metų mokesčius ir įmokas?');
+  const comparisonAt = html.indexOf('Ką galėjau nusipirkti už 100,00 €?');
   assert.ok(comparisonAt > html.indexOf('tax-report-annual-tax-heading'));
   assert.ok(comparisonAt < html.indexOf(data.budget.title));
   const footer = dialog.find((element) => element.className === 'tax-export-footer');
@@ -178,7 +181,8 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(footer.find((element) => element.textContent === 'Atsisiųsti HTML'), download);
   assert.ok(footer.find((element) => element.textContent === 'Pasidalyti su draugu'));
   assert.ok(footer.find((element) => element.textContent === 'Ataskaitos tekstas kopijavimui'));
-  assert.ok(html.indexOf('Tavo sumokėti mokesčiai ir draudimo įmokos per metus') < html.indexOf('class="print-actions"'));
+  assert.match(html, /Visi su tavimi susiję mokesčiai/u);
+  assert.ok(html.indexOf('Visi su tavimi susiję mokesčiai') < html.indexOf('class="print-actions"'));
 
   await dialog.find((element) => element.textContent === 'Spausdinti arba išsaugoti PDF').click();
   assert.equal(printCalls(), 1);
@@ -186,6 +190,15 @@ test('report dialog gives a direct HTML download and a separate print document',
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   assert.match(printCopy.innerHTML, /src="data:image\/jpeg;base64,/u);
   assert.doesNotMatch(printCopy.innerHTML, comparisonDates);
+  const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
+  assert.ok(text.includes('82 l pieno arba 50 vnt. kitos prekės.'));
+  assert.ok(text.includes('Kiekių nesudėk.'));
+  for (const markup of [preview.innerHTML, printCopy.innerHTML, html]) {
+    assert.match(markup, /82 l pieno<\/strong> <span>arba<\/span> <strong>50 vnt\. kitos prekės/u);
+    assert.ok(markup.includes('Kiekių nesudėk.'));
+    assert.ok(markup.includes('<span class="choice-or">arba </span>50 vnt.'));
+    assert.ok(!markup.includes('<span class="choice-or">arba </span>0 vnt.'));
+  }
   await dialog.close();
   assert.equal(document.body.classes.has('tax-export-printing'), false);
   assert.equal(document.body.children.length, 0);
@@ -428,7 +441,7 @@ test('calculation caveat accompanies the result in the preview, PDF, HTML and sh
   for (const markup of [preview.innerHTML, printCopy.innerHTML, await files[0].text()]) {
     assert.match(markup, /<p class="tax-report-caveat"><strong>Skaičiavimo pastaba\.<\/strong> Daliai pirkinių PVM neapskaičiuotas\. Cigarečių akcizas rodomas kaip apatinė riba\. &lt;Pastaba&gt;<\/p>/u);
     assert.doesNotMatch(markup, /<Pastaba>/u);
-    assert.ok(markup.indexOf('apatinė riba') < markup.indexOf('Tavo sumokėti mokesčiai ir draudimo įmokos per metus'));
+    assert.ok(markup.indexOf('apatinė riba') < markup.indexOf('Visi su tavimi susiję mokesčiai'));
   }
   const fullText = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   assert.ok(fullText.includes('Skaičiavimo pastaba. ' + caveat));

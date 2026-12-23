@@ -710,15 +710,9 @@ function renderAllocation(totals) {
   }));
 }
 
-function annualHeading(){
+function annualHeading() {
   if (result.mode === "none" || (result.mode === "pension" && result.hasExpenses)) return "Mokesčiai už pirkinius per metus";
-  const label = {
-    wages:"Mokesčiai nuo tavo atlyginimo", paid:"Tavo nurodyti mokesčiai ir įmokos",
-    self:"Individualios veiklos mokesčiai ir įmokos", dividends:"Mokesčiai nuo dividendų",
-    pension:"Mokesčiai nuo pensijos",
-  }[result.mode] || "Mokesčiai nuo pajamų";
-  return [label, result.employer?.cents != null && "darbdavio įmoka už tave", result.hasExpenses && "mokesčiai už pirkinius"]
-    .filter(Boolean).join(" + ");
+  return "Visi su tavimi susiję mokesčiai";
 }
 
 function cardScope() {
@@ -734,14 +728,7 @@ function renderResult() {
   const { lines, total, gpm, vsd, psd } = totals;
   const caveats = purchaseCaveats();
   const automatic = isEstimatedIncome();
-  const [basis, ...additions] = annualHeading().split(" + ");
-  const heading = element("result-heading");
-  heading.textContent = basis;
-  for (const extra of additions) {
-    const line = document.createElement("span");
-    line.textContent = " + " + extra;
-    heading.append(line);
-  }
+  element("result-heading").textContent = annualHeading();
   element("total-amount").textContent = "≈ " + roundedMoney(total);
   element("total-amount").title = money(total);
   element("purchase-nudge").hidden = result.hasExpenses;

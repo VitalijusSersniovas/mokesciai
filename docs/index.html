@@ -21,20 +21,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223j">
-  <link rel="stylesheet" href="./basket.css?v=20261223j">
-  <script src="./tax-model.js?v=20261223j" defer></script>
-  <script src="./spending-data.js?v=20261223j" defer></script>
-  <script src="./insurance-spending.js?v=20261223j" defer></script>
-  <script src="./purchases.js?v=20261223j" defer></script>
-  <script src="./report.js?v=20261223j" defer></script>
-  <script src="./comparison.js?v=20261223j" defer></script>
-  <script src="./basket.js?v=20261223j" defer></script>
-  <script src="./basket-link.js?v=20261223j" defer></script>
-  <script src="./basket-ui.js?v=20261223j" defer></script>
-  <script src="./share-card.js?v=20261223j" defer></script>
-  <script src="./sharing.js?v=20261223j" defer></script>
-  <script src="./calculator.js?v=20261223j" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223k">
+  <link rel="stylesheet" href="./basket.css?v=20261223k">
+  <script src="./tax-model.js?v=20261223k" defer></script>
+  <script src="./spending-data.js?v=20261223k" defer></script>
+  <script src="./insurance-spending.js?v=20261223k" defer></script>
+  <script src="./purchases.js?v=20261223k" defer></script>
+  <script src="./report.js?v=20261223k" defer></script>
+  <script src="./comparison.js?v=20261223k" defer></script>
+  <script src="./basket.js?v=20261223k" defer></script>
+  <script src="./basket-link.js?v=20261223k" defer></script>
+  <script src="./basket-ui.js?v=20261223k" defer></script>
+  <script src="./share-card.js?v=20261223k" defer></script>
+  <script src="./sharing.js?v=20261223k" defer></script>
+  <script src="./calculator.js?v=20261223k" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -283,7 +283,7 @@
 
       <section class="result-card paper" id="personal-result" aria-labelledby="result-heading">
         <div class="total-card" id="tax-total-card">
-          <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai nuo tavo atlyginimo</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
+          <div class="total-top"><h2 id="result-heading" tabindex="-1">Visi su tavimi susiję mokesčiai</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
           <div class="total-amount" id="total-amount">—</div>
           <p id="result-caption"><span id="daily-label"></span> <strong id="daily-amount"></strong></p>
         </div>
@@ -339,8 +339,10 @@
                 <button id="show-products" type="button" aria-controls="po-viena" aria-pressed="false">Po vieną prekę</button>
               </div>
               <section id="po-viena" aria-label="Kiek galėjau įsigyti už visą sumą?" hidden>
-                <p class="field-help">Kiekvienai prekei skiriama visa metų suma. Spausk prekę, jei nori pasidalyti rezultatu.</p>
-                <ul id="single-products"></ul>
+                <h3 id="choice-heading"></h3>
+                <p id="choice-example" hidden><strong></strong><span>arba</span><strong></strong></p>
+                <p id="choice-note" class="field-help">Kiekviena kortelė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.</p>
+                <ul id="single-products" aria-labelledby="choice-heading" aria-describedby="choice-note"></ul>
                 <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visas prekes</button>
               </section>
               <p class="field-help" id="basket-intro"></p>
@@ -720,7 +722,7 @@
         <details class="method-card" id="krepselio-metodika">
           <summary>Krepšelis ir dalijimasis</summary>
           <p>Elektrai taikome 2026 m. vienos laiko zonos visuomeninio plano „Standartinis“ tarifų vidurkį. Pirmąjį pusmetį kaina buvo 0,22 €/kWh, antrąjį – 0,24 €/kWh, vidurkis – 0,23 €/kWh. Kitoms prekėms ir paslaugoms pateikiame 2026 m. surinktus kainų pavyzdžius.</p>
-          <p>Krepšelio biudžetas lygus apskaičiuotai metinei mokesčių ir įmokų sumai. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Krepšelyje sudedame visų pasirinktų prekių kainas. Išsamios ataskaitos palyginimuose kiekvienai prekei skiriame visą sumą.</p>
+          <p>Krepšelio biudžetas lygus apskaičiuotai metinei mokesčių ir įmokų sumai. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Krepšelyje sudedame visų pasirinktų prekių kainas. Ataskaitoje rodome, kiek galėtum nusipirkti, jei visą sumą išleistum tik vienai prekių rūšiai.</p>
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
           <p>Pakeitus pajamas arba išlaidas, automatinis pasiūlymas pasikeičia. Savo pasirinktus kiekius išlaikai. Jei viršiji sumą, gali mažinti kiekius pats arba pritaikyti juos automatiškai.</p>
           <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Įrašius savo litro kainą, ji taikoma ir 50 litrų bako kainai. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
