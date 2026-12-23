@@ -55,7 +55,7 @@ const insurancePlans = {
   2026: { vsd: vsdfPlan2026, psd: psdfPlan2026, vsdUrl: vsdf2026Source, psdUrl: psdf2026Source },
   2027: { vsd: vsdfPlan2027, psd: psdfPlan2027, vsdUrl: vsdf2027Source, psdUrl: psdf2027Source },
 };
-function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025 }) {
+function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025, contributionYear = year }) {
   const reference = fixed || mode === "none";
   const byVsdRate = !reference && (mode === "wages" || mode === "self");
   const plan = insurancePlans[year];
@@ -64,11 +64,12 @@ function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025 })
   const psdPlan = plan ? psdfExpenseWeights.map(([label, , note], i) => [label, plan.psd[i], note]) : psdfExpenseWeights;
   const vsdTotal = reference ? 10_000 : vsd;
   const psdTotal = reference ? 10_000 : psd;
+  // Personal VSD uses the contribution year. Spending uses the budget year.
   const vsdNote = byVsdRate
-    ? `${year} m. VSD tarifą sudaro 8,72 % įmokų bazės pensijų draudimui, 1,99 % ligos draudimui ir 1,81 % motinystės draudimui.`
+    ? `${contributionYear} m. VSD tarifą sudaro 8,72 % įmokų bazės pensijų draudimui, 1,99 % ligos draudimui ir 1,81 % motinystės draudimui.`
     : "Pavyzdys pagal „Sodros“ fondo " + (plan ? year + " m. planą." : "2025 m. sąnaudų proporcijas.") + " Fondas taip pat gauna darbdavių įmokas ir valstybės biudžeto lėšas.";
   const manualNote = !reference && !byVsdRate ? " Įvestos VSD įmokos sudėtis priklauso nuo draudimo rūšies." : "";
-  const personalVsdSource = mode === "self" && year !== 2027 ? selfVsdSource : employeeVsdSources[year];
+  const personalVsdSource = mode === "self" && contributionYear !== 2027 ? selfVsdSource : employeeVsdSources[contributionYear];
 
   return [
     {
@@ -78,7 +79,7 @@ function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025 })
       reference,
       note: vsdNote + manualNote,
       rows: insuranceRows(vsdTotal, byVsdRate ? personalVsdWeights : vsdPlan),
-      sourceName: byVsdRate ? `Socialinis draudimas · ${year} m. tarifai` : plan ? "„Sodra“ · " + year + " m. VSDF planas" : "„Sodra“ · 2025 m. fondo sąnaudos",
+      sourceName: byVsdRate ? `Socialinis draudimas · ${contributionYear} m. tarifai` : plan ? "„Sodra“ · " + year + " m. VSDF planas" : "„Sodra“ · 2025 m. fondo sąnaudos",
       sourceUrl: byVsdRate ? personalVsdSource : plan?.vsdUrl ?? vsdfSource,
     },
     {

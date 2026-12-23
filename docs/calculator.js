@@ -13,7 +13,7 @@ const staleResult = element("stale-result");
 const priceChecked = element("comparison-checked");
 priceChecked.dateTime = priceChecked.textContent = comparisonPriceChecked;
 const shoppingBasket = installBasket(() => resultCardSharing.reset());
-const taxYear = currentBudget.year;
+const taxYear = calculationYear;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
 const calculatedParts = {
@@ -137,7 +137,7 @@ const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), ele
 const personalResult = element("personal-result");
 
 function renderIncomeMode() {
-  element("child-relief").hidden = !["wages", "self"].includes(incomeMode.value);
+  element("child-relief").hidden = !incomeTaxRules(taxYear).monthlyChildAllowance || !["wages", "self"].includes(incomeMode.value);
   ["wages", "pension", "dividends", "self", "paid"].forEach((mode) => {
     element(mode + "-panel").hidden = incomeMode.value !== mode;
   });
@@ -218,6 +218,7 @@ function updateFromForm({target, type}) {
 }
 
 function readChildMonths() {
+  if (!incomeTaxRules(taxYear).monthlyChildAllowance) return 0;
   const children = readField(element("children-count"), { integer: true, max: 100 }) ?? 0;
   const partial = readField(element("children-months"), { integer: true, max: 1200 }) ?? 0;
   return children * 12 + partial;
@@ -371,22 +372,23 @@ function renderPurchaseRow(row, data) {
   name.textContent = data.name;
   const amounts = document.createElement("dl");
   amounts.className = "annual-prices";
-  for (const [label, amount] of data.amounts) {
+  for (const [index, [, amount]] of data.amounts.entries()) {
     const pair = document.createElement("div");
     const key = document.createElement("dt");
-    key.textContent = label;
+    key.textContent = index === 0 ? "Su mokesčiais" : "Be mokesčių";
     const val = document.createElement("dd");
     val.textContent = amount;
     pair.append(key, val);
     amounts.append(pair);
   }
-  row.append(name, amounts);
+  if (row.id !== "purchase-total") row.append(name);
+  row.append(amounts);
   if (data.taxes != null) {
     const difference = document.createElement("div");
     difference.className = "purchase-tax-difference";
     const total = document.createElement("strong");
     total.textContent = data.taxes;
-    difference.append("Pirkinių mokesčiai per metus", total);
+    difference.append("PVM ir akcizai", total);
     row.append(difference);
   }
   if (data.note) {
@@ -404,9 +406,7 @@ function renderPurchaseSummary(caveats) {
   element("purchase-detail").hidden = singlePrice;
   element("purchase-results").replaceChildren(...(singlePrice ? [] : result.purchases).map(item =>
     renderPurchaseRow(document.createElement("li"), purchaseResultRow(item))));
-  renderPurchaseRow(element("purchase-total"), singlePrice
-    ? {...result.purchaseTotal, name: result.purchases[0].name + " per metus"}
-    : result.purchaseTotal);
+  renderPurchaseRow(element("purchase-total"), result.purchaseTotal);
   const warning = element("result-warning");
   warning.hidden = !result.hasExpenses || !caveats;
   warning.textContent = caveats;
@@ -490,9 +490,9 @@ function breakdownRowDetail(row) {
 }
 
 function renderIncomeBreakdown({ total, gpm, vsd, psd }) {
-  const funds = buildInsuranceBreakdown({ mode: result.mode, vsd, psd, fixed: showFundShares, year: result.year });
+  const funds = buildInsuranceBreakdown({ mode: result.mode, vsd, psd, fixed: showFundShares, contributionYear: result.year, year: currentBudget.year });
   const reference = funds[0].reference;
-  const incomeTax = buildGpmBreakdown(reference ? null : gpm, result.year);
+  const incomeTax = buildGpmBreakdown(reference ? null : gpm, currentBudget.year);
   if (!reference && gpm === null) {
     incomeTax.note = "GPM įvestas kartu su kitais mokesčiais. Čia pateikiamos bendros GPM proporcijos. " + incomeTax.note;
   }
@@ -502,7 +502,7 @@ function renderIncomeBreakdown({ total, gpm, vsd, psd }) {
   basisButton.textContent = reference ? "Rodyti mano sumas" : "Rodyti bendras proporcijas";
   element("contrib-heading").textContent = reference ? "Bendros GPM, VSD ir PSD proporcijos" : "GPM, VSD ir PSD dalis bendroje sumoje";
   if (reference) {
-    intro.textContent = "GPM paskirstymą vertiname pagal " + result.year + " m. biudžeto tvarką. VSD ir PSD skaičiavimo šaltiniai pateikti prie kiekvienos įmokos.";
+    intro.textContent = "GPM paskirstymą vertiname pagal " + currentBudget.year + " m. biudžeto tvarką. VSD ir PSD skaičiavimo šaltiniai pateikti prie kiekvienos įmokos.";
   } else {
     const amount = document.createElement("strong");
     amount.textContent = money(total);
@@ -594,7 +594,7 @@ function renderAnnualIncome() {
 function resultYearContext() {
   const scope = result.mode === "none" ? "Tik įvesti pirkiniai." : !result.hasExpenses ? "Tik pajamos." : "Pagal įvestas pajamas ir pirkinius.";
   return [scope, employerContext(),
-    "Preliminarus " + result.year + " m. skaičiavimas. Mėnesio sumas dauginame iš 12. Paskirstymas pagal 2026 m. gruodžio 22 d. Seimo priimtą 2027–2029 m. biudžetą ir 2027 m. planų įverčius."].filter(Boolean).join(" ");
+    "Mėnesio sumas dauginame iš 12 ir taikome " + result.year + " m. tarifus. Kaip pasiskirstytų ši suma, parodome pagal " + currentBudget.year + " m. biudžeto planą."].filter(Boolean).join(" ");
 }
 
 function renderChart(lines, total) {
@@ -785,7 +785,7 @@ function reportData(includePurchases) {
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
     rows: lines.map((line) => [line.label, money(line.cents)]),
-    institutions: includePurchases ? { rows: institutionBudgetRows().map(({name, annual}) => ({name, annual})) } : null,
+    institutions: includePurchases ? { year: currentBudget.year, rows: institutionBudgetRows().map(({name, annual}) => ({name, annual})) } : null,
     caveats: purchaseCaveats(),
     url: publicCalculatorUrl,
   };
@@ -996,12 +996,6 @@ renderCatalogSources(element("catalog-sources"));
 window.renderPurchaseMethods(taxYear, element("product-method-list"), element("gas-method-rates"));
 for (const link of document.querySelectorAll('a[href="#metodika"], a[href="#tavo-skaiciavimas"]')) {
   link.addEventListener("click", () => expandFieldDetails(element(link.hash.slice(1))));
-}
-for (const [date, , , , slug] of fuelWeek) {
-  const link = document.createElement("a");
-  link.href = "https://www.ena.lt/Naujiena/" + slug + "/";
-  link.textContent = "LEA · " + date;
-  element("fuel-sources").append(link);
 }
 calculateResult();
 openLinkedSection();

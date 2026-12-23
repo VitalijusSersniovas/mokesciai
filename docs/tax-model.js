@@ -42,6 +42,19 @@ function fuelFor2027(rows) {
 const currentFuel = fuelSnapshot(fuelWeek);
 const modelFuel = fuelFor2027(fuelWeek);
 
+// Keep the completed purchase periods independent of the weekly feed and budget plan.
+const calculationYear = 2026;
+const annualFuel2026 = {
+  euroPerLitre: { petrol: 1.72, diesel: 1.95, gas: 0.82 },
+  date: "2026-11-30", period: "2026 m. sausis–lapkritis",
+  description: "Lietuvos energetikos agentūra · 2026 m. sausis–lapkritis",
+  url: "https://www.ena.lt/uploads/2026-EDAC/2026-12-LEA_METU_APZVALGA_20261207.pdf#page=21",
+  gasSource: {
+    name: "„Akcijos.lt“ · 2026 m. sausio–lapkričio mėnesinių kainų vidurkis",
+    url: "https://akcijos.lt/kuro-kainos/statistika?kuras=dujos-snd",
+  },
+};
+
 const currency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
 const shortCurrency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const money = (cents) => currency.format(cents / 100);
@@ -58,7 +71,7 @@ function toCents(euros) {
 }
 
 // Historical helpers preserve the inputs of existing saved calculations.
-// The calculator always passes the year of the active spending model.
+// The calculator provides its own tax year, independently of the spending plan.
 const defaultIncomeTaxYear = 2025;
 const vdu2027 = 2522.15;
 const mma2027 = 1245;

@@ -14,8 +14,28 @@ const { toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWa
 
 test('the allocation heading is the same in the calculator and exported reports', () => {
   const budget = personalBudget({total: 30000, vsd: 10000, psd: 2000});
-  assert.equal(budget.title, 'Kur preliminariai nukeliauja tavo sumokėti mokesčiai?');
+  assert.equal(budget.title, 'Kaip pasiskirstytų tavo mokesčiai pagal 2027 m. planą?');
   assert.ok(read('index.html').includes('<h2>' + budget.title + '</h2>'));
+  assert.ok(read('calculator.js').includes('title: budget.title'));
+});
+
+test('the 2026 personal calculation and the 2027 spending scenario have independent years', () => {
+  const script = read('calculator.js');
+  const { taxYear, planYear } = vm.runInNewContext(read('tax-model.js') + read('spending-data.js')
+    + script.match(/const taxYear = [^;]+;/)[0] + '({ taxYear, planYear: currentBudget.year })');
+  assert.equal(taxYear, 2026);
+  assert.equal(planYear, 2027);
+  const [vsd, psd] = buildInsuranceBreakdown({ mode: "wages", vsd: 12520, psd: 6980, year: planYear, contributionYear: taxYear });
+  assert.match(vsd.sourceName, /2026/);
+  assert.match(psd.sourceName, /2027/);
+  assert.equal(vsd.rows.reduce((sum, item) => sum + item.cents, 0), 12520);
+  assert.equal(psd.rows.reduce((sum, item) => sum + item.cents, 0), 6980);
+  assert.match(script, /buildInsuranceBreakdown\(\{[^}]*year: currentBudget.year/);
+  assert.match(script, /buildGpmBreakdown\(reference \? null : gpm, currentBudget.year\)/);
+  assert.match(script, /!incomeTaxRules\(taxYear\).monthlyChildAllowance/);
+  assert.match(read('index.html'), /id="result-period-label">2026 m\./);
+  assert.doesNotMatch(read('index.html') + read('basket-ui.js'), /Dar gali išleisti|Metinės kainos pagal kiekvieną pirkinį/);
+  assert.match(read('basket-ui.js'), /over \? "Trūksta" : "Dar liktų"/);
 });
 
 test('money rounds decimal half-cents upward', () => {
@@ -239,11 +259,11 @@ test('purchasing benchmarks apply the full amount separately to each price', () 
   assert.equal(comparePrice(868327, phone).quantity, 7);
   assert.equal(comparePrice(868327, referencePrices.find((price) => price.label === 'Skalbyklė')).quantity, 26);
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
-  assert.equal(diesel.cents, 217);
-  assert.equal(comparePrice(868327, diesel).quantity, 4001.5);
+  assert.equal(diesel.cents, 195);
+  assert.equal(comparePrice(868327, diesel).quantity, 4452.9);
   assert.equal(comparePrice(109899, phone).remaining, 109899);
-  assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 16.3);
-  assert.ok(referencePrices.every((price) => price.source.date.startsWith(price.id === 'power' ? '2027' : '2026')));
+  assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 21);
+  assert.ok(referencePrices.every((price) => price.source.date.startsWith('2026')));
 });
 
 test('VSD and PSD use their own sources and allocated rows reconcile to the cent', () => {

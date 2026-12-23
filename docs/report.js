@@ -6,7 +6,7 @@
   const annualTaxHeading = data => data.includesEmployer
     ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
     : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
-  const institutionHeading = "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
+  const institutionHeading = data => data?.year ? data.year + " m. įstaigų finansavimas vienam gyventojui" : "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
     "./media/palyginimai-maistas.webp",
@@ -150,7 +150,7 @@
   function reportInstitutionBudgets(institutions) {
     if (!institutions?.rows.length) return "";
     return `<section aria-labelledby="tax-report-institutions-heading">
-      <h2 id="tax-report-institutions-heading">${institutionHeading}</h2>
+      <h2 id="tax-report-institutions-heading">${escapeHtml(institutionHeading(institutions))}</h2>
       <ul class="tax-report-institutions" role="list">
         ${institutions.rows.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
@@ -382,7 +382,7 @@
       ].filter(Boolean).join("\n"))),
       paragraph("Ką galėjau įsigyti už visų metų mokesčius ir įmokas?", comparisons),
       data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
-      paragraph(institutionHeading, (data.institutions?.rows ?? []).map(item =>
+      paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
       methodology ? "Metodika ir šaltiniai · " + methodology : "",
     ].filter(Boolean).join("\n\n");

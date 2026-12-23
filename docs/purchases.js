@@ -69,14 +69,15 @@ function purchaseTotalRow(items) {
       cigarettes: { specificPerPack: 1.852, minimumPerPack: 2.994 },
     },
     2026: {
-      fuelPrices: currentFuel.euroPerLitre,
-      fuelReference: currentFuel.description,
-      fuelSource: currentFuel.url,
+      fuelPrices: annualFuel2026.euroPerLitre,
+      fuelReference: annualFuel2026.description,
+      fuelSource: annualFuel2026.url,
       reducedVat: 12,
       heatingVat: 21,
-      // VMI 2026 m. tarifai. Dyzelinui nuo birželio 16 d. vėl taikoma 500 €/1 000 l pastovioji dalis.
+      // VMI. 2026-04-16 through 2026-06-15 inclusive, assuming equal litres per day.
       excise: {
         ...fuelExcise[2026],
+        diesel: (304 * fuelExcise[2026].diesel + 61 * 0.5036) / 365,
         homeGas: 0.50, sweetLight: 0.074, sweetHigh: 0.21,
         beer: 0.1274, beerReduced: 0.0637, lightWine: 1.48, wine: 2.96,
         intermediate: 3.65, intermediateAbove15: 4.11, spirits: 0.313,
@@ -129,6 +130,8 @@ function purchaseTotalRow(items) {
         source: {name: "„SmartAkcija“ · 30 dienų kainos vidurkis", url: "https://smartakcija.lt/product/vermutas-italiana-rosso-14-5-1-l"} },
       spirits: { price: 11.70, size: 0.5, unit: "l", description: "40 % degtinė",
         source: {name: "„SmartAkcija“ · 30 dienų kainos vidurkis", url: "https://smartakcija.lt/product/degtine-lithuanian-vodka-originali-40-0-5l"} },
+      liquid: { price: 24, size: 10, unit: "ml",
+        source: {name: "TV3 · 10 ml buteliuko kainos įvertis, 2026-02-16", url: "https://www.tv3.lt/naujiena/verslas/lietuviai-piktinasi-pamate-kainas-vardija-kiek-brango-ju-megstami-produktai-n1493913"} },
       heated: { price: 5.40, size: 20, unit: "vnt.", description: "20 kaitinamojo tabako lazdelių pakelis",
         source: {name: "TV3 · vienas kainos pavyzdys, 2026-02-16", url: "https://www.tv3.lt/naujiena/verslas/lietuviai-piktinasi-pamate-kainas-vardija-kiek-brango-ju-megstami-produktai-n1493913"} },
       beer: { price: 1.59, size: 0.5, unit: "l", description: "Vietinės gamybos alus parduotuvėje", source: numbeoRetailSource },
@@ -145,9 +148,9 @@ function purchaseTotalRow(items) {
 
   // Estimate the cost at unchanged pre-tax prices, never apply the delta to a
   // visitor's actual price. Round retail packages before converting to units.
-  function projectedExample(key, factor = 1, baseYear = 2026) {
+  function projectedExample(key, factor = 1, baseYear = 2026, targetYear = 2027) {
     const sample = examplePrices[baseYear][key];
-    const current = purchaseRules[baseYear], next = purchaseRules[2027];
+    const current = purchaseRules[baseYear], next = purchaseRules[targetYear];
     let price;
     if (key === "cigarettes") {
       const excise = Math.max(current.cigarettes.minimumPerPack,
@@ -161,8 +164,10 @@ function purchaseTotalRow(items) {
     }
     return {...sample, price: toCents(price) / 100, basePrice: sample.price, baseYear,
       description: key === "cigarettes" ? "20 cigarečių pakelio įvertis" : sample.description,
-      source: {...sample.source, name: "2027 m. įvertis pagal ankstesnę kainą · " + sample.source.name}};
+      source: {...sample.source, name: targetYear + " m. įvertis pagal ankstesnę kainą · " + sample.source.name}};
   }
+  examplePrices[2026].tobacco = projectedExample("tobacco", 1, 2025, 2026);
+  examplePrices[2026].beerReduced = examplePrices[2026].beer;
   examplePrices[2027] = {
     beer: projectedExample("beer", 5), wine: projectedExample("wine"),
     sweetLight: projectedExample("sweetLight"), sweetHigh: projectedExample("sweetHigh"),
@@ -179,7 +184,7 @@ function purchaseTotalRow(items) {
 
   function getPriceExample(key, year) {
     const { fuelPrices, fuelReference, fuelSource } = purchaseRules[year];
-    const source = { name: fuelReference, url: fuelSource };
+    const source = key === "gas" && year === 2026 ? annualFuel2026.gasSource : { name: fuelReference, url: fuelSource };
     if (fuelPrices[key]) {
       return { price: fuelPrices[key], size: 1, unit: "l", source };
     }
@@ -192,13 +197,13 @@ function purchaseTotalRow(items) {
   const exampleNumber = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 6 });
   const formatFuelQuantity = (quantity) => (quantity < 0.1 ? amountFormat : quantityFormat).format(quantity);
 
-  // VERT, Ignitis, 2026-07-01 – 2026-12-31. Both components include VAT.
+  // VERT, Ignitis, 2026. Equal monthly volume in both halves, including VAT.
   // A bill alone does not determine the contract. In overlapping ranges,
   // prefer the lower consumption band unless the visitor selects another.
   const gasPlans = [
-    {max:300, fixed:1.17, rate:0.93, label:"I · iki 300 m³ per metus"},
-    {max:20000, fixed:3.99, rate:0.69, label:"II · 301–20 000 m³ per metus"},
-    {max:Infinity, fixed:3.99, rate:0.66, label:"III · virš 20 000 m³ per metus"},
+    {max:300, fixed:1.17, rate:0.91, label:"I · iki 300 m³ per metus"},
+    {max:20000, fixed:3.99, rate:0.67, label:"II · 301–20 000 m³ per metus"},
+    {max:Infinity, fixed:3.99, rate:0.64, label:"III · virš 20 000 m³ per metus"},
   ];
   // VERT, 2027 H1 (the latest published regulated tariff on 2026-12-23).
   const gasPlans2027 = gasPlans.map((plan, i) => ({...plan, rate: [1.29, 1.01, 0.97][i]}));
@@ -351,6 +356,8 @@ function purchaseTotalRow(items) {
     const priceCents = price === null ? null : toCents(price);
     const taxExceedsPrice = priceCents !== null && exciseCents + vatCents > priceCents;
     const hasCigaretteQuantity = key === "cigarettes" && !missingExcise;
+    // The annual diesel rate assumes equal daily volumes, even with a known price.
+    if (key === "diesel" && rules === purchaseRules[2026]) estimatedTax = "excise";
     if (key === "gas" && rules.fuelPrices.gas && quantity !== null) {
       estimate += (estimate ? " " : "") + "Dujų svoriui taikytas apytikslis 0,53 kg/l tankis.";
       if (!estimatedTax) estimatedTax = "excise";
@@ -418,16 +425,14 @@ function purchaseTotalRow(items) {
 
   const quickChoices = {
     beer: [
-      ["beer", "Alus"], ["wine", "Vynas", "virš 8,5 %"],
-      ["lightWine", "Sidras ir vynas", "iki 8,5 %"], ["spirits", "Stiprieji gėrimai"],
-      ["intermediate", "Vermutas, portveinas ir panašūs gėrimai"],
+      ["beer", "Alus"], ["wine", "Vynas"], ["lightWine", "Sidras"], ["spirits", "Stiprieji"],
     ],
     cigarettes: [
       ["cigarettes", "Cigaretės"], ["heated", "Kaitinamasis tabakas"],
       ["liquid", "El. cigarečių skystis"], ["tobacco", "Rūkomasis tabakas"],
     ],
     "": [
-      ["gas", "Automobilių dujos"], ["publicTransport", "Viešasis transportas"],
+      ["publicTransport", "Viešasis transportas"],
       ["sweetLight", "Saldinti gėrimai", "mažiau nei 8 g cukraus / 100 ml"],
       ["sweetHigh", "Saldinti gėrimai", "8 g ar daugiau cukraus / 100 ml"],
     ],
@@ -454,7 +459,7 @@ function purchaseTotalRow(items) {
     const options = quickChoices[preset];
     if (!options) return { heading: shortNames[preset] || (products[preset] || services[preset]).label, value: preset };
     const heading = { beer: "Alkoholis", cigarettes: "Tabakas", "": "Kitos išlaidos" }[preset];
-    const wrapper = create("div", { className: "purchase-kinds" });
+    const wrapper = create("div", { className: preset === "beer" ? "purchase-kinds alcohol-kinds" : "purchase-kinds" });
     wrapper.setAttribute("role", "radiogroup");
     wrapper.setAttribute("aria-label", heading);
     const radios = options.map(([key, title, detail]) => {
@@ -636,6 +641,27 @@ function purchaseTotalRow(items) {
       refineTitle.append(refineIcon, refineText);
       const refineFields = create("div", { className: "purchase-fields" });
       refine.append(refineTitle, refineFields);
+      const finish = create("button", {type:"button", textContent:"Baigta", className:"finish-purchase", id:id+"-finish"});
+      const simpleAlcohol = preset === "beer";
+      if (simpleAlcohol) {
+        refine.className += " alcohol-edit";
+        const toggleText = create("span", { className:"edit-price", textContent:"Keisti" });
+        refineTitle.append(toggleText);
+        refine.addEventListener("toggle", () => {
+          toggleText.textContent = refine.open ? "Suskleisti" : "Keisti";
+        });
+        strength.input.addEventListener("input", updateAlcoholSummary);
+      }
+
+      function updateAlcoholSummary() {
+        const key = product.value;
+        const price = unitPrice.input.value.trim() || unitPrice.input.placeholder;
+        const strengthText = needsStrength(key, getRules())
+          ? (strength.input.value.trim() || "—") + " %"
+          : key === "wine" ? "virš 8,5 %" : "iki 8,5 %";
+        refineText.textContent = [price && price + " €/l", strengthText].filter(Boolean).join(" · ");
+      }
+
       const canChooseGas = preset === "homeGas" || !!product.select;
       if (canChooseGas) servicePrice.input.setAttribute("aria-describedby", priceExample.id);
 
@@ -717,6 +743,7 @@ function purchaseTotalRow(items) {
         unitPrice.input.placeholder = benchmark
           ? (key === "tobacco" ? exampleNumber : suggestedPrice).format(benchmark.price / benchmark.size)
           : "";
+        if (simpleAlcohol) updateAlcoholSummary();
       }
 
       function updateFields() {
@@ -756,11 +783,15 @@ function purchaseTotalRow(items) {
         primary.input.required = true;
         primary.input.placeholder = "Pvz., " + (byAmount ? examples.spending : examples.quantity);
         updatePurchaseExamples();
-        fields.replaceChildren(primary.wrapper, key === "other" ? vatRate.wrapper : unitPrice.wrapper);
+        fields.replaceChildren(primary.wrapper);
+        if (simpleAlcohol) fields.append(finish);
+        const priceFields = simpleAlcohol ? refineFields : fields;
+        if (simpleAlcohol) refine.hidden = false;
+        priceFields.append(key === "other" ? vatRate.wrapper : unitPrice.wrapper);
         if (needsStrength(key, rules)) {
           strength.input.placeholder = "Pvz., " + examples.strength;
           strength.input.required = true;
-          fields.append(strength.wrapper);
+          priceFields.append(strength.wrapper);
         }
       }
 
@@ -812,6 +843,7 @@ function purchaseTotalRow(items) {
         fold() {
           if (!row.open) return;
           renderLine();
+          if (simpleAlcohol) refine.open = false;
           row.open = false;
         },
         get focus() {
@@ -913,12 +945,15 @@ function purchaseTotalRow(items) {
         gasPlan.input.value = "auto";
         gasUnit.input.value = "m³";
         servicePrice.label.textContent = "Vidutinės mėnesio išlaidos";
-        for (const field of [quantity, price, unitPrice, strength, servicePrice, gasQuantity]) field.input.value = "";
+        if (!simpleAlcohol) quantity.input.value = "";
+        for (const field of [price, unitPrice, strength, servicePrice, gasQuantity]) field.input.value = "";
         usingSuggestedPrice = false;
         vatRate.input.value = product.value === "otherService" ? "" : "21";
         refine.open = false;
         if (getYear() >= 2026 && ["beer", "beerReduced", "spirits"].includes(product.value)) {
           strength.input.value = purchaseExamples[product.value].strength;
+        } else if (getYear() === 2026 && product.value === "intermediate") {
+          strength.input.value = "14,5";
         }
         updateFields();
       }
@@ -974,16 +1009,20 @@ function purchaseTotalRow(items) {
         if (refine.querySelector?.('[aria-invalid="true"]')) refine.open = true;
         showRow(row);
       });
-      const finish = create("button", {type:"button", textContent:"Baigta", className:"finish-purchase", id:id+"-finish"});
-      const actions = create("div", {className:"purchase-finish"});
-      actions.append(finish);
       bindFinish(row, line, finish, () => {
         if (!entry.hasEntry()) return remove.click();
         entry.fold();
       });
       row.append(line, header, fields);
       if (canChooseGas) row.append(priceExample, refine);
-      row.append(actions);
+      if (simpleAlcohol) {
+        fields.className += " alcohol-amount";
+        row.append(refine);
+      } else {
+        const actions = create("div", {className:"purchase-finish"});
+        actions.append(finish);
+        row.append(actions);
+      }
       rows.push(entry);
       listElement.append(row);
       if (preset) changeProduct();
@@ -1042,6 +1081,21 @@ function purchaseTotalRow(items) {
       row.append(create("strong", {textContent:label + ". "}));
       if (sample) {
         seen.add(sample);
+        if (key === "liquid" && year === 2026) {
+          row.id = "skyscio-kaina";
+          const rate = purchaseRules[year].excise.liquid;
+          const duty = toCents(rate * sample.size);
+          const vat = vatInPrice(sample.price, 21);
+          row.append(create("a", {textContent:"TV3 skelbtas 2026 m. kainos įvertis", href:sample.source.url}),
+            " – " + sample.size + " ml buteliukas už maždaug " + money(toCents(sample.price)) +
+            " (" + money(toCents(sample.price / sample.size)) + "/ml). Tikroji kaina gali skirtis. ",
+            create("a", {textContent:"Akcizas", href:"https://www.vmi.lt/evmi/akcizu-pakeitimai-nuo-2026-m."}),
+            " – " + money(toCents(rate)) + "/ml. Buteliuko kainoje yra " + money(duty) +
+            " akcizo ir " + money(vat) + " PVM. Be šių mokesčių jis kainuotų " +
+            money(toCents(sample.price) - duty - vat) + ".");
+          productList.append(row);
+          continue;
+        }
         if (key === "liquid" && year === 2027) {
           // The forecast is a VAT-inclusive retail example for one bottle.
           // Use the same excise rate and VAT extraction as the purchase form.

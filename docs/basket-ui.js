@@ -243,7 +243,7 @@ function installBasket(invalidate) {
     }
     const over = left < 0;
     const balance = money(Math.abs(left));
-    get("basket-left-label").textContent = get("basket-end-label").textContent = over ? "Trūksta" : "Dar gali išleisti";
+    get("basket-left-label").textContent = get("basket-end-label").textContent = over ? "Trūksta" : "Dar liktų";
     get("basket-left").textContent = get("basket-end").textContent = balance;
     get("basket-bar").dataset.over = get("basket-remaining").dataset.over = String(over);
     get("basket-meter-total").textContent = get("basket-spent").textContent = money(spent);

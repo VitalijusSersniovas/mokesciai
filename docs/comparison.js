@@ -1,6 +1,6 @@
 "use strict";
 
-const comparisonPriceChecked = modelFuel.date;
+const comparisonPriceChecked = annualFuel2026.date;
 const earlierRetailPriceCheck = "2026-11-19";
 
 const monthlyRetailSource = {
@@ -12,16 +12,16 @@ const monthlyRetailSource = {
 
 const fuelPriceSource = {
   name: "Lietuvos energetikos agentūra",
-  kind: modelFuel.projected ? "2027 m. įvertis pagal LEA kainas ir akcizo pokytį su PVM" : "Lietuvos degalinių mažmeninių kainų vidurkis",
-  date: modelFuel.period,
-  url: modelFuel.url,
+  kind: "Lietuvos degalinių mažmeninių kainų vidurkis",
+  date: annualFuel2026.period,
+  url: annualFuel2026.url,
 };
 
 const electricityPriceSource = {
   name: "Valstybinė energetikos reguliavimo taryba",
-  kind: "Visuomeninis tarifas nepažeidžiamiems vartotojams, su PVM",
-  date: "2027 m. sausis–birželis",
-  url: "https://vert.lt/Puslapiai/naujienos/2026-metai/2026-11-27/VERT-patvirtino-galutinius-visuomeninio-tiekimo-elektros-tarifus-isigaliosiancius-nuo-sausio-1-d.aspx",
+  kind: "Dviejų pusmečių visuomeninių tarifų vidurkis, su PVM",
+  date: "2026 m. sausis–gruodis",
+  url: "https://vert.lt/Puslapiai/naujienos/2026-metai/2026-05-27/patvirtinti-2026-m--antrojo-pusmecio-visuomeninio-elektros-tiekimo-tarifai.aspx",
 };
 
 // Single-SKU offers in cents. Link each retail sample to the product that was priced.
@@ -39,8 +39,8 @@ function comparisonOffer(id, photo, label, detail, type, cents, unit, name, url,
 const referencePrices = [
   { photo: 2, id: "milk", label: "Pienas", detail: "2,5 % riebumo, 2 l pakuotės", type: "Maistas", cents: (259 + 239) / 4, unit: "l",
     source: {name:"„Rimi“", kind:"Dviejų pieno kainų vidurkis. „Dvaro“ 2,59 € ir „Rokiškio naminis“ 2,39 € už 2 l.", date:"2026-12-21",url:"https://www.rimi.lt/e-parduotuve/lt/produktai/pieno-produktai-ir-kiausiniai/pienas/c/SH-11-8"} },
-  { photo: 4, id: "power", label: "Elektra", detail: "Visuomeninis tiekimas, vienos zonos planas „Standartinis“", type: "Energija", cents: 29.5, unit: "kWh", source: electricityPriceSource },
-  { photo: 3, id: "diesel", label: "Dyzelinas", type: "Degalai", cents: Math.round(modelFuel.euroPerLitre.diesel * 1000) / 10, unit: "l", source: fuelPriceSource },
+  { photo: 4, id: "power", label: "Elektra", detail: "Visuomeninis tiekimas, vienos zonos planas „Standartinis“", type: "Energija", cents: 23, unit: "kWh", source: electricityPriceSource },
+  { photo: 3, id: "diesel", label: "Dyzelinas", type: "Degalai", cents: Math.round(annualFuel2026.euroPerLitre.diesel * 1000) / 10, unit: "l", source: fuelPriceSource },
   { photo: 5, id: "dentist", label: "Danties plombavimas", detail: "Viena helio plomba", type: "Sveikata", cents: 8370, unit: "vnt.", whole: true, source: monthlyRetailSource },
   {
     photo: 7, id: "laptop", label: "Apple MacBook Air", detail: "13,6″, M5, 16 GB RAM, 512 GB SSD, sidabrinis (MDH74ZE/A)", type: "Technika", unit: "vnt.", whole: true,
@@ -50,7 +50,7 @@ const referencePrices = [
       ["Bigbox", 129899, "https://bigbox.lt/product/5408777-nesiojamas-kompiuteris-apple-macbook-air-13-apple-m5-10-cpu-8c-gpu16gb512gb-ssdsilverint-mdh74zea"],
     ]),
   },
-  { photo: 3, id: "petrol", label: "Benzinas", type: "Degalai", cents: Math.round(modelFuel.euroPerLitre.petrol * 1000) / 10, unit: "l", source: fuelPriceSource },
+  { photo: 3, id: "petrol", label: "Benzinas", type: "Degalai", cents: Math.round(annualFuel2026.euroPerLitre.petrol * 1000) / 10, unit: "l", source: fuelPriceSource },
   { photo: 0, id: "potatoes", label: "Bulvės", type: "Maistas", cents: 64, unit: "kg", source: monthlyRetailSource },
   { photo: 1, id: "pork", label: "Kiaulienos nugarinė", detail: "Be kaulo", type: "Maistas", cents: 484, unit: "kg", source: monthlyRetailSource },
   {

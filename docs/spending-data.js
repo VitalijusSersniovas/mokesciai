@@ -162,7 +162,7 @@ function personalBudget(totals, plan = currentBudget) {
     : plan.period + ". Savivaldybių GPM daliai taikome savivaldybių išlaidų proporcijas, likusiai sumai – valstybės biudžeto proporcijas. Tai iliustracija.")
     + (unknownGpm ? " GPM įvestas kartu su kitais mokesčiais, todėl jų savivaldybių dalies išskirti negalime." : "");
   return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal, insuranceCents: insurance, employerCents: employer, defence, areas,
-    title: "Kur preliminariai nukeliauja tavo sumokėti mokesčiai?",
+    title: "Kaip pasiskirstytų tavo mokesčiai pagal " + plan.year + " m. planą?",
     basis: "Mokesčiai be draudimo įmokų – " + money(taxes) + ".",
     insurance: [
       insurance ? "VSD ir PSD – " + money(insurance) + "." : "",

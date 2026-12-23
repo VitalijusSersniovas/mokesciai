@@ -10,7 +10,7 @@ const prices = fuelRows(model);
 const code = [model,read('comparison.js'),read('spending-data.js'),read('insurance-spending.js')].join('\n');
 const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,modelFuel,fuelFor2027})');
 
-test('published five-day prices are chronological and used for fuel cards and tanks', () => {
+test('refreshing the weekly feed leaves retrospective 2026 cards and tanks unchanged', () => {
   const last = prices.at(-1)[0];
   assert.deepEqual(mergeRows(prices,[],last), prices);
   assert.equal(applyRows(model,prices),model);
@@ -20,9 +20,11 @@ test('published five-day prices are chronological and used for fuel cards and ta
   const adjusted=(column,difference)=>Math.round(prices.reduce((s,d)=>s+d[column]+
     (d[0]<'2027-01-01' ? difference * 1.21 : 0),0)/5);
   assert.equal(api.modelFuel.euroPerLitre.gas,adjusted(3,86.2*0.53)/1000);
-  assert.equal(api.referencePrices.find(p=>p.label==='Benzinas').cents,adjusted(1,24)/10);
-  assert.equal(api.referencePrices.find(p=>p.label==='Dyzelinas').cents,adjusted(2,77.4)/10);
-  assert.equal(api.pricedComparisons()[0].cents,adjusted(2,77.4)*5);
+  assert.equal(api.modelFuel.euroPerLitre.petrol,adjusted(1,24)/1000);
+  assert.equal(api.modelFuel.euroPerLitre.diesel,adjusted(2,77.4)/1000);
+  assert.equal(api.referencePrices.find(p=>p.label==='Benzinas').cents,172);
+  assert.equal(api.referencePrices.find(p=>p.label==='Dyzelinas').cents,195);
+  assert.equal(api.pricedComparisons()[0].cents,195*50);
 });
 test('refresh reads the average for each fuel, rejects missing prices and foreign links', () => {
   const link='https://www.ena.lt/Naujiena/kdk-20261215/';

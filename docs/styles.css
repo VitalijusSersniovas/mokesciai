@@ -471,3 +471,22 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .category { padding-inline:6px; gap:6px; font-size:.82rem }
   .category svg { width:20px; height:20px }
 }
+
+/* Food first, then three fuels together and three other categories. */
+.category-grid [data-add="food"] { grid-column:1/-1; min-height:51px; flex-direction:row; justify-content:center }
+#purchase-total { border-top:0; padding-bottom:0 }
+#purchase-detail { margin-top:3px }
+.alcohol-kinds { grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr); gap:5px }
+.alcohol-kinds .purchase-kind { position:relative; justify-content:center; padding:7px 3px; min-height:44px }
+.alcohol-kinds input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+.alcohol-kinds .purchase-kind:has(:checked) { background:var(--accent); color:#fff }
+.alcohol-kinds .purchase-kind:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
+.purchase-fields.alcohol-amount { grid-template-columns:minmax(0,1fr) auto; align-items:end }
+.alcohol-amount .finish-purchase { min-height:49px; padding-inline:20px }
+.alcohol-edit { margin-top:5px; border:0 }
+.alcohol-edit summary { color:var(--muted); font-weight:550; font-size:.9rem; flex-wrap:wrap; gap:4px 7px }
+.alcohol-edit .edit-price { color:var(--accent); display:flex; align-items:center; font-weight:650 }
+.purchase-row[open]:has(.alcohol-edit) { padding-bottom:4px }
+@media (max-width:380px),(min-width:901px) and (max-width:980px) {
+  .alcohol-kinds { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

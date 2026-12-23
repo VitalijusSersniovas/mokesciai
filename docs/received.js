@@ -30,7 +30,7 @@
       data.year + " m. skaičiavimas preliminarus.",
       (data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus – " : "Mokesčiai ir įmokos per metus – ") + basket.total + ".",
       basket.employer ? "Iš jų darbdavio įmoka – " + basket.employer + "." : "",
-      "Krepšelio vertė – " + basket.spent + ". Liktų " + basket.left + ".", data.caveats,
+      "Krepšelio vertė – " + basket.spent + ". Dar liktų " + basket.left + ".", data.caveats,
     ].filter(Boolean).join(" ");
     details.hidden = false;
     details.open = false;
