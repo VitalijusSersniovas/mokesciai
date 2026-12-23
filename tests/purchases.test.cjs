@@ -166,12 +166,12 @@ test('one annual result and three tabs open directly on the selected content', (
   assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);
   assert.deepEqual([...html.matchAll(/id="panel-([a-z]+)" class="result-panel"/g)].map(m=>m[1]), ['sum','basket','areas']);
   assert.doesNotMatch(html, /Po vieną prekę|Nustebink mane|value="individual"/);
-  for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total']) {
+  for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total','share-purchases','purchase-goods','salary-net','annual-pay','purchase-ideas']) {
     for (const file of ['index.html','calculator.js','sharing.js','basket-ui.js','comparison.js']) {
       assert.ok(!read(file).includes('"' + id + '"'), file + ': ' + id);
     }
   }
-  for (const id of ['basket-manual','basket-auto','basket-custom','share-basket','share-purchases']) {
+  for (const id of ['basket-manual','basket-auto','basket-custom','share-basket']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
 });
@@ -200,8 +200,7 @@ test('reopening the food group reuses the same amount and keeps it out of excise
   assert.equal(cost.textContent.replace(/\s/g, ' '), '500,00 €');
   editor.add('diesel');
   assert.ok(!food.open && list.children[1].open);
-  const included = list.find('purchase-1-included');
-  assert.ok(!included.parentElement.hidden);
+  assert.equal(list.find('purchase-1-included'), undefined);
   line.dispatchEvent({type:'click',preventDefault() {}});
   assert.ok(food.open && !list.children[1].open);
   assert.equal(amount.value, '500');
@@ -287,20 +286,19 @@ test('switching from a fuel amount to beer and back edits the original line with
   assert.ok(form.list.children.every(el => !el.open));
 });
 
-test('collapsed lines keep the actual quantity, unit, refined price and included flag', () => {
+test('collapsed lines keep the actual quantity, unit, refined or suggested price', () => {
   const f = purchaseForm('', 2026, 'cigarettes');
   f.fill('quantity','4');
   f.fill('unit-price','6,20');
-  f.field('included').checked = true;
   toggleLine(f);
   assert.deepEqual(lineValues(f), ['Cigaretės','4 pak.','24,80 €']);
   toggleLine(f);
-  assert.ok(f.field('included').checked);
+  assert.equal(f.field('included'),undefined);
   assert.equal(f.field('unit-price').value,'6,20');
   f.chooseKind('heated');
   f.fill('quantity','10');
   toggleLine(f);
-  assert.deepEqual(lineValues(f), ['Kaitinamasis tabakas','10 vnt.','—']);
+  assert.deepEqual(lineValues(f), ['Kaitinamasis tabakas','10 vnt.','≈ 2,70 €']);
   const bill = purchaseForm('publicTransport',2026);
   bill.fill('service-price','25');
   toggleLine(bill);
@@ -443,7 +441,7 @@ test('price examples disclose the package or volume assumptions and skip missing
   assert.equal(gas.result().missingPrice, false);
 
   const heated = purchaseForm('heated', 2026);
-  assert.equal(heated.field('unit-price').placeholder, 'Įrašyk kainą');
+  assert.equal(heated.field('unit-price').placeholder, '0,27');
   heated.setYear(2025);
   heated.fill('quantity',85);
   assert.equal(heated.result().price,23766);
@@ -734,8 +732,8 @@ test('sweetened drinks use the selected sugar band and preserve historic VAT-onl
     const drink = purchaseForm(product, 2026);
     drink.fill('quantity', 2);
     drink.fill('unit-price', '2,5');
-    drink.field('included').checked = true;
-    assert.equal(drink.result().includedInDaily, true);
+    assert.equal(drink.field('included'), undefined);
+    assert.equal(drink.result().includedInDaily, undefined);
     assert.equal(drink.result().excise, excise);
     drink.setYear(2025);
     assert.equal(drink.result().excise, 0);
@@ -768,11 +766,11 @@ test('the single input for each type yields correct annual taxes for equivalent 
   }
 });
 
-test('missing reference prompts in the form, and a supplied per-gram price resolves the total', () => {
+test('a manual per-gram price resolves a missing historical reference', () => {
   const product = purchaseForm('tobacco', 2026);
   product.fill('quantity', 50);
   assert.equal(product.result().missingPrice, true);
-  assert.match(product.field('taxes').textContent, /Įrašyk kainą/);
+  assert.equal(product.field('taxes'),undefined);
   product.fill('unit-price', '0,4');
   assert.equal(product.result().price,24000);
   assert.equal(product.result().excise, 8112);
@@ -949,24 +947,23 @@ test('quantity alone gives a full estimated gas bill, charging the fixed fee onl
   }
 });
 
-test('purchase preview shows the monthly tax difference for both entry methods', () => {
+test('taxes update without a second monthly summary or a receipt checkbox', () => {
   const f = purchaseForm('diesel',2026);
-  const preview = f.field('taxes');
+  assert.equal(f.field('taxes'),undefined);
+  assert.equal(f.field('included'),undefined);
   f.fill('price','100');
   f.fill('unit-price','2');
   const first = f.result();
-  assert.ok(!preview.hidden);
-  assert.match(preview.textContent, /100,00\s€.*45,04\s€/u);
+  assert.equal(first.price-first.netPrice,54042);
   f.fill('unit-price','2,10');
   assert.notEqual(f.result().netPrice,first.netPrice);
-  assert.match(preview.textContent, /100,00\s€/u);
   const c = purchaseForm('',2027,'cigarettes');
   assert.equal(c.field('quantity').placeholder,'Pvz., 10');
   assert.equal(c.field('quantity').value,'');
   assert.equal(c.entered().length,0);
   c.fill('quantity','10');
   assert.equal(c.result().price,65640);
-  assert.match(c.field('taxes').textContent, /54,70\s€.*44,97\s€/u);
+  assert.equal(c.field('taxes'),undefined);
 });
 
 test('choice changes clear unrelated fields and Enter closes only the active product', () => {
@@ -991,7 +988,7 @@ test('choice changes clear unrelated fields and Enter closes only the active pro
   assert.equal(f.field('unit-price').value,'12');
   f.chooseKind('spirits');
   assert.equal(f.field('unit-price').value,'');
-  assert.equal(f.field('strength').value,'');
+  assert.equal(f.field('strength').value,'40');
 });
 
 test('2027 petrol, diesel and LPG use the statutory January schedule and respect entered prices', () => {
@@ -1053,4 +1050,30 @@ test('gas tariffs and projected retail examples use the same source in the edito
   beer.fill('quantity',1);
   assert.equal(beer.result().price,12*330);
   assert.equal(beer.result().excise,891);
+});
+
+test('every 2027 excise product has a working editable price, even when only the amount or quantity is supplied', () => {
+  const fuels = ['petrol','diesel','gas'];
+  for(const key of [...fuels,'beer','beerReduced','lightWine','wine','intermediate','spirits',
+    'sweetLight','sweetHigh','cigarettes','heated','liquid','tobacco']) {
+    const f = purchaseForm(key,2027);
+    const unit = f.field('unit-price');
+    assert.match(unit.placeholder,/^\d+(?:,\d+)?$/, key);
+    assert.equal(f.entered().length,0,key);
+    assert.equal(f.field('included'),undefined);
+    assert.equal(f.field('taxes'),undefined);
+    if (fuels.includes(key)) f.fill('price','100');
+    else f.fill('quantity', key === 'heated' ? '85' : '9');
+    const row = f.result();
+    assert.ok(row.price>0 && row.vat>0 && row.excise>0 && row.netPrice>0,key);
+    assert.equal(row.vat+row.excise+row.netPrice,row.price,key);
+    if(key === 'heated') assert.deepEqual([unit.placeholder,row.price],['0,285',29070]);
+    if(key === 'liquid') assert.deepEqual([unit.placeholder,row.price],['5,10',55080]);
+    unit.dispatchEvent({type:'focus'});
+    assert.equal(f.result().netPrice,row.netPrice,key);
+    f.fill('unit-price',fuels.includes(key)?'3':'30');
+    assert.notEqual(f.result().netPrice,row.netPrice,key);
+    f.fill('unit-price','');
+    assert.equal(f.result().netPrice,row.netPrice,key);
+  }
 });

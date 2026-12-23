@@ -137,25 +137,6 @@ function basketQty(p, qty) {
   return p.tank ? tankCount(qty) : quantityFormat.format(qty) + " " + p.unit;
 }
 
-// The private purchase-only comparison never uses salary, employer data,
-// shopping history or the visitor's own unit prices.
-function purchaseBasket(items) {
-  if (!items.length || items.some(item => item.price == null || item.netPrice == null)) return null;
-  const total = items.reduce((sum,item) => sum + item.price - item.netPrice, 0);
-  const catalog = new Map(referencePrices.map(p=>[p.id,p]));
-  const amounts = new Map();
-  let left = total;
-  for (const id of ["egypt","laptop","driving","bike","phone","dentist","gym","cinema","bread","potatoes","power"]) {
-    const p = catalog.get(id);
-    const qty = Math.min(basketMaxQty(p,left), amounts.size >= 2 || id === "power" ? Infinity : 1);
-    if (!qty) continue;
-    amounts.set(id,qty);
-    left -= basketLineCents(p,qty);
-    if (amounts.size === 3 || !left) break;
-  }
-  return amounts.size ? basketSummary({total},catalog,amounts) : null;
-}
-
 // Only the selected virtual goods and the required totals leave the calculator view.
 function basketSnapshot(summary) {
   if (!summary?.items.length || summary.left < 0) return null;

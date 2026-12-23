@@ -149,19 +149,19 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(images.length, 2);
   const preview = dialog.find((element) => element.tag === 'article');
   assert.match(preview.innerHTML, /src="\.\/media\/palyginimai-maistas\.webp"/u);
-  const comparisonDates = /apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais\. Degalų duomenys iki 2026-11-19\./u;
-  assert.match(preview.innerHTML, comparisonDates);
-  assert.match(dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value, comparisonDates);
+  const comparisonDates = /Degalų duomenys|2026-11-19|2025-09-13|Kitas šaltinis|Duomenys|example\.com|Nepublikuojama pirkinių informacija|Apie skaičiavimą|secret/u;
+  assert.doesNotMatch(preview.innerHTML, comparisonDates);
+  assert.doesNotMatch(dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value, comparisonDates);
   images.forEach((image) => image.onload());
   await new Promise(setImmediate);
   assert.equal(download.href, 'blob:test/report');
   assert.equal(download.download, 'mano-mokesciu-ataskaita-2025.html');
   const html = await files[0].text();
-  assert.match(html, comparisonDates);
+  assert.doesNotMatch(html, comparisonDates);
   assert.match(html, /Mokesčių ataskaita|mokesčių ataskaita/u);
   assert.match(html, /Kaip pasiskirstytų tavo metiniai mokesčiai/u);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
-  assert.match(html, /href="https:\/\/example.com\/\?a=1&amp;b=2"/u);
+  assert.match(html, /href="https:\/\/example.org\/#metodika"/u);
   assert.doesNotMatch(html, /href="javascript:/u);
   assert.match(html, /img-src data:/u);
   const photoSources = Array.from(html.matchAll(/src="data:image\/jpeg;base64,([^"]+)"/gu), (match) => Buffer.from(match[1], 'base64').toString());
@@ -170,7 +170,9 @@ test('report dialog gives a direct HTML download and a separate print document',
     './media/palyginimai-paslaugos.webp 0,512',
   ]);
   assert.doesNotMatch(html, /src="\.\/media\//u);
-  assert.ok(html.indexOf('Ką už šią sumą galima įsigyti?') > html.indexOf('Tavo sumokėti mokesčiai ir draudimo įmokos per metus'));
+  const comparisonAt = html.indexOf('Ką galėjau įsigyti už visų metų mokesčius ir įmokas?');
+  assert.ok(comparisonAt > html.indexOf('tax-report-annual-tax-heading'));
+  assert.ok(comparisonAt < html.indexOf(data.budget.title));
   const footer = dialog.find((element) => element.className === 'tax-export-footer');
   assert.ok(dialog.children.indexOf(preview) < dialog.children.indexOf(footer));
   assert.equal(footer.find((element) => element.textContent === 'Atsisiųsti HTML'), download);
@@ -183,7 +185,7 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(document.body.classes.has('tax-export-printing'), true);
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   assert.match(printCopy.innerHTML, /src="data:image\/jpeg;base64,/u);
-  assert.match(printCopy.innerHTML, comparisonDates);
+  assert.doesNotMatch(printCopy.innerHTML, comparisonDates);
   await dialog.close();
   assert.equal(document.body.classes.has('tax-export-printing'), false);
   assert.equal(document.body.children.length, 0);
@@ -288,27 +290,29 @@ test('one annual total follows all purchases in preview, download, print and cop
   for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
     assert.equal(output.split('Iš viso per metus').length, 2);
     const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
-    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 € Per metus už prekes ir paslaugas sumokėta mokesčių (?:· )?≈ 3 177,76 €/u);
-    assert.equal(visible.split("Per metus už prekes ir paslaugas sumokėta mokesčių").length, 2);
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta už pirkinius (?:· )?10 200,00 € Gryna pirkinių kaina be mokesčių (?:· )?≈ 7 022,24 € Pirkinių mokesčiai per metus (?:· )?≈ 3 177,76 €/u);
+    assert.equal(visible.split("Pirkinių mokesčiai per metus").length, 2);
   }
 });
 
 test('preview, print, HTML and copy show the current budget without rendering obsolete data', async () => {
   const { document, report, files } = setup();
-  report.open({ ...data, comparison: null, spendingYear: 2024,
+  report.open({ ...data, comparison: null, spendingYear: 2024, yearContext: 'Biudžeto priėmimas',
+    annualIncome: [['Atlyginimas į rankas per metus','13 200 €']],
     spendingGroups: [{ name: 'Sena sritis', amount: '20,00 €', rows: [['Senas papunktis', '20,00 €']] }] });
   const dialog = document.body.find(element => element.tag === 'dialog');
   const preview = dialog.find(element => element.tag === 'article');
   const printCopy = document.body.find(element => element.classes.has('tax-report-print-copy'));
   const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   for (const output of [preview.innerHTML, printCopy.innerHTML, text, await files[0].text()]) {
-    assert.match(output, /2026 m. sausis–rugsėjis/u);
+    assert.doesNotMatch(output, /2026 m. sausis–rugsėjis|Biudžeto priėmimas|Atlyginimas į rankas per metus|13 200 €|Paskirstoma mokesčių suma|Draudimo įmokos|Apie skaičiavimą/u);
+    assert.match(output, /Metodika ir šaltiniai/u);
     assert.match(output, /8,23 €/u);
     assert.doesNotMatch(output, /Senas papunktis|2024 m\.|Išlaidų papunkčiai/u);
   }
 });
 
-test('reports identify the separate year of institutional spending and keep LRT first', async () => {
+test('institution rows show only per-person figures and keep LRT first', async () => {
   const { document, report, files } = setup();
   report.open({
     ...data, comparison: null,
@@ -325,12 +329,12 @@ test('reports identify the separate year of institutional spending and keep LRT 
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   for (const markup of [preview.innerHTML, printCopy.innerHTML, await files[0].text()]) {
     assert.match(markup, /tax-report-preliminary.*Preliminarus skaičiavimas pagal įvestus duomenis/u);
-    assert.match(markup, /2025 m. panaudoti asignavimai/u);
+    assert.doesNotMatch(markup, /2025 m. panaudoti asignavimai/u);
     assert.ok(markup.indexOf('Kaip pasiskirstytų tavo') < markup.indexOf('<h3>LRT išlaikymas</h3>'));
     assert.ok(markup.indexOf('<h3>LRT išlaikymas</h3>') < markup.indexOf('<h3>Bendrasis pagalbos centras (112)</h3>'));
     assert.match(markup, /<strong>27,57 €<\/strong> per metus vienam gyventojui/u);
     assert.doesNotMatch(markup, /2,30 € per mėnesį|0,43 € per mėnesį/u);
-    assert.match(markup, /Panaudota 79 641 982,57 €.*href="https:\/\/example.org\/lrt"/u);
+    assert.doesNotMatch(markup, /79 641 982,57 €|example.org\/lrt|2 889 128|Vykdymo ataskaita/u);
   }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   assert.match(text, /Preliminarus skaičiavimas pagal įvestus duomenis/u);

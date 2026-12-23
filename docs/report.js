@@ -2,7 +2,7 @@
   "use strict";
 
   const brand = "Tavo mokesčiai per metus";
-  const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis. Skaičiuoklę dar tobuliname.";
+  const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
   const annualTaxHeading = data => data.includesEmployer
     ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
     : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
@@ -59,12 +59,6 @@
     }
   }
 
-  function sourceLink(item) {
-    const source = escapeHtml(item.source);
-    const url = safeHttpsUrl(item.url);
-    return url ? `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${source}</a>` : source;
-  }
-
   function productName(item) {
     return item.shortLabel || item.label.split(" · ", 1)[0];
   }
@@ -86,16 +80,12 @@
 
   function comparisonCard(item, photos) {
     const label = productName(item);
-    const detail = item.label.slice(label.length + 3);
     return `<li>
       ${comparisonPhoto(item, photos)}
       <div class="tax-report-product">
         <strong>${escapeHtml(item.quantity)}</strong>
         <h3>${escapeHtml(label)}</h3>
-        ${detail ? `<p>${escapeHtml(detail)}</p>` : ""}
         <p class="tax-report-unit-price">${escapeHtml(item.price)}</p>
-        ${item.sourceKind ? `<p class="tax-report-source">${escapeHtml(item.sourceKind)}</p>` : ""}
-        <p class="tax-report-source">${sourceLink(item)} · ${escapeHtml(item.date)}</p>
       </div>
     </li>`;
   }
@@ -157,21 +147,14 @@
     }));
   }
 
-  function institutionBasis(data) {
-    if (data.planned) return data.year + " m. įvertis vienam gyventojui. Skaičiuota pagal išankstinį gyventojų skaičių (" + data.populationDate + ", " + data.population + "). Šių vidurkių prie tavo mokesčių nepridedame.";
-    return `${data.year} m. panaudoti asignavimai padalyti iš vidutinio tų metų Lietuvos gyventojų skaičiaus (${data.population}). Rodomi šalies vidurkiai.`;
-  }
-
   function reportInstitutionBudgets(institutions) {
     if (!institutions?.rows.length) return "";
     return `<section aria-labelledby="tax-report-institutions-heading">
       <h2 id="tax-report-institutions-heading">${institutionHeading}</h2>
-      <p>${escapeHtml(institutionBasis(institutions))}</p>
       <ul class="tax-report-institutions" role="list">
         ${institutions.rows.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
           <p class="tax-report-institution-annual"><strong>${escapeHtml(item.annual)}</strong> per metus vienam gyventojui</p>
-          <p>${institutions.planned ? "Įvertis" : "Panaudota"} ${escapeHtml(item.used)}. ${sourceLink(item)}</p>
         </li>`).join("")}
       </ul>
     </section>`;
@@ -182,7 +165,7 @@
       <dl class="tax-report-purchase-amounts">
         ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
       </dl>
-      ${item.taxes != null ? `<div class="tax-report-purchase-difference">Per metus už prekes ir paslaugas sumokėta mokesčių <strong>${escapeHtml(item.taxes)}</strong></div>` : ""}
+      ${item.taxes != null ? `<div class="tax-report-purchase-difference">Pirkinių mokesčiai per metus <strong>${escapeHtml(item.taxes)}</strong></div>` : ""}
       ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}`;
   }
 
@@ -197,36 +180,26 @@
     </section>`;
   }
 
-  function comparisonBasis(data) {
-    const date = data.comparison?.priceChecked;
-    const basis = "Kiekvienam palyginimui naudojama apskaičiuota metinė mokesčių ir įmokų suma bei kortelėje nurodyta kaina su mokesčiais.";
-    return date ? `${basis} Degalų duomenys iki ${date}.` : basis;
+  function methodUrl(data) {
+    const base = safeShareUrl(data.url);
+    return base ? base + "#metodika" : "";
   }
 
   function reportContent(data, photos) {
     const caveat = resultCaveat(data);
     const comparisonSection = data.comparison?.items?.length
       ? `<section aria-label="Perkamosios galios palyginimas">
-           <h2>Ką už šią sumą galima įsigyti?</h2>
-           <p>${escapeHtml(comparisonBasis(data))}</p>
+           <h2>Ką galėjau įsigyti už visų metų mokesčius ir įmokas?</h2>
            <ul class="tax-report-products" role="list">${data.comparison.items.map((item) => comparisonCard(item, photos)).join("")}</ul>
-           <p class="tax-report-picture-credit">${photos && photos.size < requestedPhotoIndices(data).length ? "Dalies iliustracijų nepavyko įkelti." : "Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI."}</p>
-           <p class="tax-report-picture-credit">${escapeHtml(data.comparison.basis)} · <strong>${escapeHtml(data.comparison.total)}</strong></p>
+           ${photos && photos.size < requestedPhotoIndices(data).length ? '<p class="tax-report-picture-credit">Dalies iliustracijų nepavyko įkelti.</p>' : ""}
          </section>`
       : "";
-    const notesSection = data.notes.length
-      ? `<section aria-label="Pastabos">
-           <h2>Apie skaičiavimą</h2>
-           <ul>${data.notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul>
-         </section>`
-      : "";
+    const methodology = methodUrl(data);
     return `
       <header>
-        <div class="tax-report-brand">${brand}</div>
         <h1>${escapeHtml(data.year)} m. mokesčių ataskaita</h1>
-        <p class="tax-report-preliminary"><strong>${preliminaryNotice}</strong></p>
+        <p class="tax-report-preliminary">${preliminaryNotice}</p>
         <p>${escapeHtml(data.mode)}</p>
-        ${data.yearContext ? `<p class="tax-report-year-context">${escapeHtml(data.yearContext)}</p>` : ""}
         ${caveat ? `<p class="tax-report-caveat"><strong>Skaičiavimo pastaba.</strong> ${escapeHtml(caveat)}</p>` : ""}
       </header>
       <section aria-labelledby="tax-report-annual-tax-heading">
@@ -237,35 +210,30 @@
           <tbody>${reportRows(data.rows)}</tbody>
         </table>
       </section>
-      ${data.annualIncome?.length ? '<section><h2>Metinis atlyginimas</h2><table><tbody>' + reportRows(data.annualIncome) + '</tbody></table></section>' : ""}
       ${reportPurchaseDetails(data.purchases, data.purchaseTotal)}
-      ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
-        <p><strong>${escapeHtml(data.budget.basis)}</strong> ${escapeHtml(data.budget.insurance)}</p>
-        <p>${escapeHtml(data.budget.method)} ${sourceLink({ url: data.budget.url, source: "Valstybės planas" })} ${data.budget.municipalUrl ? sourceLink({url: data.budget.municipalUrl, source:"Savivaldybių planas"}) : ""}</p>
-        <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${comparisonSection}
+      ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
+        <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${reportInstitutionBudgets(data.institutions)}
-      ${notesSection}`;
+      ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Metodika ir šaltiniai</a></p>` : ""}`;
   }
 
   const contentStyles = `
     .tax-report-document { color: #18283c; background: #fff; line-height: 1.45; }
-    .tax-report-document header { padding-bottom: 16px; border-bottom: 1px solid #dce3e1; }
-    .tax-report-brand { color: #0b5b50; font-weight: 750; }
+    .tax-report-document header { padding-bottom: 16px; border-bottom: 1px solid #dce2ea; }
     .tax-report-document h1, .tax-report-document h2, .tax-report-document p { margin: 0; }
     .tax-report-document h1 { font-size: clamp(1.62rem, 5vw, 2.45rem); letter-spacing: -.045em; margin-top: 10px; line-height: 1.12; }
     .tax-report-document h2 { font-size: 1.13rem; line-height: 1.3; letter-spacing: -.015em; }
     .tax-report-document p { color: #435467; }
     .tax-report-document h1 + p, .tax-report-document h2 + p { margin-top: 6px; }
-    .tax-report-document .tax-report-year-context { margin-top: 5px; }
-    .tax-report-document .tax-report-preliminary { margin-block: 9px 7px; padding: 7px 10px; border-radius: 6px; background: #e9f4ef; color: #123f38; }
+    .tax-report-document .tax-report-preliminary { margin-block: 8px 4px; color: #46596f; font-size: .9rem; }
     .tax-report-document .tax-report-caveat { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #9b592f; background: #fff0db; color: #633b24; overflow-wrap: anywhere; }
-    .tax-report-amount { margin-top: 16px; padding: 12px 15px; border: 1px solid #cadfd6; border-radius: 10px; background: #e9f4ef; color: #123f38; }
+    .tax-report-amount { margin-top: 16px; padding: 12px 15px; border: 1px solid #cedbeb; border-radius: 10px; background: #f1f5fb; color: #1d3148; }
     .tax-report-amount span { display: block; font-size: .8rem; font-weight: 700; }
     .tax-report-amount strong { display: block; font-size: 2rem; letter-spacing: -.04em; line-height: 1.15; }
     .tax-report-document section { margin-top: 19px; }
     .tax-report-document table { width: 100%; margin-top: 7px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .89rem; }
-    .tax-report-document th, .tax-report-document td { padding: 7px 6px 7px 0; border-bottom: 1px solid #dce3e1; text-align: left; vertical-align: top; }
+    .tax-report-document th, .tax-report-document td { padding: 7px 6px 7px 0; border-bottom: 1px solid #dce2ea; text-align: left; vertical-align: top; }
     .tax-report-document th { font-weight: 650; }
     .tax-report-document thead th { color: #435467; font-size: .77rem; }
     .tax-report-document th:last-child, .tax-report-document td:last-child { text-align: right; }
@@ -273,26 +241,21 @@
     .tax-report-document ul { padding-left: 20px; margin: 7px 0 0; color: #435467; }
     .tax-report-document li { margin: 3px 0; }
     .tax-report-document .tax-report-purchases { list-style: none; padding: 0; }
-    .tax-report-purchases li { margin: 0; padding-block: 9px; border-bottom: 1px solid #dce3e1; break-inside: avoid; }
+    .tax-report-purchases li { margin: 0; padding-block: 9px; border-bottom: 1px solid #dce2ea; break-inside: avoid; }
     .tax-report-purchases h3 { margin: 0 0 4px; font-size: .95rem; }
     .tax-report-purchases p { font-size: .85rem; }
     .tax-report-purchase-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 5px 0; }
-    .tax-report-purchase-amounts > div { display: grid; align-content: space-between; gap: 3px; min-width: 0; padding: 6px 9px; border: 1px solid #dce7e2; border-radius: 7px; background: #f6f8f5; }
-    .tax-report-purchase-amounts > div + div { border-color: #cfe2d7; background: #eaf4ee; }
+    .tax-report-purchase-amounts > div { display: grid; align-content: space-between; gap: 3px; min-width: 0; padding: 6px 9px; border: 1px solid #dce2ea; border-radius: 7px; background: #f8f9fb; }
     .tax-report-purchase-amounts dt { color: #435467; font-size: .78rem; }
     .tax-report-purchase-amounts dd { margin: 0; font-size: 1.05rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .tax-report-purchase-amounts > div + div dd { color: #0b5b50; }
-    .tax-report-purchase-total { border-top: 2px solid #0b5b50; padding-top: 10px; break-inside: avoid; }
-    .tax-report-purchase-difference { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px 12px; padding:9px 12px; border:1px solid #e4c486; background:#fff3d9; color:#49300c; font-weight:650; border-radius:7px; }
+    .tax-report-purchase-total { border-top: 2px solid #27496c; padding-top: 10px; break-inside: avoid; }
+    .tax-report-purchase-difference { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px 12px; padding:9px 12px; border:1px solid #cedbeb; background:#edf3fb; color:#223b5b; font-weight:650; border-radius:7px; }
     .tax-report-purchase-difference strong { font-size:1.28rem; font-variant-numeric:tabular-nums; }
     .tax-report-purchase-total h3 { margin: 0 0 6px; font-size: 1.1rem; }
     .tax-report-purchase-total dt { font-weight: 650; }
     .tax-report-purchase-total dd { font-size: 1.15rem; }
-    @media screen {
-      .tax-report-purchase-total .tax-report-purchase-amounts > div { background: #142e40; border-color: #142e40; }
-      .tax-report-purchase-total .tax-report-purchase-amounts > div + div { background: #086155; border-color: #086155; }
-      .tax-report-purchase-total .tax-report-purchase-amounts :is(dt,dd) { color: white; }
-    }
+    .tax-report-purchase-total .tax-report-purchase-amounts > div { background: #f2f5f9; border-color: #d7dfe8; }
+    .tax-report-purchase-total .tax-report-purchase-amounts :is(dt,dd) { color: #1d3148; }
     .tax-report-document .tax-report-products {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -305,8 +268,8 @@
       margin: 0;
       min-width: 0;
       overflow: hidden;
-      background: #f8faf7;
-      border: 1px solid #d5e2d9;
+      background: #f9fafc;
+      border: 1px solid #d6deea;
       border-radius: 9px;
       break-inside: avoid;
     }
@@ -317,11 +280,11 @@
     .tax-report-tile-2 { transform: translateY(-50%); }
     .tax-report-tile-3 { transform: translate(-50%, -50%); }
     .tax-report-product { padding: 8px; overflow-wrap: anywhere; }
-    .tax-report-product strong { display: block; margin-bottom: 4px; color: #0b5b50; font-size: 1.14rem; letter-spacing: -.025em; line-height: 1.15; }
+    .tax-report-product strong { display: block; margin-bottom: 4px; color: #27496c; font-size: 1.14rem; letter-spacing: -.025em; line-height: 1.15; }
     .tax-report-product h3 { color: #18283c; margin: 0; font-size: .85rem; line-height: 1.18; }
     .tax-report-product p { margin-top: 3px; font-size: .72rem; line-height: 1.25; }
-    .tax-report-product .tax-report-unit-price { color: #274840; font-weight: 700; }
-    .tax-report-product .tax-report-source, .tax-report-document .tax-report-picture-credit { color: #435467; font-size: .68rem; }
+    .tax-report-product .tax-report-unit-price { color: #36465c; font-weight: 700; }
+    .tax-report-document .tax-report-picture-credit { color: #435467; font-size: .68rem; }
     .tax-report-document .tax-report-picture-credit { margin-top: 5px; }
 
 
@@ -333,12 +296,12 @@
 
     .tax-report-row-description { display: block; margin-top: 2px; color: #435467; font-size: .78rem; font-weight: 400; }
     .tax-report-document .tax-report-institutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; list-style: none; padding: 0; margin-top: 10px; font-size: .85rem; }
-    .tax-report-institutions li { display: grid; align-content: start; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid #dce3e1; border-radius: 8px; break-inside: avoid; }
-    .tax-report-institutions li:first-child { grid-column: 1 / -1; border-color: #c1ddcf; background: #eaf4ee; }
+    .tax-report-institutions li { display: grid; align-content: start; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid #dce2ea; border-radius: 8px; break-inside: avoid; }
+    .tax-report-institutions li:first-child { grid-column: 1 / -1; border-color: #d7dfe8; background: #f1f5f9; }
     .tax-report-institutions h3 { margin: 0 0 3px; font-size: .94rem; }
-    .tax-report-institution-annual strong { color: #0b5b50; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    .tax-report-institution-annual strong { color: #27496c; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
     .tax-report-institutions li:first-child .tax-report-institution-annual strong { font-size: 1.8rem; }
-    .tax-report-institutions a { overflow-wrap: anywhere; }
+    .tax-report-method { display: inline-block; color: #27496c; margin-top: 16px; padding: 8px 0; font-weight: 650; }
     @media screen and (max-width: 560px) {
       .tax-report-document .tax-report-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tax-report-purchase-amounts { grid-template-columns: 1fr; }
@@ -351,9 +314,6 @@
       .tax-report-document h1, .tax-report-document h2, .tax-report-document p { break-after: avoid; }
       .tax-report-document header, .tax-report-document tr, .tax-report-amount { break-inside: avoid; }
       .tax-report-products li { background: #fff; }
-
-
-
       .tax-report-document .tax-report-institutions { display: block; }
       .tax-report-institutions li + li { margin-top: 6px; }
     }
@@ -369,12 +329,12 @@
   <title>${escapeHtml(data.year)} m. mokesčių ataskaita</title>
   <style>
     * { box-sizing: border-box; }
-    html { color-scheme: light; background: #f5f5ef; }
+    html { color-scheme: light; background: #f5f6f8; }
     body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 760px; padding: clamp(18px, 5vw, 42px); border: 1px solid #dce3e1; border-radius: 16px; margin: 18px auto; }
+    main { max-width: 760px; padding: clamp(18px, 5vw, 42px); border: 1px solid #dce2ea; border-radius: 16px; margin: 18px auto; }
     .print-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
-    button { background: #0b5b50; border: 0; border-radius: 8px; color: #fff; cursor: pointer; padding: 9px 12px; font: 700 .82rem system-ui, sans-serif; }
-    button:focus-visible { outline: 3px solid #127064; outline-offset: 3px; }
+    button { background: #27496c; border: 0; border-radius: 8px; color: #fff; cursor: pointer; padding: 9px 12px; font: 700 .82rem system-ui, sans-serif; }
+    button:focus-visible { outline: 3px solid #295984; outline-offset: 3px; }
     ${contentStyles}
     @media (max-width: 800px) { main { margin: 10px; } }
     @media print { html { background: #fff; } main { margin: 0; padding: 0; max-width: none; border: 0; } .print-actions { display: none; } }
@@ -403,42 +363,28 @@
       `Metiniai mokesčiai ir įmokos · ${data.total}`,
       resultCaveat(data),
       ...data.rows.map(([label, amount]) => `${label} · ${amount}`),
-      data.yearContext,
     ].filter(Boolean).join("\n");
   }
 
   function fullReportText(data) {
     const paragraph = (name, lines) => lines.length ? [name, ...lines].join("\n") : "";
     const caveat = resultCaveat(data);
-    const comparison = data.comparison;
-    const sourceLines = (source) => source ? [source.source, safeHttpsUrl(source.url)?.href].filter(Boolean) : [];
-    const comparisons = (comparison?.items ?? []).map((item) => {
-      const url = safeHttpsUrl(item.url);
-      const context = [item.price, item.source, item.date, item.sourceKind].filter(Boolean).join(", ");
-      return `${item.label} · ${item.quantity} (${context})` + (url ? "\n" + url.href : "");
-    });
+    const methodology = methodUrl(data);
+    const comparisons = (data.comparison?.items ?? []).map(item =>
+      [productName(item), item.quantity, item.price].join(" · "));
     return [
-      [brand, `${data.year} m. mokesčių ataskaita`, preliminaryNotice, data.mode, data.yearContext].filter(Boolean).join("\n"),
+      [data.year + " m. mokesčių ataskaita", preliminaryNotice, data.mode].filter(Boolean).join("\n"),
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
-
       paragraph(annualTaxHeading(data), [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
       paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount),
-        item.taxes != null ? "Per metus už prekes ir paslaugas sumokėta mokesčių · " + item.taxes : "", item.note,
+        item.taxes != null ? "Pirkinių mokesčiai per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
-      data.annualIncome?.length ? paragraph("Metinis atlyginimas", data.annualIncome.map(([name, value]) => name + " · " + value)) : "",
-      comparisons.length ? paragraph("Perkamosios galios palyginimas", [comparisonBasis(data), `${comparison.basis} · ${comparison.total}`, ...comparisons]) : "",
-      data.budget ? paragraph(data.budget.title, [data.budget.basis, data.budget.insurance, data.budget.method,
-        ...data.budget.rows.map(([name, value]) => name + " · " + value), data.budget.url, data.budget.municipalUrl].filter(Boolean)) : "",
-      data.institutions?.rows.length ? paragraph(institutionHeading, [
-        institutionBasis(data.institutions),
-        ...data.institutions.rows.map((item) => [
-          `${item.name} · ${item.annual} per metus vienam gyventojui`,
-          `${data.institutions.planned ? "Įvertis" : "Panaudota"} ${item.used}.`,
-          ...sourceLines(item),
-        ].join("\n")),
-      ]) : "",
-      paragraph("Apie skaičiavimą", data.notes),
+      paragraph("Ką galėjau įsigyti už visų metų mokesčius ir įmokas?", comparisons),
+      data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
+      paragraph(institutionHeading, (data.institutions?.rows ?? []).map(item =>
+        item.name + " · " + item.annual + " per metus vienam gyventojui")),
+      methodology ? "Metodika ir šaltiniai · " + methodology : "",
     ].filter(Boolean).join("\n\n");
   }
 
@@ -461,7 +407,7 @@
     const style = document.createElement("style");
     style.id = "tax-export-styles";
     style.textContent = contentStyles + `
-      .tax-export-dialog { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: clamp(13px, 3vw, 23px); border: 1px solid #cdded7; border-radius: 14px; background: #fff; color: #18283c; box-shadow: 0 20px 70px #17293d44; }
+      .tax-export-dialog { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: clamp(13px, 3vw, 23px); border: 1px solid #cad4e0; border-radius: 14px; background: #fff; color: #18283c; box-shadow: 0 20px 70px #17293d44; }
       .tax-export-dialog:not([open]) { display: none; }
       .tax-export-dialog::backdrop { background: #18283c77; }
       .tax-export-dialog h2.tax-export-title { font-size: 1.24rem; margin: 0; }
@@ -470,22 +416,22 @@
       .tax-export-actions { margin-block: 12px; }
       .tax-export-actions .secondary-button, .tax-export-header .secondary-button { text-decoration: none; display: inline-grid; align-items: center; min-height: 40px; }
       .tax-export-actions a[aria-disabled="true"], .tax-export-actions button:disabled { opacity: .6; cursor: wait; }
-      .tax-export-primary { background: #0b5b50 !important; border-color: #0b5b50 !important; color: #fff !important; }
-      .tax-export-primary:hover { background: #084b42 !important; }
+      .tax-export-primary { background: #27496c !important; border-color: #27496c !important; color: #fff !important; }
+      .tax-export-primary:hover { background: #1d395a !important; }
       .tax-export-help, .tax-export-status { font-size: .84rem; color: #435467; margin: 5px 0; }
-      .tax-export-status { color: #0b5b50; font-weight: 650; }
+      .tax-export-status { color: #27496c; font-weight: 650; }
       .tax-export-status:empty { display: none; }
-      .tax-export-text { display: block; width: 100%; min-height: 126px; margin-block: 8px; resize: vertical; padding: 8px; font: inherit; font-size: .88rem; color: #18283c; background: #f8faf9; border: 1px solid #cdded7; border-radius: 6px; }
-      .tax-export-text:focus { outline-color: #127064; }
-      .tax-export-copy { border-top: 1px solid #dce3e1; padding-block: 6px; }
-      .tax-export-share { margin-block: 12px; padding: 12px; border: 1px solid #cadfd6; border-radius: 10px; background: #f4faf7; }
+      .tax-export-text { display: block; width: 100%; min-height: 126px; margin-block: 8px; resize: vertical; padding: 8px; font: inherit; font-size: .88rem; color: #18283c; background: #f8f9fb; border: 1px solid #cad4e0; border-radius: 6px; }
+      .tax-export-text:focus { outline-color: #295984; }
+      .tax-export-copy { border-top: 1px solid #dce2ea; padding-block: 6px; }
+      .tax-export-share { margin-block: 12px; padding: 12px; border: 1px solid #cedbeb; border-radius: 10px; background: #f5f7fa; }
       .tax-export-share h3 { margin: 0; font-size: .97rem; }
       .tax-export-share .tax-export-actions { margin-block: 9px 0; }
       .tax-export-share .tax-export-help ~ .tax-export-help { margin-top: 12px; }
       .tax-export-share .tax-export-text[hidden] { display: none; }
       .tax-export-share input.tax-export-text { min-height: 0; }
       .tax-export-dialog .tax-report-document { margin-top: 10px; }
-      .tax-export-footer { border-top: 1px solid #dce3e1; padding-top: 12px; margin-top: 18px; }
+      .tax-export-footer { border-top: 1px solid #dce2ea; padding-top: 12px; margin-top: 18px; }
       .tax-report-print-copy { display: none; }
       @media print {
         body.tax-export-printing > :not(.tax-report-print-copy) { display: none !important; }
@@ -676,9 +622,19 @@
     const preview = document.createElement("article");
     preview.className = "tax-report-document";
 
+    preview.addEventListener("click", event => {
+      if (!event.target.closest(".tax-report-method") || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const methods = document.getElementById("metodika");
+      if (!methods) return;
+      event.preventDefault();
+      dialog.close();
+      methods.open = true;
+      methods.querySelector("summary").focus({preventScroll:true});
+      methods.scrollIntoView({block:"start"});
+    });
+
     const printCopy = preview.cloneNode(false);
     printCopy.classList.add("tax-report-print-copy");
-
 
     let file;
     let closed = false;

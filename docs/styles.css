@@ -174,11 +174,14 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .tax-list>div:first-child { padding-top:0 }
 .tax-list dd { font-size:1.15rem; flex:none; white-space:nowrap; letter-spacing:-.022em }
 .nudge a { display:inline-block; font-weight:650 }
-.annual-pay,.annual-income { margin-top:12px }
+.annual-income { margin-top:12px }
 .annual-prices>div { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; border:0; border-radius:11px; padding:12px 14px; background:var(--wash); color:var(--muted); font-size:.9rem }
 .annual-prices dd { display:block; text-align:left; font-size:clamp(1rem,1.52vw,1.24rem); color:var(--ink); letter-spacing:-.025em }
 .salary-line { display:flex; justify-content:space-between; align-items:center; gap:9px; font-size:.92rem; color:var(--muted); padding:12px 0 }
 .salary-line strong { color:var(--ink) }
+#catalog-sources p { border-top:1px solid var(--line); padding-block:8px; margin:0 }
+#catalog-sources strong { display:block; color:var(--ink) }
+#catalog-sources a { overflow-wrap:anywhere }
 .description,.comparison-header p,.contrib-intro { font-size:1rem }
 #purchase-results>li,#purchase-total { display:grid; grid-template-columns:minmax(0,.39fr) minmax(0,1fr); gap:8px 18px; align-items:center; border-top:1px solid var(--line); padding:18px 0 }
 #purchase-results>li:first-child { margin-top:18px }
@@ -378,8 +381,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .result-switch button:hover { background:var(--wash) }
 .result-switch button[aria-selected=true] { border-color:var(--accent); color:var(--deep) }
 .result-panel h2 { font-size:clamp(1.2rem,1.9vw,1.48rem) }
-.result-method { display:inline-block; padding-block:8px; font-size:.91rem; font-weight:600 }
-#salary-card .salary-line { padding:4px 0 }
 #purchase-summary { clear:both; padding:18px 0 6px; margin-top:10px; border-top:1px solid var(--line) }
 #purchase-detail { margin-top:6px }
 #purchase-results>li,#purchase-total { grid-template-columns:1fr; gap:8px; padding:12px 0 }
@@ -388,12 +389,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 #purchase-total h3 { font-size:1rem }
 .purchase-tax-difference { gap:3px 8px; padding:12px; font-size:.93rem }
 .purchase-tax-difference strong { white-space:nowrap }
-#purchase-goods>summary { padding:9px 0; min-height:50px }
-#purchase-ideas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); gap:9px; margin-bottom:12px }
-#purchase-ideas li { background:var(--wash); border-radius:12px; padding:0 9px 10px; font-size:.91rem; line-height:1.25 }
-#purchase-ideas .price-photo { margin:0 -9px 8px }
-#purchase-ideas small { display:block; font-size:.81rem; color:var(--muted); margin-top:5px }
-#share-purchases { width:100% }
 .report-actions { clear:both; border-top:1px solid var(--line); margin-top:12px; padding:15px 0 }
 .report-buttons .secondary-button { flex:1; padding-inline:9px; font-size:.93rem }
 .fund-split { display:grid; grid-template-columns:1fr 1fr; gap:9px }
@@ -423,13 +418,12 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .purchase-kind input { flex:none; margin:0; width:17px; height:17px; cursor:pointer }
 .purchase-kind:has(:checked) { color:var(--deep); border-color:var(--accent); background:var(--tint); box-shadow:inset 0 0 0 1px var(--accent) }
 @media (hover:hover) { .purchase-kind:hover { border-color:var(--accent) } }
-.purchase-finish { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:13px }
+.purchase-finish { display:flex; justify-content:flex-end; margin-top:13px }
 .finish-purchase {
   flex:none; min-height:44px; margin-left:auto; padding:8px 23px; color:white; background:var(--accent);
   border-radius:10px; font-size:.96rem
 }
 .finish-purchase:hover { background:var(--deep) }
-.monthly-taxes { font-weight:550; color:var(--deep); font-size:.89rem; line-height:1.36; text-wrap:balance }
 @media (max-width:420px),(min-width:901px) and (max-width:1060px) {
   .purchase-kind { gap:6px; font-size:.855rem; padding:8px 6px }
   .purchase-kind small { font-size:.79rem }
@@ -441,7 +435,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .purchase-kinds { grid-template-columns:1fr }
   .purchase-kind { padding-inline:10px; min-height:44px }
 }
-.purchase-row .check-field { font-size:.86rem }
 .purchase-row .field-details[open] { margin:0 0 8px; padding:0 0 8px }
 .purchase-row .field-details[open] .purchase-fields { margin-top:0 }
 .purchase-row .field-details[open] .field:only-child { grid-column:1/-1 }
@@ -464,11 +457,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .report-buttons .secondary-button { flex-basis:42% }
   .report-buttons a { margin:auto }
   #result-caption { font-size:.93rem }
-  #purchase-ideas li:last-child:nth-child(3) { grid-column:1/-1; display:grid; grid-template-columns:36% 1fr; gap:0 12px; padding:0 7px 0 0 }
-  #purchase-ideas li:last-child:nth-child(3) .price-photo { grid-row:1/3; margin:0; border-radius:12px 0 0 12px }
-  #purchase-ideas li:last-child:nth-child(3) strong { align-self:end }
-  #purchase-ideas { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #purchase-ideas li:only-child { grid-column:1/-1; max-width:225px }
 }
 @media (max-width:360px) {
   #results-more { padding-inline:10px }

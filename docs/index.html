@@ -20,20 +20,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>Tavo mokesčiai per metus</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223d">
-  <link rel="stylesheet" href="./basket.css?v=20261223d">
-  <script src="./tax-model.js?v=20261223d" defer></script>
-  <script src="./spending-data.js?v=20261223d" defer></script>
-  <script src="./insurance-spending.js?v=20261223d" defer></script>
-  <script src="./purchases.js?v=20261223d" defer></script>
-  <script src="./report.js?v=20261223d" defer></script>
-  <script src="./comparison.js?v=20261223d" defer></script>
-  <script src="./basket.js?v=20261223d" defer></script>
-  <script src="./basket-link.js?v=20261223d" defer></script>
-  <script src="./basket-ui.js?v=20261223d" defer></script>
-  <script src="./share-card.js?v=20261223d" defer></script>
-  <script src="./sharing.js?v=20261223d" defer></script>
-  <script src="./calculator.js?v=20261223d" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223e">
+  <link rel="stylesheet" href="./basket.css?v=20261223e">
+  <script src="./tax-model.js?v=20261223e" defer></script>
+  <script src="./spending-data.js?v=20261223e" defer></script>
+  <script src="./insurance-spending.js?v=20261223e" defer></script>
+  <script src="./purchases.js?v=20261223e" defer></script>
+  <script src="./report.js?v=20261223e" defer></script>
+  <script src="./comparison.js?v=20261223e" defer></script>
+  <script src="./basket.js?v=20261223e" defer></script>
+  <script src="./basket-link.js?v=20261223e" defer></script>
+  <script src="./basket-ui.js?v=20261223e" defer></script>
+  <script src="./share-card.js?v=20261223e" defer></script>
+  <script src="./sharing.js?v=20261223e" defer></script>
+  <script src="./calculator.js?v=20261223e" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -151,7 +151,7 @@
                 <label for="vat-standard">Išlaidos per mėnesį</label>
                 <div class="money-field"><input id="vat-standard" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Pvz., 500" aria-describedby="vat-help"><span aria-hidden="true">€</span></div>
               </div>
-              <p class="field-help" id="vat-help">Gali įtraukti ir namų sąskaitas su 21 % PVM, išskyrus dujas.</p>
+              <p class="field-help" id="vat-help">Įtrauk namų sąskaitas, išskyrus dujas. Nekartok atskirai įvestų išlaidų.</p>
               <div class="purchase-finish"><button id="finish-food" type="button" class="finish-purchase">Baigta</button></div>
             </details>
           </div>
@@ -306,11 +306,6 @@
             </div>
             <p id="purchase-nudge" class="nudge" hidden>PVM ir akcizus pamatysi <a id="edit-purchases" href="#pirkiniai">įvedęs išlaidas</a>.</p>
             <p class="result-message warning-message" id="result-warning" hidden></p>
-            <section class="annual-pay" id="salary-card" aria-label="Metinis atlyginimas" hidden>
-              <div class="salary-line">Atlyginimas į rankas per metus<strong id="salary-net"></strong></div>
-              <div class="salary-line" id="salary-saving" hidden><span>II pakopos kaupimas</span><strong></strong></div>
-              <p id="salary-entered" class="field-help" hidden></p>
-            </section>
             <section class="annual-income" id="annual-income" aria-labelledby="annual-income-heading" hidden>
               <h3 id="annual-income-heading">Metinės pajamos</h3>
               <dl>
@@ -320,7 +315,6 @@
               <p class="field-help" id="annual-income-note" hidden></p>
             </section>
 
-            <a class="result-method" href="#tavo-skaiciavimas">Kaip apskaičiuota?</a>
             <section id="purchase-summary" hidden>
               <h2>Kiek kainuotų pirkiniai be mokesčių?</h2>
               <details id="purchase-detail">
@@ -328,11 +322,6 @@
                 <ul id="purchase-results"></ul>
               </details>
               <div id="purchase-total"></div>
-              <details id="purchase-goods" hidden>
-                <summary>Ką galėjau įsigyti vien už pirkinių mokesčius?</summary>
-                <ul id="purchase-ideas"></ul>
-                <button type="button" class="secondary-button" id="share-purchases">Dalytis šiuo palyginimu</button>
-              </details>
             </section>
           </div>
           <div id="panel-basket" class="result-panel" role="tabpanel" aria-labelledby="tab-basket" tabindex="0" hidden>
@@ -417,7 +406,6 @@
             <details class="spending" id="contributions">
               <summary class="section-summary">Kaip paskirstomi GPM, VSD ir PSD?</summary>
               <div class="contributions">
-                <p id="allocation-insurance" class="funds-note"></p>
                 <h3 id="contrib-heading">GPM, VSD ir PSD dalis bendroje sumoje</h3>
                 <div class="contrib-list">
                   <details class="contrib-fund" id="gpm-purpose" open>
@@ -466,7 +454,6 @@
         <option value="link">Tik skaičiuoklės nuoroda</option>
         <option value="summary">Mokesčių suvestine</option>
         <option value="basket">Visu krepšeliu</option>
-        <option value="purchases">Vien pirkinių mokesčių palyginimu</option>
       </select>
       <div id="share-summary" hidden></div>
       <section class="public-share" id="dalintis" aria-labelledby="public-share-heading">
@@ -476,7 +463,7 @@
         <div class="public-share-actions">
           <a class="secondary-button facebook-share" id="facebook-share" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F" target="_blank" rel="noopener noreferrer">Dalytis nuoroda „Facebook“</a>
           <button class="secondary-button" id="copy-site-link" type="button">Kopijuoti nuorodą</button>
-          <a class="comparison-action-link" id="email-site-link" href="mailto:?subject=Kur%20nukeliauja%20tavo%20mokes%C4%8Diai%3F&amp;body=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F">Siųsti el. paštu</a>
+          <a class="comparison-action-link" id="email-site-link" href="mailto:?subject=Tavo%20mokes%C4%8Diai%20per%20metus&amp;body=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F">Siųsti el. paštu</a>
         </div>
         <div class="site-link-field" id="site-link-field" hidden>
           <label for="site-link-value">Skaičiuoklės nuoroda</label>
@@ -549,6 +536,8 @@
       <div class="method-grid">
         <details class="method-card current-calculation" id="tavo-skaiciavimas">
           <summary>Kaip apskaičiuota tavo suma?</summary>
+          <div class="salary-line" id="salary-saving" hidden><span>II pakopos kaupimas</span><strong></strong></div>
+          <p class="field-help" id="salary-entered" hidden></p>
           <p id="salary-employer-basis"></p>
           <p class="field-help" id="employer-detail"><a href="#darbdavio-imoka" id="edit-employer">Patikslinti darbdavio įmoką</a></p>
           <p class="field-help" id="result-year-context"></p>
@@ -611,9 +600,9 @@
         </details>
         <details class="method-card" id="pirkiniu-metodika">
           <summary>PVM ir akcizai</summary>
-          <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar dukart to paties pirkinio. Jei prekė jau pateko į bendrą 21 % PVM sumą, pažymėk tai jos kortelėje. Gamtines dujas įvesk atskirai.</p>
+          <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar atskirai nurodytų pirkinių. Pavyzdžiui, jei iš 500 € išlaidų 100 € skiri degalams, prie maisto ir buitinių prekių įrašyk 400 €, o prie degalų – 100 €. Gamtines dujas įvesk atskirai.</p>
           <p>Ženklas ≈ reiškia apytikslę sumą. Kiekį arba kainą įvertiname tik tada, kai jų nenurodei.</p>
-          <p>Kainą be mokesčių gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą.</p>
+          <p>Gryną pirkinių kainą be mokesčių gauname iš sumokėtos sumos atėmę PVM ir akcizą, jei šis taikomas.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Degalams naudojame penkių paskelbtų dienų kainų vidurkį su akcizo pokyčiu. Jį gali pakeisti savo kaina. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Degalų kiekį apskaičiuojame mėnesio išlaidas padaliję iš litro kainos. Gėrimų ir tabako išlaidas gauname kiekį padauginę iš vieneto kainos. Siūlomą kainą gali pakeisti. Pavyzdinis kiekis ar išlaidų suma į skaičiavimą nepatenka. Paspaudus „Baigta“, eilutė susiskleidžia. Norėdamas pataisyti duomenis, spustelėk ją dar kartą.</p>
@@ -649,8 +638,10 @@
         </details>
         <details class="method-card" id="prekiu-kainos">
           <summary>Degalai, gėrimai ir tabakas</summary>
-          <p>Jeigu nenurodai savo kainos, degalų, alaus, vyno, saldintų gėrimų ir cigarečių įverčiams naudojame viešas kainas. Prie 2026 m. kainos pridedame akcizo pokytį su 21 % PVM. Darome prielaidą, kad kiti kainos elementai nesikeis. 2027 m. degalų stebėjimams šio pokyčio antrą kartą netaikome. Įrašytą kainą naudojame tokią, kokią pateikei.</p>
-          <p>Alaus akcizas priklauso nuo jo stiprumo. Iš pradžių siūlome 5 %. Laukelyje „Stiprumas“ gali įrašyti etiketėje nurodytą skaičių.</p>
+          <p>Visiems degalams, gėrimams ir tabako gaminiams siūlome preliminarią kainą su mokesčiais. Įrašius savo kainą skaičiuojame pagal ją. Kiekio ir išlaidų pavyzdžiai rezultatui įtakos neturi.</p>
+          <p>Jei turime ankstesnę kainą, prie jos pridedame akcizo pokytį ir šio pokyčio PVM. Kitas kainos dalis laikome nepakitusiomis. 2027 m. kainoms ir prognozėms akcizo pokyčio antrą kartą netaikome. Atskirų prekių pavyzdžiai gali skirtis nuo šalies vidurkio.</p>
+          <p>Alaus ir stipriųjų gėrimų akcizas priklauso nuo stiprumo. Iš pradžių siūlome 5 % ir 40 %. Gali įrašyti etiketėje nurodytą stiprumą. Abiem alaus tarifams siūlome tą pačią pardavimo kainą.</p>
+          <p>Skaičiuojant pagal pakuotę, kainą dalijame iš joje esančių vienetų skaičiaus, tūrio ar svorio. Tarpiniams skaičiavimams naudojame nesuapvalintą vieneto kainą.</p>
           <p>Automobilių dujų litrus perskaičiuojame taikydami 0,53 kg/l tankį. Cigarečių akcizo vertybinę dalį preliminariai įvertiname pagal pirkimo kainą. Įstatyme naudojama didžiausia mažmeninė kaina.</p>
           <p>Gaiviuosius gėrimus skirstome pagal pridėtinį cukrų ir saldiklius. Šios grupės netinka sultims be priedų, pieno gėrimams ir koncentratams.</p>
           <div id="product-method-list"></div>
@@ -659,12 +650,16 @@
           <summary>Krepšelis ir dalijimasis</summary>
           <p>Elektrai naudojame 2027 m. pirmojo pusmečio vienos laiko zonos visuomeninį tarifą (0,295 €/kWh). Kitiems palyginimams naudojame paskutines nurodytas kainas. Tai kainų pavyzdžiai, 2027 m. metiniai vidurkiai dar nežinomi.</p>
           <p>Krepšelio biudžetas lygus apskaičiuotai metinei mokesčių ir įmokų sumai. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Krepšelyje sudedame visų pasirinktų prekių kainas. Išsamios ataskaitos palyginimuose kiekvienai prekei skiriame visą sumą.</p>
-          <p>Skiltyje „Kiek sumoku?“ rodome, ką galima įsigyti už metinį pirkinių PVM ir akcizą. Šiam pasiūlymui naudojame viešas pavyzdines kainas. Dalijantis juo, į nuorodą patenka tik šių mokesčių suma ir siūlomi pirkiniai.</p>
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
           <p>Pakeitus pajamas arba išlaidas, automatinis pasiūlymas pasikeičia. Savo pasirinktus kiekius išlaikai. Jei viršiji sumą, gali mažinti kiekius pats arba pritaikyti juos automatiškai.</p>
-          <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Kainų šaltinius rasi išsamioje ataskaitoje arba keisdamas krepšelį paspaudęs prekės kainą. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
+          <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Įrašius savo litro kainą, ji taikoma ir 50 litrų bako kainai. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
           <p>Gavęs krepšelio nuorodą žmogus matys prekes, jų kainas, kiekius ir mokesčių sumas. Atlyginimas bei įvestos sąskaitos į ją nepatenka. Pasidalytas krepšelis yra nuorodos kūrėjo sudarytas palyginimas. Jis nepatvirtina faktinių pajamų ar išlaidų.</p>
           <p>Skaičiuoklėje ir atvertame krepšelyje abi nuorodos veikia. PNG paveikslėlyje spaudžiamų nuorodų nėra. Dalydamasis „Facebook“ pridėk paveikslėlį ir įklijuok paruoštą tekstą su nuorodomis. Jei pasirinksi „Be nuorodos“, tekste jų nebus.</p>
+        </details>
+        <details class="method-card" id="kainu-saltiniai">
+          <summary>Krepšelio kainos ir šaltiniai</summary>
+          <p>Čia pateiktos pradinės kainos. Kai žinome kelių pardavėjų kainas, skaičiuojame jų aritmetinį vidurkį. Savo pridėto pirkinio kainą nurodai pats.</p>
+          <div id="catalog-sources"></div>
         </details>
         <details class="method-card" id="biudzeto-metodika">
           <summary>Mokesčių paskirstymas ir įstaigos</summary>
@@ -685,6 +680,7 @@
           </details>
           <p>Asmeninėms VSD įmokoms taikome įmokų tarifo dalis. Bendrą „Sodros“ palyginimą grindžiame 2027 m. sąnaudų planu. PSD paskirstymui naudojame 2027 m. PSDF projekto 01–05 eilutes. Valstybės atskirai apmokamų funkcijų neįtraukiame.</p>
           <div class="current-calculation">
+            <p id="allocation-totals"></p>
             <p class="description" id="allocation-method"></p>
             <details class="field-details"><summary>Valstybė, savivaldybės ir Gynybos fondas</summary>
               <p id="budget-branches"></p><p id="defence-amount"></p>

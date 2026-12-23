@@ -185,6 +185,36 @@ function formatUnitPrice(price) {
   return unitPriceFormat.format(price.cents / 100) + " / " + price.unit;
 }
 
+// Source notes stay in the methodology, away from the product controls.
+function renderCatalogSources(container) {
+  const groups = new Map();
+  for (const price of referencePrices) {
+    if (!groups.has(price.type)) {
+      const group = document.createElement("details");
+      group.className = "field-details";
+      const title = document.createElement("summary");
+      title.textContent = price.type;
+      group.append(title);
+      groups.set(price.type, group);
+    }
+    const row = document.createElement("p");
+    const name = document.createElement("strong");
+    name.textContent = price.label + " · " + (price.whole ? money(price.cents) : formatUnitPrice(price));
+    const {source} = price;
+    row.append(name, [price.detail, source.kind, source.date].filter(Boolean).join(" · "));
+    for (const [label, , url] of source.offers || [[source.name, null, source.url]]) {
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      row.append(" · ", link);
+    }
+    groups.get(price.type).append(row);
+  }
+  container.replaceChildren(...groups.values());
+}
+
 function tankCount(count) {
   const teen = count % 100 >= 11 && count % 100 <= 19;
   const unit = teen || count % 10 === 0 ? "bakų" : count % 10 === 1 ? "bakas" : "bakai";
@@ -203,21 +233,17 @@ function comparePrice(total, price) {
   };
 }
 
-function priceReportRows(total, purchases, includesEmployer) {
+function priceReportRows(total, purchases) {
   return {
-    total: money(total),
-    basis: includesEmployer ? "Mokesčiai ir įmokos kartu su darbdavio įmoka" : "Bendra mokesčių ir įmokų suma",
-    priceChecked: comparisonPriceChecked,
-    items: pricedComparisons(purchases).map((price) => ({
-      shortLabel: price.label,
-      label: [price.label, price.detail].filter(Boolean).join(" · "),
-      photo: price.photo,
-      quantity: price.tank ? tankCount(comparePrice(total, price).quantity) : comparePrice(total, price).value,
-      price: formatUnitPrice(price),
-      date: price.source.date,
-      source: price.source.name,
-      sourceKind: price.source.kind,
-      url: price.source.url,
-    })),
+    items: pricedComparisons(purchases).map(price => {
+      const count = comparePrice(total, price);
+      return {
+        label: price.label,
+        shortLabel: price.label,
+        photo: price.photo,
+        quantity: price.tank ? tankCount(count.quantity) : count.value,
+        price: formatUnitPrice(price),
+      };
+    }),
   };
 }

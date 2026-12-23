@@ -173,14 +173,9 @@ function installBasket(invalidate) {
   function catalogCard(p) {
     const item = el("li", "basket-product");
     const name = el("h4", "", p.label);
-    const info = el("details");
-    const price = el("summary", "", p.whole ? money(p.cents) : formatUnitPrice(p));
-    price.setAttribute("aria-label", p.label + " · " + price.textContent + " · kainos šaltinis");
-    const link = el(p.source.url ? "a" : "span", "", p.source.name);
-    if (p.source.url) {link.href = p.source.url; link.target = "_blank"; link.rel = "noopener noreferrer";}
-    info.append(price, el("p", "", [p.detail,p.source.kind].filter(Boolean).join(" · ")), link, " · " + p.source.date);
+    const price = el("p", "basket-unit", p.whole ? money(p.cents) : formatUnitPrice(p));
     const controls = stepper(p, false);
-    item.append(thumbnail(p), name, info, controls.box);
+    item.append(thumbnail(p), name, price, controls.box);
     return {item, controls};
   }
 

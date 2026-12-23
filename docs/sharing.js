@@ -236,11 +236,7 @@ function installResultCardSharing(readResult, chooseShare) {
       get("share-card-how").textContent = pictures.length > 1
         ? "Pridėk visas korteles prie vieno įrašo." : "Prie įrašo pridėk paveikslėlį ir nukopijuotą tekstą.";
       get("share-privacy").textContent = "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas.";
-      if (data.purchasesOnly) {
-        get("share-privacy").textContent = "Matysis tik metinis pirkinių PVM ir akcizai bei siūlomi pirkiniai.";
-        preview.alt = "Ką galėjau įsigyti vien už pirkinių PVM ir akcizus";
-      }
-      get("edit-basket").hidden = !!data.purchasesOnly;
+      get("edit-basket").hidden = false;
       ready.hidden = false;
       if (scroll) {
         if (!chooseShare) {

@@ -28,15 +28,15 @@ function purchaseResultRow(item) {
 
 function purchaseTotalRow(items) {
   if (!items.length) return null;
-  // Sum the final annual cents after shared receipts have been split. Never treat a missing price as zero.
+  // Add final annual cents. A missing price is never zero.
   const sum = key => items.some(item => item[key] == null) ? null : items.reduce((total, item) => total + item[key], 0);
   const paid = sum("price");
   const net = sum("netPrice");
   return {
     name: "Iš viso per metus",
     amounts: [
-      ["Sumokėta", purchaseAmount(paid, items.some(estimatedPrice))],
-      ["Kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
+      ["Sumokėta už pirkinius", purchaseAmount(paid, items.some(estimatedPrice))],
+      ["Gryna pirkinių kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
     ],
     taxes: paid === null || net === null ? null : purchaseAmount(paid - net, items.some(estimatedNetPrice)),
     note: paid === null ? "Bendrai sumai apskaičiuoti trūksta bent vieno pirkinio kainos."
@@ -117,10 +117,20 @@ function purchaseTotalRow(items) {
       wine: { price: 7.11, size: 0.75, unit: "l", description: "Importinis stalo vynas", source: historicalRetailSource },
       spirits: { price: 10.63, size: 0.5, unit: "l", description: "Lietuvoje pagaminta 40 % degtinė", source: historicalRetailSource },
       cigarettes: { price: 5.12, size: 1, unit: "pak.", description: "Cigarečių su filtru pakelis (20 vnt.)", source: historicalRetailSource },
+      tobacco: { price: 15.48, size: 50, unit: "g", description: "50 g pypkinio tabako kainos pavyzdys",
+        source: {name: "Valstybės duomenų agentūra · 2025 m. vidurkis", url: "https://dataportal.gov.lt/lt/news/alkoholio-ir-tabako-vartojimas-ir-padariniai-2025-m-1"} },
       heated: { price: 4.66, size: 20, unit: "vnt.", description: "Kaitinamasis tabakas", source: historicalRetailSource },
     },
     2026: {
       sweetLight: sodaReference, sweetHigh: sodaReference,
+      lightWine: { price: 1.99, size: 0.5, unit: "l", description: "4,5 % obuolių sidras be užstato",
+        source: {name: "„SmartAkcija“ · 30 dienų kainos vidurkis", url: "https://smartakcija.lt/product/sidras-v-e-obuoliu-4-5-0-5l"} },
+      intermediate: { price: 10.94, size: 1, unit: "l", description: "14,5 % vermutas",
+        source: {name: "„SmartAkcija“ · 30 dienų kainos vidurkis", url: "https://smartakcija.lt/product/vermutas-italiana-rosso-14-5-1-l"} },
+      spirits: { price: 11.70, size: 0.5, unit: "l", description: "40 % degtinė",
+        source: {name: "„SmartAkcija“ · 30 dienų kainos vidurkis", url: "https://smartakcija.lt/product/degtine-lithuanian-vodka-originali-40-0-5l"} },
+      heated: { price: 5.40, size: 20, unit: "vnt.", description: "20 kaitinamojo tabako lazdelių pakelis",
+        source: {name: "TV3 · vienas kainos pavyzdys, 2026-02-16", url: "https://www.tv3.lt/naujiena/verslas/lietuviai-piktinasi-pamate-kainas-vardija-kiek-brango-ju-megstami-produktai-n1493913"} },
       beer: { price: 1.59, size: 0.5, unit: "l", description: "Vietinės gamybos alus parduotuvėje", source: numbeoRetailSource },
       wine: { price: 8, size: 0.75, unit: "l", description: "Vidutinės kainos vynas. Pavyzdyje laikome, kad butelyje yra 0,75 l", source: numbeoRetailSource },
       cigarettes: {
@@ -135,9 +145,9 @@ function purchaseTotalRow(items) {
 
   // Estimate the cost at unchanged pre-tax prices, never apply the delta to a
   // visitor's actual price. Round retail packages before converting to units.
-  function projectedExample(key, factor = 1) {
-    const sample = examplePrices[2026][key];
-    const current = purchaseRules[2026], next = purchaseRules[2027];
+  function projectedExample(key, factor = 1, baseYear = 2026) {
+    const sample = examplePrices[baseYear][key];
+    const current = purchaseRules[baseYear], next = purchaseRules[2027];
     let price;
     if (key === "cigarettes") {
       const excise = Math.max(current.cigarettes.minimumPerPack,
@@ -149,15 +159,23 @@ function purchaseTotalRow(items) {
     } else {
       price = sample.price + (next.excise[key] - current.excise[key]) * factor * sample.size * 1.21;
     }
-    return {...sample, price: toCents(price) / 100,
+    return {...sample, price: toCents(price) / 100, basePrice: sample.price, baseYear,
       description: key === "cigarettes" ? "20 cigarečių pakelio įvertis" : sample.description,
       source: {...sample.source, name: "2027 m. įvertis pagal ankstesnę kainą · " + sample.source.name}};
   }
   examplePrices[2027] = {
     beer: projectedExample("beer", 5), wine: projectedExample("wine"),
     sweetLight: projectedExample("sweetLight"), sweetHigh: projectedExample("sweetHigh"),
-    cigarettes: projectedExample("cigarettes"),
+    lightWine: projectedExample("lightWine"), intermediate: projectedExample("intermediate"),
+    spirits: projectedExample("spirits", 40), cigarettes: projectedExample("cigarettes"),
+    heated: projectedExample("heated"), tobacco: projectedExample("tobacco", 1, 2025),
+    // The published estimate already includes the 2027 excise duty and VAT.
+    liquid: { price: 51, size: 10, unit: "ml", description: "10 ml buteliukas. 2027 m. kainos prognozė su mokesčiais",
+      source: {name: "LRT · Nacionalinės elektroninių cigarečių asociacijos įvertis", url: "https://www.lrt.lt/naujienos/verslas/4/3125117/finansu-viceministras-didesniais-akcizais-norima-atpratinti-zmones-nuo-zalingu-iprociu"} },
   };
+
+  // The reduced rate concerns the tax, it does not determine the shelf price.
+  examplePrices[2027].beerReduced = examplePrices[2027].beer;
 
   function getPriceExample(key, year) {
     const { fuelPrices, fuelReference, fuelSource } = purchaseRules[year];
@@ -560,9 +578,6 @@ function purchaseTotalRow(items) {
       row.setAttribute("role", "group");
       row.setAttribute("aria-label", "Pirkinys Nr. " + nextId);
       const product = productPicker(id, otherOnly ? "other" : preset);
-      const included = create("input", { type: "checkbox", id: id + "-included" });
-      const includedLabel = create("label", { className: "check-field" });
-      includedLabel.append(included, create("span", { textContent: "Jau įtraukiau į maisto ir buitinių prekių sumą" }));
       const gasQuantity = makeInput(id + "-gas-quantity", "Faktinis kiekis per mėnesį");
       const gasFixed = makeInput(id + "-gas-fixed", "Pastovus mokestis per mėnesį", {currency:true});
       gasFixed.input.setAttribute("data-gas-fee", "");
@@ -592,8 +607,6 @@ function purchaseTotalRow(items) {
       if (product.wrapper) header.append(product.wrapper);
       header.append(remove);
       const fields = create("div", { className: "purchase-fields" });
-      const monthlyTaxes = create("p", {className:"monthly-taxes", hidden:true, id:id+"-taxes"});
-      monthlyTaxes.setAttribute("aria-live","polite");
       const quantity = makeInput(id + "-quantity", "");
       const price = makeInput(id + "-price", "Išlaidos per mėnesį", { currency: true });
       const unitPrice = makeInput(id + "-unit-price", "Kaina už vienetą", { currency: true });
@@ -697,18 +710,18 @@ function purchaseTotalRow(items) {
         const key = product.value;
         if (key === "homeGas" && getRules().excise.homeGas) return gasPreview();
         const benchmark = getPriceExample(key, getYear());
-        unitPrice.input.placeholder = benchmark ? suggestedPrice.format(benchmark.price / benchmark.size) : "Įrašyk kainą";
+        unitPrice.input.placeholder = benchmark
+          ? (key === "tobacco" ? exampleNumber : suggestedPrice).format(benchmark.price / benchmark.size)
+          : "";
       }
 
       function updateFields() {
         const key = product.value;
         const service = services[key];
         const rules = getRules();
-        entry.updateIncluded(!food || !!standard.value.trim());
         fields.hidden = !key;
         priceExampleAmount.hidden = false;
         priceExample.hidden = refine.hidden = true;
-        monthlyTaxes.hidden = true;
         refineFields.replaceChildren();
         if (!key || service) {
           fields.replaceChildren();
@@ -791,10 +804,6 @@ function purchaseTotalRow(items) {
           foldOthers(entry);
           row.open = true;
           editHeading();
-          if (entry.hasEntry()) {
-            try { entry.preview(entry.read()); }
-            catch (err) { if (!err.field) throw err; entry.preview(null); }
-          }
         },
         fold() {
           if (!row.open) return;
@@ -807,25 +816,10 @@ function purchaseTotalRow(items) {
           if (services[preset]) return servicePrice.input;
           return enterByAmount(product.value, getRules()) ? price.input : quantity.input;
         },
-        preview(item) {
-          monthlyTaxes.hidden = !item || !row.open;
-          if (monthlyTaxes.hidden) return;
-          if (item.price == null) {
-            monthlyTaxes.textContent = "Įrašyk kainą, kad įskaičiuotume ir PVM.";
-            return;
-          }
-          const part = cents => money(Math.round(cents / purchaseMonthsPerYear));
-          monthlyTaxes.textContent = "Iš " + part(item.price) + " mokesčiams tenka ≈ " + part(item.price - item.netPrice);
-        },
-        updateIncluded(hasGroup) {
-          const key = product.value;
-          if (food?.hidden) included.checked = false;
-          includedLabel.hidden = (!hasGroup && !included.checked) || !key || !!services[key] || key === "other";
-        },
         // A category click or auto-filled unit price is not a purchase yet.
         hasEntry() {
           return [price, quantity, servicePrice, gasQuantity]
-            .some(field => field.input.value.trim()) || included.checked ||
+            .some(field => field.input.value.trim()) ||
             (!usingSuggestedPrice && !!unitPrice.input.value.trim());
         },
         refresh() {
@@ -904,10 +898,6 @@ function purchaseTotalRow(items) {
           if (tax.taxExceedsPrice) {
             showError(unitPrice.input, "Mokesčiai viršija kainą. Patikrink vieneto kainą.");
           }
-          if (included.checked && !includedLabel.hidden) {
-            if (tax.price === null) showError(unitPrice.input, "Įrašyk vieneto kainą, kad šios išlaidos nebūtų įskaičiuotos du kartus.");
-            tax.includedInDaily = true;
-          }
           return tax;
         },
       };
@@ -921,11 +911,10 @@ function purchaseTotalRow(items) {
         servicePrice.label.textContent = "Vidutinės mėnesio išlaidos";
         for (const field of [quantity, price, unitPrice, strength, servicePrice, gasQuantity]) field.input.value = "";
         usingSuggestedPrice = false;
-        included.checked = false;
         vatRate.input.value = product.value === "otherService" ? "" : "21";
         refine.open = false;
-        if (getYear() >= 2026 && ["beer", "beerReduced"].includes(product.value)) {
-          strength.input.value = "5";
+        if (getYear() >= 2026 && ["beer", "beerReduced", "spirits"].includes(product.value)) {
+          strength.input.value = purchaseExamples[product.value].strength;
         }
         updateFields();
       }
@@ -983,14 +972,14 @@ function purchaseTotalRow(items) {
       });
       const finish = create("button", {type:"button", textContent:"Baigta", className:"finish-purchase", id:id+"-finish"});
       const actions = create("div", {className:"purchase-finish"});
-      actions.append(monthlyTaxes, finish);
+      actions.append(finish);
       bindFinish(row, line, finish, () => {
         if (!entry.hasEntry()) return remove.click();
         entry.fold();
       });
       row.append(line, header, fields);
       if (canChooseGas) row.append(priceExample, refine);
-      row.append(includedLabel, actions);
+      row.append(actions);
       rows.push(entry);
       listElement.append(row);
       if (preset) changeProduct();
@@ -1020,14 +1009,10 @@ function purchaseTotalRow(items) {
           const entered = !!standard.value.trim();
           if (entered) food.hidden = false;
           foodCost.textContent = entered ? money(daily / purchaseMonthsPerYear) : "Neįvesta";
-          for (const entry of rows) entry.updateIncluded(entered);
         }
-        for (const entry of rows) if (entry.row.open) entry.preview(null);
         for (const entry of rows) {
           if (skipUnused && !entry.hasEntry()) continue;
-          const item = entry.read();
-          entry.preview(item);
-          items.push(item);
+          items.push(entry.read());
         }
         return items;
       },
@@ -1054,10 +1039,13 @@ function purchaseTotalRow(items) {
       if (sample) {
         seen.add(sample);
         if (sample.description) row.append(sample.description + ". ");
-        row.append(exampleNumber.format(sample.price) + " € už " + exampleNumber.format(sample.size) + " " + sample.unit + " · ",
+        if (sample.basePrice) row.append(sample.baseYear + " m. " + money(toCents(sample.basePrice)) + " → " + year + " m. ");
+        const samplePrice = product.group === "fuel" ? suggestedPrice.format(sample.price) + " €" : money(toCents(sample.price));
+        row.append(samplePrice + " už " + exampleNumber.format(sample.size) + " " + sample.unit,
+          sample.size === 1 ? " · " : " (" + (key === "tobacco" ? exampleNumber : suggestedPrice).format(sample.price / sample.size) + " €/" + sample.unit + ") · ",
           create("a", {textContent:sample.source.name, href:sample.source.url}));
       }
-      if (key === "intermediate" && year === 2027) row.append("Visai grupei taikome vieną 4,57 €/l akcizo tarifą.");
+      if (key === "intermediate" && year === 2027) row.append(" Visai grupei taikome vieną 4,57 €/l akcizo tarifą.");
       else if (productHelp[key] && !(key === "gas" && purchaseRules[year].fuelPrices.gas)) row.append(" " + productHelp[key]);
       productList.append(row);
     }
