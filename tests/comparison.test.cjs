@@ -9,16 +9,24 @@ const { comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRo
   require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRows })'
 );
 
-test('each alternative uses the entire annual amount and the same prices as the product cards', () => {
-  const example = (cents, purchases = []) => Array.from(priceReportRows(cents, purchases, 'd').example);
-  assert.deepEqual(example(985080), ['8 telefonus „iPhone 17“', '7 kompiuterius „MacBook Air“']);
-  assert.deepEqual(example(133233), ['1 telefoną „iPhone 17“', '1 kompiuterį „MacBook Air“']);
-  assert.deepEqual(example(1208900), ['11 telefonų „iPhone 17“', '9 kompiuterius „MacBook Air“']);
-  assert.deepEqual(example(10000), ['80,3 l pieno', '51,2 l dyzelino']);
-  const diesel = { key: 'diesel', quantity: 1, unitCost: 2, ownPrice: true, estimatedTax: 'excise' };
-  assert.deepEqual(example(10000, [diesel]), ['80,3 l pieno', '50 l dyzelino']);
-  assert.deepEqual(example(1), []);
-  assert.deepEqual(example(0), []);
+test('one entry per product, diesel by the litre, avocados by the piece', () => {
+  const report = priceReportRows(985080, [], 'd');
+  assert.equal(report.example, undefined);
+  const items = report.items;
+  assert.equal(items.filter(item => item.label.startsWith('Dyzelinas')).length, 1);
+  assert.equal(items.some(item => item.id.startsWith('tank')), false);
+  assert.equal(items[0].id, 'diesel');
+  assert.match(items[0].quantity, /^5\s051,6 l$/u);
+  const avocado = items.find(item => item.id === 'avocado');
+  assert.match(avocado.quantity, /^12\s469 vnt\.$/u);
+  assert.match(avocado.price, /0,79\s+€ \/ vnt\./u);
+  assert.equal(avocado.url, 'https://mokesciu-kortele.artfulhippo5.chatgpt.site/v2/2026/d/avocado/985080');
+  const fruit = referencePrices.find(p => p.id === 'avocado');
+  assert.equal(comparePrice(78,fruit).quantity,0);
+  assert.equal(comparePrice(79,fruit).quantity,1);
+  assert.equal(comparePrice(158,fruit).quantity,2);
+  assert.equal(fruit.source.date,'2026-12-23');
+  assert.equal(new URL(fruit.source.url).hostname, 'www.rimi.lt');
 });
 
 test('divisible purchases are rounded down to the affordable tenth', () => {
@@ -74,7 +82,7 @@ test('MacBook Air comparison uses a dated retail price and whole laptops', () =>
 });
 
 
-test('tank quantities use the correct Lithuanian plural form', () => {
+test('old shared baskets keep their original Lithuanian tank labels', () => {
   for (const [n, unit] of [[0,'bakų'], [1,'bakas'], [11,'bakų'], [20,'bakų'], [21,'bakas'], [82,'bakai'], [115,'bakų']]) {
     assert.equal(tankCount(n), n + ' ' + unit);
   }
@@ -102,7 +110,7 @@ test('individual links identify only the item, tax scope, cent total and applica
     assert.equal(link.search + link.hash, '');
     const parts = link.pathname.split('/');
     assert.deepEqual(parts.slice(1,6), ['v2','2026','d',id,'1789922']);
-    assert.equal(parts.length, ['diesel','petrol','tank'].includes(id) ? 7 : 6);
+    assert.equal(parts.length, ['diesel','petrol'].includes(id) ? 7 : 6);
   }
   const laptop = items.find(row=>row.id === 'laptop');
   assert.match(laptop.quantity, /^13\s+vnt\./);
@@ -113,12 +121,13 @@ test('individual links identify only the item, tax scope, cent total and applica
   }
 });
 
-test('manual fuel prices carry into the comparison and shared tank even with an estimated excise', () => {
+test('manual fuel prices carry into the comparison and shared litres even with an estimated excise', () => {
   for (const key of ['diesel','petrol']) {
     const {items} = priceReportRows(855260,[{key,quantity:50,unitCost:2,ownPrice:true,estimatedTax:'excise'}],'p');
     const fuel = items.find(row=>row.id===key);
     assert.equal(new URL(fuel.url).pathname, '/v2/2026/p/'+key+'/855260/20000');
-    assert.equal(new URL(items[0].url).pathname, '/v2/2026/p/'+(key==='petrol'?'tank-petrol':'tank')+'/855260/1000000');
-    assert.match(items[0].quantity, /^85\s+bakai$/);
+    assert.equal(items[0], fuel);
+    assert.equal(items.filter(item => item.id === key).length, 1);
+    assert.match(items[0].quantity, /^4\s276,3 l$/u);
   }
 });

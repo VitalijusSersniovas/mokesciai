@@ -214,7 +214,8 @@ function updateFromForm({target, type}) {
   if (!text && type === "input") return;
   if (text && type === "change" && lastText.get(target) === target.value) return;
   if (text) lastText.set(target, target.value);
-  exampleIncome = false;
+  if (target === wageInput && wageBasis.value === "net") exampleIncome = false;
+  element("sample-wage").hidden = !exampleIncome || wageBasis.value !== "net";
   calculateResult({ silent: true });
 }
 
@@ -323,11 +324,11 @@ function annualLines() {
   if (result.hasExpenses && (!result.purchases.length || result.purchases.some(item => !item.missingPrice))) lines.push(
     { label: "PVM", detail: "Pagal įvestas prekių ir paslaugų kainas", cents: result.vat, group: "buying" },
   );
-  if (result.purchases.some(item => !item.vatOnly && !item.missingExcise)) lines.push(
+  if (result.reportExcise || result.purchases.some(item => !item.vatOnly && !item.missingExcise)) lines.push(
     {
       label: "Akcizai",
       detail: "Pagal įvestus akcizinių prekių kiekius",
-      cents: result.purchases.reduce((sum, item) => sum + item.excise, 0),
+      cents: result.reportExcise ?? result.purchases.reduce((sum, item) => sum + item.excise, 0),
       group: "buying",
     },
   );
@@ -359,6 +360,7 @@ function renderRows(container, rows, formatAmount = money) {
 
 function purchaseCaveats() {
   const warnings = [];
+  if (result.partial) return "Ataskaitoje įtraukta tik dalis pirkinių mokesčių.";
   if (!result.hasExpenses) return "Pirkinių neįvedei. PVM ir akcizai neįskaičiuoti.";
   if (result.purchases.some((item) => item.missingPrice)) warnings.push("Pirkiniams be kainos PVM neapskaičiuotas.");
   if (result.purchases.some((item) => item.missingExcise)) warnings.push("Kai kuriems pirkiniams be kiekio akcizas neapskaičiuotas.");
@@ -442,7 +444,43 @@ tabs.forEach((tab, index) => {
   });
 });
 
+function createBasket() {
+  if (!staleResult.hidden && !calculateResult({blockedAction:"Prieš kurdamas krepšelį pataisyk duomenis."})) return;
+  singleProducts.mode(false);
+  chooseTab(element("tab-basket"));
+  shoppingBasket.start();
+}
+element("create-basket").addEventListener("click", createBasket);
+element("show-basket").addEventListener("click", shoppingBasket.visit);
+element("next-areas").addEventListener("click", () => chooseTab(element("tab-areas")));
+
 function openLinkedSection() {
+  if (location.hash.startsWith("#mano-krepselis/")) {
+    const restored = readReportBasket(location.hash, taxYear);
+    if (!restored) {
+      element("incoming-product").textContent = "Šios ataskaitos sumų atkurti nepavyko. Įrašyk savo duomenis.";
+      element("incoming-product").hidden = false;
+      return;
+    }
+    result = restored;
+    clearTimeout(announcementTimer);
+    form.hidden = true;
+    element("from-report").hidden = false;
+    element("from-report-description").textContent = (result.example ? "Pavyzdys. " : "") +
+      "Gali rinktis prekes už " + money(annualTotals().total) + ". Šią sumą perkėlėme iš tavo ataskaitos.";
+    for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
+    personalResult.hidden = element("results-more").hidden = false;
+    staleResult.hidden = true;
+    shoppingBasket.clear();
+    resultCardSharing.reset();
+    renderResult();
+    createBasket();
+    return;
+  }
+  if (location.hash === "#mano-krepselis" && !personalResult.hidden) {
+    createBasket();
+    return;
+  }
   if (location.hash.startsWith("#preke-") && singleProducts.incoming(location.hash.slice(7))) {
     selectResult(element("tab-basket"));
     wageInput.focus({preventScroll:true});
@@ -450,6 +488,7 @@ function openLinkedSection() {
     return;
   }
   if (location.hash === "#po-viena" || location.hash === "#krepselis") singleProducts.mode(location.hash === "#po-viena");
+  if (location.hash === "#krepselis") shoppingBasket.visit();
   const anchors = {
     "#simtas": "skaiciuokle", "#islaidos": "skaiciuokle", "#spending-overview": "skaiciuokle", "#spending-heading": "skaiciuokle",
     "#spending-list": "skaiciuokle", "#spending-overview-tab": "skaiciuokle", "#spending-insurance-tab": "contributions",
@@ -558,6 +597,10 @@ function employerContext() {
 }
 
 function renderAnnualIncome() {
+  if (result.fromReport) {
+    element("annual-income").hidden = true;
+    return;
+  }
   const childResult = element("child-result");
   childResult.hidden = result.childSaving == null;
   childResult.textContent = result.childSaving == null ? "" : result.childSaving
@@ -731,7 +774,7 @@ function renderResult() {
   element("result-heading").textContent = annualHeading();
   element("total-amount").textContent = "≈ " + roundedMoney(total);
   element("total-amount").title = money(total);
-  element("purchase-nudge").hidden = result.hasExpenses;
+  element("purchase-nudge").hidden = result.hasExpenses || !!result.fromReport;
   renderChart(lines, total);
   renderAnnualIncome();
   renderAllocation(totals);
@@ -743,7 +786,7 @@ function renderResult() {
     : "Kai taikomi keli GPM tarifai, šiame modelyje metinis NPD priskiriamas proporcingai.";
   element("wage-estimate").textContent = wageEstimate();
   element("wage-estimate").hidden = !result.fromNet;
-  element("amount-kind").textContent = result.mode === "pension" ? pensionNote() : automatic
+  element("amount-kind").textContent = result.fromReport ? result.caption : result.mode === "pension" ? pensionNote() : automatic
     ? "Tai visų metų įvertis. Šios sumos papildomai mokėti nereikia. Tikroji suma gali skirtis."
     : "Suvestinė pagal įvestas sumas ir apskaičiuotus pirkinių mokesčius.";
   if (element("result-period-label")) element("result-period-label").textContent = result.year + " m.";
@@ -756,9 +799,9 @@ function renderResult() {
   comparisonCaveats.hidden = !caveats || !result.hasExpenses;
 
   const comparison = {total, employer: totals.employer, includesEmployer: result.employer?.cents != null,
-    employerMissing: result.employer?.cents === null, example: !!result.example, purchases: result.purchases};
+    employerMissing: result.employer?.cents === null, example: !!result.example, purchases: result.comparisonFuel ?? result.purchases};
   const scope = cardScope();
-  singleProducts.update(priceReportRows(total, result.purchases, scope), total, scope);
+  singleProducts.update(priceReportRows(total, comparison.purchases, scope), total, scope);
   shoppingBasket.update(comparison);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
   announcementTimer = setTimeout(() => {
@@ -797,12 +840,15 @@ function reportData(includePurchases) {
   const budget = includePurchases ? personalBudget(totals) : null;
   return {
     year: result.year,
-    mode: result.caption,
+    mode: (result.example ? "Pavyzdys. " : "") + result.caption,
     annualHeading: annualHeading(),
+    canCreateBasket: total > 0,
+    basketFragment: reportBasketFragment(result, totals),
+    basketLabel: element("create-basket").textContent,
     total: money(total),
     includesEmployer: result.employer?.cents != null,
     budget: budget ? { title: budget.title, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
-    comparison: includePurchases ? priceReportRows(total, result.purchases, cardScope()) : null,
+    comparison: includePurchases ? priceReportRows(total, result.comparisonFuel ?? result.purchases, cardScope()) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
     rows: lines.map((line) => [line.label, money(line.cents)]),
@@ -877,6 +923,7 @@ element("clear-values").addEventListener("click", () => {
   wageInputs.net = wageInputs.gross = "";
   wageEntryBasis = "net";
   exampleIncome = false;
+  element("sample-wage").hidden = true;
   changeWageBasis();
   applyHomeMode();
   renderIncomeMode();
@@ -936,7 +983,7 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
     const vat = purchases.reduce((sum, item) => sum + item.vat, 0);
     const hasExpenses = purchases.length > 0 || ["vat-standard","vat-home","vat-12","vat-5"].some(id => element(id).value.trim());
     result = { ...income, year, mode, purchases, purchaseTotal: purchaseTotalRow(purchases), hasExpenses, vat,
-      example: mode === "wages" && exampleIncome && wageInput.value === "1100" };
+      example: mode === "wages" && wageBasis.value === "net" && exampleIncome && wageInput.value === "1100" };
     element("results-more").hidden = false;
     for (const section of document.querySelectorAll(".current-calculation")) section.hidden = false;
     personalResult.hidden = false;
@@ -1014,14 +1061,14 @@ shareDialog.querySelector(".try-calculator").addEventListener("click", () => sha
 element("share-toggle").addEventListener("click", () => chooseShare("link"));
 element("view-report").addEventListener("click", () => {
   if (staleResult.hidden || calculateResult({blockedAction:"Ataskaita neatidaryta."})) {
-    window.taxReport.open(reportData(true), () => chooseShare("summary"), singleProducts.show);
+    window.taxReport.open(reportData(true), () => chooseShare("summary"), singleProducts.show, createBasket);
   }
 });
 
 function readBasketShare(kind) {
   if (!staleResult.hidden) return null;
   const warnings = cardScope().endsWith("p") ? 8 : (result.employer?.cents === null ? 1 : 0) |
-    (!result.hasExpenses ? 2 : result.purchases.some(item => item.missingPrice || item.missingExcise) ? 4 : 0);
+    (!result.hasExpenses ? 2 : result.partial || result.purchases.some(item => item.missingPrice || item.missingExcise) ? 4 : 0);
   return {
     year:result.year, example:!!result.example, includesEmployer:result.employer?.cents != null,
     purchasesOnly: warnings === 8,

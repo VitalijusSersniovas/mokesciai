@@ -81,6 +81,8 @@ const referencePrices = [
       ["Novastar", 114900, "https://www.novastar.lt/telefonai/ismanieji-telefonai/iphone/mg6j4hxfsa/apple-iphone-17-256-gb-juodas-ismanusis-telefonas"],
     ]),
   },
+  comparisonOffer("avocado", 48, "Avokadas", "Vienas avokadas", "Maistas", 79, "vnt.", "„Rimi“",
+    "https://www.rimi.lt/e-parduotuve/lt/produktai/vaisiai-darzoves-ir-geles/vaisiai-ir-uogos/avokadai/avokadas-1-vnt/p/219034", "Parduotuvės kainos pavyzdys", "2026-12-23"),
   comparisonOffer("bread", 16, "Ruginė duona, 500 g", "Tamsi, su saulėgrąžomis", "Maistas", 195, "vnt.", "„Rimi“",
     "https://www.rimi.lt/e-parduotuve/lt/produktai/duonos-gaminiai-/duona/juoda-duona/tamsi-rugine-duona-su-saulegrazomis-500g/p/998785"),
   comparisonOffer("eggs", 17, "Kiaušiniai, 10 vnt.", "„Rimi“, M dydžio, ant kraiko laikomų vištų", "Maistas", 249, "pak.", "„Rimi“",
@@ -170,13 +172,10 @@ function pricedComparisons(purchases = []) {
       kind: matches.length > 1 ? "Pagal bendrą tavo įvestų išlaidų ir litrų santykį" : "Pagal tavo įvestą kainą", url: ""}};
   });
   const primary = withCost.find(item => ["diesel","petrol"].includes(item.key));
-  const fuel = items.find(p => p.label === (primary?.key === "petrol" ? "Benzinas" : "Dyzelinas"));
-  const tank = {...fuel, id: "tank", label: fuel.label + " · 50 l bakas", detail: formatUnitPrice(fuel),
-    unit: "vnt.", whole: true, cents: Math.round(fuel.cents * 50), tank: true};
-  const picks = ["iPhone 17","Apple MacBook Air","Skalbyklė","Pienas","Elektra"].map(label => items.find(i=>i.label === label));
-  return [tank, ...picks, ...items.filter(item => !picks.includes(item))];
+  const featured = [primary?.key ?? "diesel", "iphone", "laptop", "washer", "milk", "avocado"];
+  return [...featured.map(id => items.find(item => item.id === id)), ...items.filter(item => !featured.includes(item.id))];
 }
-const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel", "extras", "family", "living", "life"];
+const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel", "extras", "family", "living", "life", "avocado"];
 
 const quantityFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
 const unitPriceFormat = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
@@ -215,6 +214,7 @@ function renderCatalogSources(container) {
   container.replaceChildren(...groups.values());
 }
 
+// Original shared baskets still describe fuel in 50-litre tanks.
 function tankCount(count) {
   const teen = count % 100 >= 11 && count % 100 <= 19;
   const unit = teen || count % 10 === 0 ? "bakų" : count % 10 === 1 ? "bakas" : "bakai";
@@ -238,41 +238,19 @@ function comparePrice(total, price) {
 const productCardOrigin = "https://mokesciu-kortele.artfulhippo5.chatgpt.site";
 function productCardUrl(price, total, scope) {
   if (!Number.isSafeInteger(total) || total < 1 || !/^x?[atpbd]$/.test(scope)) return "";
-  const id = price.tank && price.label.startsWith("Benzinas") ? "tank-petrol" : price.id;
-  const override = price.tank || id === "petrol" || id === "diesel" ? "/" + Math.round(price.cents * 100) : "";
-  return productCardOrigin + "/v2/2026/" + scope + "/" + id + "/" + total + override;
-}
-
-// Use the very same quantities as the cards, including any fuel price edits.
-const comparisonPlural = new Intl.PluralRules("lt-LT");
-function choiceExample(counts) {
-  const phone = counts.get("iphone"), laptop = counts.get("laptop");
-  function units(n, forms) {
-    return quantityFormat.format(n) + " " + forms[comparisonPlural.select(n)];
-  }
-  if (phone > 0 && laptop > 0) return [
-    units(phone, {one:"telefoną", few:"telefonus", other:"telefonų"}) + " „iPhone 17“",
-    units(laptop, {one:"kompiuterį", few:"kompiuterius", other:"kompiuterių"}) + " „MacBook Air“",
-  ];
-  const milk = counts.get("milk"), fuel = counts.get("diesel");
-  if (milk > 0 && fuel > 0) return [quantityFormat.format(milk) + " l pieno", quantityFormat.format(fuel) + " l dyzelino"];
-  return [];
+  const override = ["diesel","petrol"].includes(price.id) ? "/" + Math.round(price.cents * 100) : "";
+  return productCardOrigin + "/v2/2026/" + scope + "/" + price.id + "/" + total + override;
 }
 
 function priceReportRows(total, purchases, scope) {
-  const counts = new Map();
-  const items = pricedComparisons(purchases).map(price => {
-    const count = comparePrice(total, price);
-    counts.set(price.id, count.quantity);
-    return {
-      id: price.id,
-      url: productCardUrl(price, total, scope),
-      label: price.label,
-      shortLabel: price.label,
-      photo: price.photo,
-      quantity: price.tank ? tankCount(count.quantity) : count.value,
-      price: formatUnitPrice(price),
-    };
-  });
-  return {items, example:choiceExample(counts)};
+  const items = pricedComparisons(purchases).map(price => ({
+    id: price.id,
+    url: productCardUrl(price, total, scope),
+    label: price.label,
+    shortLabel: price.label,
+    photo: price.photo,
+    quantity: comparePrice(total, price).value,
+    price: formatUnitPrice(price),
+  }));
+  return {items};
 }

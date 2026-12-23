@@ -25,7 +25,7 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
 }
 
 function resultShareLink(kind, data) {
-  if (kind === "link") return publicCalculatorUrl + "?v=20261223j";
+  if (kind === "link") return publicCalculatorUrl + "?v=20261223l";
   const base = productCardOrigin + "/v2/2026/";
   if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
   const token = data.basketUrl?.split("#v1.")[1];
@@ -545,15 +545,12 @@ function installProductSharing(canShare) {
       items = comparison.items;
       sum = money(total);
       get("choice-heading").textContent = "Ką galėjau nusipirkti už " + sum + "?";
-      const example = get("choice-example");
-      example.hidden = !comparison.example.length;
-      example.firstElementChild.textContent = comparison.example[0] || "";
-      example.lastElementChild.textContent = comparison.example[1] || "";
       scope = kind;
       render();
     },
     incoming(id) {
-      if (id === "tank-petrol") id = "tank";
+      if (id === "tank-petrol") id = "petrol";
+      if (id === "tank") id = "diesel";
       const chosen = items.find(item=>item.id===id);
       if (!chosen) return false;
       first = id;
@@ -569,7 +566,7 @@ function installProductSharing(canShare) {
       items = [];
       get("incoming-product").hidden = true;
       grid.replaceChildren();
-      mode(false);
+      mode(true);
     },
   };
 }

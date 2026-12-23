@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223j">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223l">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,20 +21,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223k">
-  <link rel="stylesheet" href="./basket.css?v=20261223k">
-  <script src="./tax-model.js?v=20261223k" defer></script>
-  <script src="./spending-data.js?v=20261223k" defer></script>
-  <script src="./insurance-spending.js?v=20261223k" defer></script>
-  <script src="./purchases.js?v=20261223k" defer></script>
-  <script src="./report.js?v=20261223k" defer></script>
-  <script src="./comparison.js?v=20261223k" defer></script>
-  <script src="./basket.js?v=20261223k" defer></script>
-  <script src="./basket-link.js?v=20261223k" defer></script>
-  <script src="./basket-ui.js?v=20261223k" defer></script>
-  <script src="./share-card.js?v=20261223k" defer></script>
-  <script src="./sharing.js?v=20261223k" defer></script>
-  <script src="./calculator.js?v=20261223k" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223l">
+  <link rel="stylesheet" href="./basket.css?v=20261223l">
+  <script src="./tax-model.js?v=20261223l" defer></script>
+  <script src="./spending-data.js?v=20261223l" defer></script>
+  <script src="./insurance-spending.js?v=20261223l" defer></script>
+  <script src="./purchases.js?v=20261223l" defer></script>
+  <script src="./report.js?v=20261223l" defer></script>
+  <script src="./comparison.js?v=20261223l" defer></script>
+  <script src="./basket.js?v=20261223l" defer></script>
+  <script src="./basket-link.js?v=20261223l" defer></script>
+  <script src="./basket-ui.js?v=20261223l" defer></script>
+  <script src="./share-card.js?v=20261223l" defer></script>
+  <script src="./sharing.js?v=20261223l" defer></script>
+  <script src="./calculator.js?v=20261223l" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -55,6 +55,11 @@
       <p>Sužinok, ką už 2026 m. mokesčius galėjai įsigyti ir kur jie nukeliauja.</p>
     </section>
     <div class="workspace" id="skaiciuokle">
+      <section id="from-report" class="paper" hidden>
+        <h2>Ataskaitos krepšelis</h2>
+        <p id="from-report-description" class="field-help"></p>
+        <a class="secondary-button" href="./">Skaičiuoti iš naujo</a>
+      </section>
       <form id="tax-form" class="paper" novalidate>
         <section class="input-card" aria-label="Pajamos">
           <button class="text-btn" type="button" id="clear-values">Išvalyti</button>
@@ -62,7 +67,8 @@
           <div id="wages-panel">
             <div class="field">
               <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
-              <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" placeholder="Įrašyk sumą"><span aria-hidden="true">€</span></div>
+              <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" placeholder="Įrašyk sumą" aria-describedby="sample-wage"><span aria-hidden="true">€</span></div>
+              <p class="field-help" id="sample-wage">Tai pavyzdys. Įrašyk savo atlyginimą.</p>
             </div>
           </div>
 
@@ -323,7 +329,7 @@
               <h2>Pirkiniai per metus</h2>
               <div id="purchase-total"></div>
               <details id="purchase-detail">
-                <summary>Kiek kainavo kiekvienas pirkinys?</summary>
+                <summary>Kam ir kiek išleidau per metus?</summary>
                 <ul id="purchase-results"></ul>
               </details>
             </section>
@@ -335,19 +341,18 @@
               </div>
 
               <div class="compare-mode" role="group" aria-label="Ką palyginti?">
-                <button id="show-basket" type="button" aria-controls="basket-panel" aria-pressed="true">Krepšelis</button>
-                <button id="show-products" type="button" aria-controls="po-viena" aria-pressed="false">Po vieną prekę</button>
+                <button id="show-products" type="button" aria-controls="po-viena" aria-pressed="true">Prekių sąrašas</button>
+                <button id="show-basket" type="button" aria-controls="basket-panel" aria-pressed="false">Krepšelis</button>
               </div>
-              <section id="po-viena" aria-label="Kiek galėjau įsigyti už visą sumą?" hidden>
+              <section id="po-viena" aria-labelledby="choice-heading">
                 <h3 id="choice-heading"></h3>
-                <p id="choice-example" hidden><strong></strong><span>arba</span><strong></strong></p>
-                <p id="choice-note" class="field-help">Kiekviena kortelė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.</p>
-                <ul id="single-products" aria-labelledby="choice-heading" aria-describedby="choice-note"></ul>
+                <ul id="single-products" aria-labelledby="choice-heading"></ul>
                 <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visas prekes</button>
+                <button type="button" class="calculate" id="create-basket" aria-controls="basket-panel">Susikurti savo krepšelį</button>
               </section>
-              <p class="field-help" id="basket-intro"></p>
+              <p class="field-help" id="basket-intro" hidden></p>
               <p class="field-help" id="comparison-caveats" hidden></p>
-              <section id="basket-panel" aria-label="Pirkinių krepšelis">
+              <section id="basket-panel" aria-label="Pirkinių krepšelis" hidden>
                 <div id="basket-themes" role="group" aria-label="Krepšelio tema"></div>
                 <div class="basket-bar" id="basket-bar" hidden>
                   <div class="basket-balance" role="status" aria-atomic="true">
@@ -406,6 +411,7 @@
                 </div>
               </section>
             </section>
+            <button type="button" class="text-btn" id="next-areas" aria-controls="panel-areas">Kur nukeliauja mano mokesčiai?</button>
           </div>
           <div id="panel-areas" class="result-panel" role="tabpanel" aria-labelledby="tab-areas" tabindex="0" hidden>
             <section id="asmeninis-biudzetas">
@@ -722,11 +728,12 @@
         <details class="method-card" id="krepselio-metodika">
           <summary>Krepšelis ir dalijimasis</summary>
           <p>Elektrai taikome 2026 m. vienos laiko zonos visuomeninio plano „Standartinis“ tarifų vidurkį. Pirmąjį pusmetį kaina buvo 0,22 €/kWh, antrąjį – 0,24 €/kWh, vidurkis – 0,23 €/kWh. Kitoms prekėms ir paslaugoms pateikiame 2026 m. surinktus kainų pavyzdžius.</p>
-          <p>Krepšelio biudžetas lygus apskaičiuotai metinei mokesčių ir įmokų sumai. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Krepšelyje sudedame visų pasirinktų prekių kainas. Ataskaitoje rodome, kiek galėtum nusipirkti, jei visą sumą išleistum tik vienai prekių rūšiai.</p>
+          <p>Krepšeliui gali išleisti visą metinę mokesčių ir įmokų sumą. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Sąraše kiekvienai prekei skiriame visą sumą. Krepšelyje visų pasirinktų prekių kainas sudedame.</p>
+          <p>Išsaugotos ataskaitos krepšelio nuorodoje yra metinės mokesčių ir įmokų sumos, skaičiavimo būdas ir degalų kainos. Nuorodą gavęs žmogus gali matyti šiuos duomenis. Joje nėra atlyginimo ar tavo pirkinių sąrašo.</p>
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
           <p>Pakeitus pajamas arba išlaidas, automatinis pasiūlymas pasikeičia. Savo pasirinktus kiekius išlaikai. Jei viršiji sumą, gali mažinti kiekius pats arba pritaikyti juos automatiškai.</p>
-          <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Įrašius savo litro kainą, ji taikoma ir 50 litrų bako kainai. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
-          <p>Pasirinkus „Po vieną prekę“, kiekvienai prekei skiriama visa metinė suma. Prekę gali spausti ir išsamioje ataskaitoje. Atvėrus vienos prekės nuorodą ar atsisiunčiant jos paveikslą, viešas kortelės puslapis gauna prekės kodą, metinę mokesčių sumą, skaičiavimo tipą ir, degalų atveju, litro arba bako kainą. Kiekį apskaičiuoja iš naujo. Kiekvienas, turintis nuorodą, matys šį palyginimą. Nuorodoje nėra atlyginimo ar įvestų pirkinių sąrašo.</p>
+          <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Benziną ir dyzeliną lyginame litrais. Jei įvedei litro kainą, ją naudojame ir krepšelyje. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
+          <p>Prekių sąraše kiekvienai prekei skiriama visa metinė suma. Prekę gali spausti ir išsamioje ataskaitoje. Atvėrus vienos prekės nuorodą ar atsisiunčiant jos paveikslą, viešas kortelės puslapis gauna prekės kodą, metinę mokesčių sumą, skaičiavimo tipą ir, degalų atveju, litro kainą. Kiekį apskaičiuoja iš naujo. Kiekvienas, turintis nuorodą, matys šį palyginimą. Nuorodoje nėra atlyginimo ar įvestų pirkinių sąrašo.</p>
           <p>Gavęs krepšelio nuorodą žmogus matys prekes, jų kainas, kiekius ir mokesčių sumas. Atlyginimas bei įvestos sąskaitos į ją nepatenka. Pasidalytas krepšelis yra nuorodos kūrėjo sudarytas palyginimas. Jis nepatvirtina faktinių pajamų ar išlaidų.</p>
           <p>Pasirinkus „Skaičiuokle“, nuorodoje nėra tavo duomenų. „Suvestine“ rodo bendrą metų sumą, dienos vidurkį ir sumas pagal mokesčių grupes. „Krepšeliu“ rodo visą pasirinktą krepšelį. Paveiksle telpa iki trijų prekių. Kitas prekes, kainas ir savo įrašytus pavadinimus gavėjas matys atidaręs nuorodą.</p>
           <p>Peržiūra kuriama naršyklėje. Atidarius ar persiuntus asmeninę nuorodą, jos duomenis gali perskaityti kortelę kurianti svetainė, pasirinktas socialinis tinklas ir visi nuorodą turintys žmonės. Nuorodoje nėra atlyginimo ir faktinių pirkinių sąrašo. Iš mokesčių sumų galima apytiksliai spręsti apie pajamas. Atsisiųstame paveikslėlyje nuorodos neveikia.</p>

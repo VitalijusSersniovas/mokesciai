@@ -1,13 +1,42 @@
 "use strict";
 
+// An exported report opens in a new tab. Keep the amounts needed for the
+// budget split and the two displayed fuel prices, never the salary or receipts.
+const reportModes = ["wages","paid","self","dividends","none","pension"];
+function reportBasketFragment(result, totals) {
+  const prices = pricedComparisons(result.comparisonFuel ?? result.purchases);
+  const fuel = id => Math.round(prices.find(p => p.id === id).cents * 100);
+  const flags = Number(result.example) | Number(result.hasExpenses) * 2 |
+    (result.employer?.cents != null ? 4 : result.employer?.cents === null ? 8 : 0) |
+    (prices[0].id === "petrol" ? 16 : 0) |
+    (result.partial || result.purchases.some(item => item.missingPrice || item.missingExcise) ? 32 : 0);
+  return "#mano-krepselis/" + [result.year,reportModes.indexOf(result.mode),flags,totals.total,
+    result.tax,totals.vsd,totals.psd,totals.employer,result.vat,totals.excise,fuel("diesel"),fuel("petrol")].join("/");
+}
+
+function readReportBasket(hash, expectedYear) {
+  if (!/^#mano-krepselis(?:\/\d{1,15}){12}$/.test(hash)) return null;
+  const [year,index,flags,total,tax,vsd,psd,employer,vat,excise,diesel,petrol] = hash.split("/").slice(1).map(Number);
+  const mode = reportModes[index];
+  if (year !== expectedYear || !mode || flags > 63 || (flags & 12) === 12 ||
+      !total || total !== tax+vsd+psd+employer+vat+excise || !diesel || !petrol ||
+      (employer && !(flags & 4)) || (!(flags & 2) && (vat || excise)) ||
+      (["none","pension"].includes(mode) && (tax || vsd || psd || (flags & 12))) ||
+      (mode === "dividends" && (vsd || psd))) return null;
+  const comparisonFuel = [{key:"diesel",unitCost:diesel/10000,quantity:1},{key:"petrol",unitCost:petrol/10000,quantity:1}];
+  if (flags & 16) comparisonFuel.reverse();
+  return {year,mode,example:!!(flags & 1),hasExpenses:!!(flags & 2),partial:!!(flags & 32),
+    tax,vsd,psd,vat,reportExcise:excise,purchases:[],comparisonFuel,fromReport:true,
+    caption:"Metinės sumos iš ataskaitos",employer:flags & 4 ? {cents:employer} : flags & 8 ? {cents:null} : undefined};
+}
+
 // The fragment is a public, portable snapshot. Only copy values printed on
 // the card and the version flags used to render them. No original form fields.
 function sharedBasketUrl(base, summary, year, example, caveats, voice) {
   if (!summary?.items.length || summary.left < 0 || summary.items.length > 100) return "";
   const rows = summary.items.map(({product:p, qty}) => {
-    const id = p.tank ? (p.photo === 3 && p.label.startsWith("Benzinas") ? "tankP" : "tankD") : p.id;
     const price = Math.round(p.cents * 100);
-    return p.custom ? ["+", qty, price, p.label, p.photo ?? null] : [id, qty, price];
+    return p.custom ? ["+", qty, price, p.label, p.photo ?? null] : [p.id, qty, price];
   });
   const data = [year, summary.total, summary.includesEmployer ? summary.employer : null,
     Number(example), caveats, voice, rows];
@@ -33,7 +62,7 @@ function readSharedBasket(hash) {
     for (const row of rows) {
       if (!Array.isArray(row)) return null;
       const [id, qty, price, name, photo] = row;
-      if (!integer(qty,1,Number.MAX_SAFE_INTEGER) || !integer(price,1,Number.MAX_SAFE_INTEGER)) return null;
+      if (typeof qty !== "number" || !integer(qty * basketScale({id}),1,Number.MAX_SAFE_INTEGER) || !integer(price,1,Number.MAX_SAFE_INTEGER)) return null;
       let p;
       if (id === "+") {
         if (row.length !== 5 || typeof name !== "string" || !name.trim() || name.length > 60 ||

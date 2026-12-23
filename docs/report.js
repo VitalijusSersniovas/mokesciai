@@ -5,7 +5,6 @@
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
   const annualTaxHeading = data => data.annualHeading || "Visi su tavimi susiję mokesčiai";
   const choicesHeading = data => "Ką galėjau nusipirkti už " + data.total + "?";
-  const choicesNote = "Kiekviena kortelė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.";
   const institutionHeading = data => data?.year ? data.year + " m. įstaigų finansavimas vienam gyventojui" : "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
@@ -21,6 +20,7 @@
     "./media/palyginimai-seima.webp",
     "./media/palyginimai-buitis.webp",
     "./media/palyginimai-gyvenimas.webp",
+    "./media/palyginimai-avokadas.webp",
   ];
   const photoIndices = new Map([
     ["Bulvės", 0],
@@ -65,7 +65,7 @@
 
   function comparisonPhotoIndex(item) {
     const index = item.photo === undefined ? photoIndices.get(productName(item)) : item.photo;
-    return Number.isInteger(index) && index >= 0 && index < photoSheets.length * 4 ? index : undefined;
+    return Number.isInteger(index) && index >= 0 && index <= 48 ? index : undefined;
   }
 
   function comparisonPhoto(item, photos) {
@@ -176,7 +176,7 @@
   function reportPurchaseDetails(purchases, total) {
     if (!purchases?.length) return "";
     return `<section aria-labelledby="tax-report-purchases-heading">
-      <h2 id="tax-report-purchases-heading">Metinės sumos pagal prekę ar paslaugą</h2>
+      <h2 id="tax-report-purchases-heading">Kam ir kiek išleidau per metus?</h2>
       <ul class="tax-report-purchases" role="list">
         ${purchases.map((item) => `<li>${reportPurchaseRow(item)}</li>`).join("")}
       </ul>
@@ -189,16 +189,23 @@
     return base ? base + "#metodika" : "";
   }
 
-  function reportContent(data, photos) {
+  function basketUrl(data) {
+    const base = safeShareUrl(data.url);
+    return base ? base + (data.basketFragment || "#mano-krepselis") : "";
+  }
+
+  function reportContent(data, photos, interactive = false) {
     const caveat = resultCaveat(data);
-    const example = data.comparison?.example;
+    const basket = basketUrl(data);
+    const basketLabel = interactive
+      ? (data.basketLabel || "Susikurti savo krepšelį už " + data.total)
+      : "Susikurti savo krepšelį už " + data.total;
     const comparisonSection = data.comparison?.items?.length
       ? `<section aria-label="Ką galėjau įsigyti už metų mokesčius?">
            <h2>${escapeHtml(choicesHeading(data))}</h2>
-           ${example?.length === 2 ? `<p class="tax-report-example"><strong>${escapeHtml(example[0])}</strong> <span>arba</span> <strong>${escapeHtml(example[1])}</strong></p>` : ""}
-           <p class="tax-report-choice-note">${choicesNote}</p>
            <ul class="tax-report-products" role="list">${data.comparison.items.map((item,index) => comparisonCard(item, photos, index)).join("")}</ul>
            ${photos && photos.size < requestedPhotoIndices(data).length ? '<p class="tax-report-picture-credit">Dalies iliustracijų nepavyko įkelti.</p>' : ""}
+           ${basket && data.canCreateBasket !== false ? `<a class="tax-report-basket" href="${escapeHtml(basket)}" target="_blank" rel="noopener noreferrer">${escapeHtml(basketLabel)}</a>` : ""}
          </section>`
       : "";
     const methodology = methodUrl(data);
@@ -263,14 +270,13 @@
     .tax-report-purchase-total dd { font-size: 1.15rem; }
     .tax-report-purchase-total .tax-report-purchase-amounts > div { background: #f2f5f9; border-color: #d7dfe8; }
     .tax-report-purchase-total .tax-report-purchase-amounts :is(dt,dd) { color: #1d3148; }
-    .tax-report-document .tax-report-example { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 13px; text-align:center; color:#173451; background:#edf5fc; padding:11px 8px; border-radius:10px; font-size:1.08rem; line-height:1.3; break-inside:avoid; }
-    .tax-report-example span { background:#23527e; border:1px solid #23527e; border-radius:18px; color:white; font-size:.82rem; padding:3px 11px; font-weight:750; text-transform:uppercase; }
-    .tax-report-document .tax-report-choice-note { margin:7px 0; font-size:.93rem; break-after:avoid; }
     .tax-report-product .choice-or { font-size:.79rem; letter-spacing:0; color:#4a6078; font-weight:600; }
-    @media screen and (max-width:650px) {
-      .tax-report-document .tax-report-example { flex-direction:column; gap:4px; font-size:1rem; }
+    .tax-report-document a.tax-report-basket {
+      display:block; margin:16px 0 0; padding:12px; text-align:center; text-wrap:balance; border-radius:10px;
+      background:#27496c; color:white; font-size:1rem; line-height:1.35; font-weight:700; text-decoration:none; break-inside:avoid;
     }
-    @media print { .tax-report-example span { color:#173451; background:white } }
+    .tax-report-document a.tax-report-basket:hover { background:#173451; text-decoration:underline; }
+    @media print { .tax-report-document a.tax-report-basket { color:#173451; border:1px solid #27496c; background:white; } }
     .tax-report-document .tax-report-products {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -390,17 +396,16 @@
     const paragraph = (name, lines) => lines.length ? [name, ...lines].join("\n") : "";
     const caveat = resultCaveat(data);
     const methodology = methodUrl(data);
-    const comparisons = (data.comparison?.items ?? []).map(item =>
-      [productName(item), item.quantity, item.price].join(" · "));
-    if (comparisons.length) {
-      comparisons.unshift("Kiekviena eilutė – atskiras pasirinkimas už visą metų mokesčių sumą. Kiekių nesudėk.");
-      if (data.comparison.example?.length === 2) comparisons.unshift(data.comparison.example.join(" arba ") + ".");
+    const comparisons = (data.comparison?.items ?? []).map((item, index) =>
+      (index && !item.quantity.startsWith("0 ") ? "arba " : "") + [productName(item), item.quantity, item.price].join(" · "));
+    if (comparisons.length && data.canCreateBasket !== false && basketUrl(data)) {
+      comparisons.push("Susikurti savo krepšelį už " + data.total, basketUrl(data));
     }
     return [
       [data.year + " m. mokesčių ataskaita", preliminaryNotice, data.mode].filter(Boolean).join("\n"),
       caveat ? "Skaičiavimo pastaba. " + caveat : "",
       paragraph(annualTaxHeading(data), [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
-      paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
+      paragraph("Kam ir kiek išleidau per metus?", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount),
         item.taxes != null ? "Mokesčiai už pirkinius per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
@@ -626,7 +631,7 @@
     return section;
   }
 
-  function open(fullData, shareFromReport, shareProduct) {
+  function open(fullData, shareFromReport, shareProduct, createBasket) {
     const option = document.createElement("label");
     option.className = "check-field";
     const include = document.createElement("input");
@@ -661,6 +666,12 @@
     preview.className = "tax-report-document";
 
     preview.addEventListener("click", event => {
+      if (createBasket && event.target.closest(".tax-report-basket") && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+        event.preventDefault();
+        dialog.addEventListener("close", createBasket, {once:true});
+        dialog.close();
+        return;
+      }
       const product = event.target.closest(".report-product-link");
       if (product && shareProduct && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
         event.preventDefault();
@@ -709,7 +720,7 @@
     async function refresh() {
       const current = ++revision;
       const data = include.checked ? fullData : {...fullData,comparison:null,institutions:null};
-      preview.innerHTML = reportContent(data);
+      preview.innerHTML = reportContent(data, undefined, !!createBasket);
       printCopy.innerHTML = reportContent(data);
       textField.value = fullReportText(data);
       file?.release();

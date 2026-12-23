@@ -140,7 +140,7 @@ const data = {
 
 test('report dialog gives a direct HTML download and a separate print document', async () => {
   const { document, report, files, images, printCalls } = setup();
-  report.open({ ...data, comparison: { ...data.comparison, example: ['82 l pieno', '50 vnt. kitos prekės'], priceChecked: '2026-11-19' } });
+  report.open({ ...data, comparison: { ...data.comparison, priceChecked: '2026-11-19' } });
   const dialog = document.body.find((element) => element.tag === 'dialog');
   assert.equal(dialog.attributes.get('open'), '');
   assert.equal(dialog.attributes.get('aria-label'), 'Išsami mokesčių ataskaita');
@@ -191,11 +191,13 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.match(printCopy.innerHTML, /src="data:image\/jpeg;base64,/u);
   assert.doesNotMatch(printCopy.innerHTML, comparisonDates);
   const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
-  assert.ok(text.includes('82 l pieno arba 50 vnt. kitos prekės.'));
-  assert.ok(text.includes('Kiekių nesudėk.'));
+  assert.ok(text.includes('arba Kita prekė'));
+  assert.ok(text.includes('https://example.org/#mano-krepselis'));
+  assert.doesNotMatch(text,/Kiekių nesudėk/u);
   for (const markup of [preview.innerHTML, printCopy.innerHTML, html]) {
-    assert.match(markup, /82 l pieno<\/strong> <span>arba<\/span> <strong>50 vnt\. kitos prekės/u);
-    assert.ok(markup.includes('Kiekių nesudėk.'));
+    assert.doesNotMatch(markup,/tax-report-example|Kiekių nesudėk|tax-report-choice-note/u);
+    const link = markup.indexOf('href="https://example.org/#mano-krepselis"');
+    assert.ok(link > markup.indexOf('Kita prekė') && link < markup.indexOf(data.budget.title));
     assert.ok(markup.includes('<span class="choice-or">arba </span>50 vnt.'));
     assert.ok(!markup.includes('<span class="choice-or">arba </span>0 vnt.'));
   }
@@ -234,21 +236,22 @@ test('additional comparison illustration sheets are available in the full report
       { ...data.comparison.items[1], photo: 36 },
       { ...data.comparison.items[1], photo: 42 },
       { ...data.comparison.items[1], photo: 47 },
-      { ...data.comparison.items[1], photo: 48 },
+      { ...data.comparison.items[1], label: 'Avokadas', photo: 48 },
+      { ...data.comparison.items[1], photo: 49 },
     ],
   };
   report.open({ ...data, comparison });
   assert.deepEqual(images.map((image) => image.src), [
     './media/palyginimai-kasdiena.webp', './media/palyginimai-namai.webp',
     './media/palyginimai-maisto-prekes.webp', './media/palyginimai-laisvalaikis.webp', './media/palyginimai-technika.webp', './media/palyginimai-keliones.webp', './media/palyginimai-papildomi.webp',
-    './media/palyginimai-seima.webp', './media/palyginimai-buitis.webp', './media/palyginimai-gyvenimas.webp',
+    './media/palyginimai-seima.webp', './media/palyginimai-buitis.webp', './media/palyginimai-gyvenimas.webp', './media/palyginimai-avokadas.webp',
   ]);
   images.forEach((image) => image.onload());
   await new Promise(setImmediate);
   const html = await files[0].text();
   assert.match(html, /Skalbyklė/u);
   assert.match(html, /Internetas/u);
-  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 10);
+  assert.equal(Array.from(html.matchAll(/src="data:image\/jpeg;base64,/gu)).length, 11);
 });
 
 test('the same two annual prices appear in preview, download, print and text', async () => {

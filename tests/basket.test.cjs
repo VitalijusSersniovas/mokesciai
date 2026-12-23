@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = name => fs.readFileSync(path.join(__dirname, '..', 'docs', name + '.js'), 'utf8');
 const api = vm.runInNewContext([
   require('./fixtures/fuel-week.cjs')(), source('comparison'), source('basket'), source('sharing'), source('basket-link'),
-  '({pricedComparisons, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, basketShareText, fitBasket, sharedBasketUrl, readSharedBasket})',
+  '({pricedComparisons, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, basketShareText, fitBasket, sharedBasketUrl, readSharedBasket, reportBasketFragment, readReportBasket})',
 ].join('\n'), {URL, btoa, atob, TextEncoder, TextDecoder, document:{querySelector(){return {href:'https://example.org/'}}}});
 const catalog = purchases => new Map(api.pricedComparisons(purchases).map(p=>[p.id,p]));
 const prices = catalog([{key:'diesel',quantity:50,unitCost:2}]);
@@ -14,25 +14,60 @@ const budget = {total:855761,employer:35088,includesEmployer:true};
 const original = api.basketSuggestion(prices, budget.total, 'all', new Map());
 const clean = value => value.replace(/\s/gu,' ');
 
+test('a report basket keeps annual taxes, employer split and fuel prices without the original pay or bills', () => {
+  const amounts = {total:855260,vsd:248209,psd:138378,employer:35088,excise:33216};
+  const r={year:2026,mode:'wages',hasExpenses:true,example:false,tax:275912,vat:124457,
+    employer:{cents:35088},gross:7777777,purchases:[{key:'petrol',quantity:123,unitCost:1.75},{key:'diesel',quantity:88,unitCost:2}]};
+  const hash=api.reportBasketFragment(r, amounts);
+  assert.doesNotMatch(hash,/7777777|petrol|diesel|\/123\/|\/88\//);
+  const restored=api.readReportBasket(hash, 2026);
+  assert.equal(restored.tax+restored.vsd+restored.psd+restored.vat+restored.reportExcise+restored.employer.cents,amounts.total);
+  assert.equal(restored.employer.cents,35088);
+  assert.equal(restored.comparisonFuel[0].key,'petrol');
+  assert.equal(catalog(restored.comparisonFuel).get('diesel').cents,200);
+  assert.equal(api.reportBasketFragment(restored,amounts),hash);
+  assert.equal(api.readReportBasket(hash,2027),null);
+  assert.equal(api.readReportBasket(hash.replace('/855260/','/12345/'),2026),null);
+  assert.equal(api.readReportBasket(hash + '/1',2026),null);
+  assert.equal(api.readReportBasket('#mano-krepselis/2026/1/0/985080/985080/0/0/0/0/0/19500/17200',2026).tax,985080);
+});
+
+test('tenths of a litre fit the budget exactly and survive sharing, while avocados stay whole', () => {
+  const options=catalog(), diesel=options.get('diesel');
+  assert.equal(api.basketMaxQty(diesel,985080),5051.6);
+  assert.equal(api.basketLineCents(diesel,5051.6),985062);
+  assert.equal(api.basketLineCents(diesel,5051.7),985082);
+  assert.equal(api.basketLineCents(diesel,5.5),1073);
+  assert.equal(api.basketLineCents(diesel,5.51),Infinity);
+  assert.equal(api.basketLineCents(options.get('avocado'),1.5),Infinity);
+  const sale=api.basketSummary({total:985080},options,new Map([['diesel',5051.6]]));
+  const link=api.sharedBasketUrl('https://example.org/', sale, 2026,false,0,0);
+  const snapshot=api.readSharedBasket(new URL(link).hash).basket;
+  assert.equal(clean(snapshot.items[0].quantity),'5 051,6 l');
+  assert.equal(clean(snapshot.left),'0,18 €');
+});
+
 test('all entries have stable ids and each lifestyle group points to a source-backed item', () => {
   assert.equal(prices.size,47);
-  assert.deepEqual([...prices.keys()], [...catalog([{key:'petrol',quantity:30,unitCost:1.75}]).keys()]);
-  assert.equal(prices.get('tank').cents,10000);
+  assert.deepEqual([...prices.keys()].sort(), [...catalog([{key:'petrol',quantity:30,unitCost:1.75}]).keys()].sort());
+  assert.equal(prices.has('tank'),false);
+  assert.equal(prices.get('diesel').cents,200);
+  assert.equal(prices.get('avocado').cents,79);
   for (const [theme, plan] of Object.entries(api.basketThemes)) {
     assert.ok(Object.keys(plan).every(id=>prices.has(id)));
     assert.ok(api.basketProducts(prices,theme).length >= 5);
   }
   for(const p of catalog().values()){
     assert.ok(p.source.url.startsWith('https://') && p.source.date);
-    assert.ok(p.photo >= 0 && p.photo < 48);
+    assert.ok(p.photo >= 0 && p.photo <= 48);
   }
 });
 
 test('the approved five-line example charges each item once against one shared budget', () => {
   const summary = api.basketSummary(budget,prices,original);
-  assert.deepEqual(Array.from(original, entry=>[...entry]), [['laptop',1],['iphone',2],['scooter',2],['tank',40],['cinema',25]]);
-  assert.equal(summary.spent,854906);
-  assert.equal(summary.left,855);
+  assert.deepEqual(Array.from(original, entry=>[...entry]), [['laptop',1],['iphone',2],['scooter',2],['diesel',2004],['cinema',25]]);
+  assert.equal(summary.spent,855706);
+  assert.equal(summary.left,55);
   assert.equal(summary.own,820673);
   assert.equal(summary.own+summary.employer,summary.total);
   assert.equal(summary.spent+summary.left,summary.total);
@@ -41,14 +76,14 @@ test('the approved five-line example charges each item once against one shared b
 test('budget changes keep every chosen quantity and stop sharing until the basket fits', () => {
   const reduced = api.basketSummary({total:50000}, prices,original);
   assert.equal(reduced.items.length,5);
-  assert.equal(reduced.left,50000-854906);
+  assert.equal(reduced.left,50000-855706);
   assert.equal(api.basketSnapshot(reduced),null);
   assert.equal(api.basketSnapshot(api.basketSummary(budget,prices,new Map())),null);
-  const exact = api.basketSnapshot(api.basketSummary({total:854906},prices,original));
+  const exact = api.basketSnapshot(api.basketSummary({total:855706},prices,original));
   assert.equal(clean(exact.left),'0,00 €');
   assert.equal(exact.employer,'');
   const repriced = api.basketSummary(budget,catalog([{key:'diesel',quantity:50,unitCost:2.1}]),original);
-  assert.equal(repriced.spent,854906 + 40*500);
+  assert.equal(repriced.spent,855706 + 2004*10);
 });
 
 test('sub-cent unit prices are rounded once, and maximum affordable quantities agree with line amounts', () => {
@@ -108,8 +143,8 @@ test('the share caption covers the complete basket and excludes salary and purch
   assert.ok(result.includes("https://www.facebook.com/pagalbautenoje/"));
   assert.doesNotMatch(result,/Pavyzd|galėčiau|apygarda/);
   assert.equal(result.split('• ').length,6);
-  for(const s of ['2 vnt. × 1 099,00 € = 2 198,00 €','40 bakų × 100,00 € = 4 000,00 €',
-    '8 549,06 €','8,55 €','8 206,73 €','350,88 €','8 557,61 €','https://example.org/#krepselis']) {
+  for(const s of ['2 vnt. × 1 099,00 € = 2 198,00 €','2 004 l × 2,00 € = 4 008,00 €',
+    '8 557,06 €','0,55 €','8 206,73 €','350,88 €','8 557,61 €','https://example.org/#krepselis']) {
     assert.ok(clean(result).includes(s),s);
   }
   assert.doesNotMatch(result,/arba|private|Tavo duomenys/);
@@ -180,13 +215,16 @@ test('fit prioritises the chosen items in order, never adds or increases purchas
     for(const [id,n] of fitted) assert.ok(n>0 && n<=original.get(id));
     if(total>=prices.get('laptop').cents) assert.equal(fitted.get('laptop'),1);
   }
-  assert.equal(original.get('tank'),40);
+  assert.equal(original.get('diesel'),2004);
 });
 
 test('share link restores amounts and names, keeps updated fuel prices and has no salary, bills or query',()=>{
   for (const key of ['petrol','diesel']) {
     const products=catalog([{key,quantity:55,unitCost:1.5242}]);
-    const chosen=new Map(original);
+    const chosen=api.basketSuggestion(products, budget.total, 'all', new Map());
+    assert.ok(chosen.has(key));
+    chosen.set(key, 500);
+    chosen.set('avocado', 4);
     chosen.set('pizza',1);
     products.set('personal',{...api.basketCustom('Mano šeimos pietūs','24,65'),photo:33});
     chosen.set('personal',2);
@@ -260,4 +298,19 @@ test('already shared purchase-only links remain readable after removing the extr
   assert.doesNotMatch(message,/darbdav|atlygin|dyzelin|GPM|VSD|PSD/iu);
   const withEmployer = api.basketSummary(budget,prices,original);
   assert.equal(api.readSharedBasket(new URL(api.sharedBasketUrl('https://example.org/',withEmployer,2026,false,8,0)).hash), null);
+});
+
+test('current links use litres and avocados, previous links still return the old basket', () => {
+  const old = [2026, 855260, 35088, 0, 0, 0, [['tankD', 40, 1000000]]];
+  const receipt = api.readSharedBasket('#v1.' + Buffer.from(JSON.stringify(old)).toString('base64url'));
+  assert.equal(receipt.basket.items[0].quantity, '40 bakų');
+  assert.equal(clean(receipt.basket.spent), '4 000,00 €');
+  const fresh = new Map([['avocado',3], ['diesel',5]]);
+  const now = api.basketSummary(budget, prices, fresh);
+  const link = api.sharedBasketUrl('https://example.org/', now, 2026, false, 0, 0);
+  const snapshot = api.readSharedBasket(new URL(link).hash).basket;
+  assert.equal(snapshot.items[0].label, 'Avokadas');
+  assert.equal(snapshot.items[0].quantity,'3 vnt.');
+  assert.equal(snapshot.items[1].quantity,'5 l');
+  assert.equal(clean(snapshot.spent),'12,37 €');
 });

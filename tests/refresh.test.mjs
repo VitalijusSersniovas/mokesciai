@@ -10,7 +10,7 @@ const prices = fuelRows(model);
 const code = [model,read('comparison.js'),read('spending-data.js'),read('insurance-spending.js')].join('\n');
 const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,modelFuel,fuelFor2027})');
 
-test('refreshing the weekly feed leaves retrospective 2026 cards and tanks unchanged', () => {
+test('refreshing the weekly feed leaves retrospective 2026 cards and litre prices unchanged', () => {
   const last = prices.at(-1)[0];
   assert.deepEqual(mergeRows(prices,[],last), prices);
   assert.equal(applyRows(model,prices),model);
@@ -24,7 +24,7 @@ test('refreshing the weekly feed leaves retrospective 2026 cards and tanks uncha
   assert.equal(api.modelFuel.euroPerLitre.diesel,adjusted(2,77.4)/1000);
   assert.equal(api.referencePrices.find(p=>p.label==='Benzinas').cents,172);
   assert.equal(api.referencePrices.find(p=>p.label==='Dyzelinas').cents,195);
-  assert.equal(api.pricedComparisons()[0].cents,195*50);
+  assert.equal(api.pricedComparisons()[0].cents,195);
 });
 test('refresh reads the average for each fuel, rejects missing prices and foreign links', () => {
   const link='https://www.ena.lt/Naujiena/kdk-20261215/';
@@ -45,11 +45,11 @@ test('weekly update rolls forward with no duplicates, conflicts, future or outli
   assert.throws(()=>mergeRows(prices,[fresh,[day,1698,2000,1100,'new-day']],day));
   assert.throws(()=>mergeRows(prices,[[day,0,2000,1100,'new-day']],day));
 });
-test('personal petrol tank uses a weighted price and the same 50 litres in the comparison', () => {
+test('personal petrol uses the weighted litre price in a single comparison', () => {
   const items=api.pricedComparisons([{key:'petrol',quantity:100,unitCost:1.55},{key:'petrol',quantity:300,unitCost:1.75}]);
-  assert.equal(items[0].label,'Benzinas · 50 l bakas');
-  assert.equal(items[0].cents,8500);
-  assert.equal(items.find(i=>i.label==='Benzinas').cents,170);
+  assert.equal(items[0].label,'Benzinas');
+  assert.equal(items[0].cents,170);
+  assert.equal(items.filter(i=>i.label.startsWith('Benzinas')).length,1);
   assert.equal(items[0].source.url,'');
 });
 test('estimated 2027 annual branch totals and personal allocation balance in cents', () => {

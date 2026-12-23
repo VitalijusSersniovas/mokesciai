@@ -41,6 +41,8 @@ button:disabled { opacity:.62; cursor:default }
 .hero em { color:inherit; font-style:normal }
 .hero p { margin:9px auto 0; color:var(--muted); font-size:clamp(1rem,1.36vw,1.15rem); text-wrap:balance }
 .workspace { display:grid; grid-template-columns:minmax(0,.91fr) minmax(0,1.09fr); align-items:start; gap:22px }
+#from-report { padding:1.35rem }
+#from-report a { margin-top:1rem }
 .paper { border:1px solid var(--line); border-radius:var(--radius); background:white; box-shadow:0 6px 21px #15233406 }
 .method { margin-top:22px; padding:var(--pad) }
 #tax-form { padding:var(--pad) }
@@ -205,6 +207,7 @@ dd,.salary-line strong { font-weight:700; font-variant-numeric:tabular-nums; tex
 .price-photo[data-sheet="travel"] { background-image:url("./media/palyginimai-keliones.webp") }
 .price-photo[data-sheet="family"] { background-image:url("./media/palyginimai-seima.webp") }
 .price-photo[data-sheet="living"] { background-image:url("./media/palyginimai-buitis.webp") }
+.price-photo[data-sheet="avocado"] { background-image:url("./media/palyginimai-avokadas.webp") }
 .price-photo[data-sheet="life"] { background-image:url("./media/palyginimai-gyvenimas.webp") }
 .price-photo[data-tile="0"] { background-position: left top; }
 .price-photo[data-tile="1"] { background-position: right top; }

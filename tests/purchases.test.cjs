@@ -165,7 +165,12 @@ test('one annual result and three tabs open directly on the selected content', (
   assert.match(html, /id="finish-food"[^>]*>Baigta/);
   assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);
   assert.deepEqual([...html.matchAll(/id="panel-([a-z]+)" class="result-panel"/g)].map(m=>m[1]), ['sum','basket','areas']);
-  assert.match(html, /Po vieną prekę/);
+  assert.match(html, /id="show-products"[^>]+aria-pressed="true">Prekių sąrašas/);
+  assert.match(html, /Kam ir kiek išleidau per metus\?/);
+  assert.doesNotMatch(html, /choice-example|choice-note|Kiek kainavo kiekvienas pirkinys/);
+  const order = ['single-products', 'expand-products', 'create-basket', 'basket-panel', 'next-areas', 'panel-areas'];
+  const positions = order.map(id => html.indexOf('id="' + id + '"'));
+  assert.ok(positions.every((p,i) => p > (i ? positions[i-1] : 0)));
   assert.doesNotMatch(html, /Nustebink mane|value="individual"/);
   for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total','share-purchases','purchase-goods','salary-net','annual-pay','purchase-ideas']) {
     for (const file of ['index.html','calculator.js','sharing.js','basket-ui.js','comparison.js']) {

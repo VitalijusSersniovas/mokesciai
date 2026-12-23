@@ -27,6 +27,7 @@
     "./media/palyginimai-seima.webp",
     "./media/palyginimai-buitis.webp",
     "./media/palyginimai-gyvenimas.webp",
+    "./media/palyginimai-avokadas.webp",
   ];
 
   function roundedRect(context, x, y, width, height, radius) {
@@ -201,7 +202,7 @@
     if (!comparison.items.length) throw new Error("Įrašui trūksta bent vieno palyginimo.");
     if (comparison.items.length > 4) throw new Error("Vienam įrašui pasirink iki 4 palyginimų.");
     const items = comparison.items.map((item) => {
-      if (!item?.label || !item.quantity || !Number.isInteger(item.photo) || item.photo < 0 || item.photo >= sheets.length * 4) {
+      if (!item?.label || !item.quantity || !Number.isInteger(item.photo) || item.photo < 0 || item.photo > 48) {
         throw new Error("Rezultato kortelei trūksta palyginimo duomenų arba iliustracijos.");
       }
       return {

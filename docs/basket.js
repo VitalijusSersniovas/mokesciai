@@ -3,27 +3,29 @@
 // First five affordable choices form a suggested basket. The other entries offer
 // alternatives when the budget is small or the user requests a different mix.
 const basketThemes = {
-  all: {laptop: 1, iphone: 2, scooter: 2, tank: 40, cinema: 25, washer: 1, boots: 2, pool: 8, bread: 4, milk: 4},
+  all: {laptop: 1, iphone: 2, scooter: 2, diesel: 2000, petrol: 2000, cinema: 25, washer: 1, boots: 2, pool: 8, bread: 4, milk: 4},
   family: {turkey:1, foodYear:1, football:2, bike:3, hotel:14, wedding:1, egypt:1, dental:4, zoo:4, pizza:12, laptop:1, phone: 2, scooter: 2, dolphins: 8, cinema: 12, pool: 12, boots: 4,
-    milk: 52, bread: 52, eggs: 26, butter: 12, potatoes: 40, pork: 15, dentist: 4, castle: 4, tank: 30},
+    milk: 52, bread: 52, eggs: 26, butter: 12, avocado: 12, potatoes: 40, pork: 15, dentist: 4, castle: 4, diesel: 1500, petrol: 1500},
   leisure: {gym:12, bike:2, pizza:24, dental:2, wedding:1, football:1, dentist:2, zoo: 4, haircut: 12, cinema: 20, pool: 12, hotel: 7, dolphins: 4, castle: 4},
-  travel: {egypt:1, turkey:1, hotel:28, ferry: 4, tank: 24, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2, zoo: 4, bike: 2},
-  home: {bathroom:1, heating:1, mortgage:12, foodYear:1, washer:1, robot:1, tv:1, power: 2800, broadband: 12, coffee: 12, milk: 52, bread: 52, eggs: 26, butter: 24, potatoes: 50, pork: 24},
+  travel: {egypt:1, turkey:1, hotel:28, ferry: 4, diesel: 1200, petrol: 1200, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2, zoo: 4, bike: 2},
+  home: {bathroom:1, heating:1, mortgage:12, foodYear:1, washer:1, robot:1, tv:1, power: 2800, broadband: 12, coffee: 12, milk: 52, bread: 52, eggs: 26, butter: 24, avocado: 12, potatoes: 50, pork: 24},
   tech: {laptop: 1, iphone: 2, console: 1, tv: 1, robot: 1, scooter: 1, phone: 1, broadband: 12},
-  car: {usedCar:1, driving:1, tank:48, tyres: 2, wash: 12, ferry: 4, diesel: 50, petrol: 50},
+  car: {usedCar:1, driving:1, diesel:2400, petrol:2400, tyres: 2, wash: 12, ferry: 4},
 };
 
-// Fuel prices can have four fractional euro digits. Round only the line total.
+// Count fuel in tenths of a litre and money in 1/10000 euro until the line total.
+const basketScale = p => (p.id === "diesel" || p.id === "petrol") && !p.tank ? 10 : 1;
 function basketLineCents(product, qty) {
-  const scale = Math.round(product.cents * 100);
-  if (!Number.isSafeInteger(qty) || qty < 0 || !Number.isSafeInteger(scale * qty) || scale < 1) return Infinity;
-  return Math.round(scale * qty / 100);
+  const scale = basketScale(product), units = qty * scale;
+  const price = Math.round(product.cents * 100);
+  if (typeof qty !== "number" || !Number.isSafeInteger(units) || units < 0 || !Number.isSafeInteger(price * units) || price < 1) return Infinity;
+  return Math.round(price * units / (100 * scale));
 }
 
 function basketMaxQty(product, available) {
   if (available < 1 || basketLineCents(product, 1) < 1) return 0;
-  // A line rounded to the nearest cent still fits up to the last 0.0049 euro.
-  return Math.floor((available * 100 + 49) / Math.round(product.cents * 100));
+  const scale = basketScale(product);
+  return Math.floor(((available * 100 + 50) * scale - 1) / Math.round(product.cents * 100)) / scale;
 }
 
 function basketSummary(totals, catalog, amounts) {
@@ -31,7 +33,7 @@ function basketSummary(totals, catalog, amounts) {
   let spent = 0;
   for (const [id, qty] of amounts) {
     const product = catalog.get(id);
-    if (!product || !Number.isSafeInteger(qty) || qty <= 0) throw new RangeError("Netinkamas pirkinys arba kiekis.");
+    if (!product || !(qty > 0)) throw new RangeError("Netinkamas pirkinys arba kiekis.");
     const cents = basketLineCents(product, qty);
     if (!Number.isSafeInteger(cents) || cents < 1) throw new RangeError("Netinkama pirkinio kaina.");
     spent += cents;
@@ -63,7 +65,8 @@ function basketProducts(catalog, theme) {
 
 function basketSuggestion(catalog, budget, theme, previous, random = null) {
   const plan = basketThemes[theme];
-  const choices = basketProducts(catalog, theme).filter(p => basketMaxQty(p, budget) > 0);
+  // Keep suggestions in whole units. A visitor can enter tenths of a litre.
+  const choices = basketProducts(catalog, theme).filter(p => basketMaxQty(p, budget) >= 1);
   if (!choices.length) return new Map();
   if (random) {
     for (let i = choices.length - 1; i > 0; i--) {
@@ -77,6 +80,11 @@ function basketSuggestion(catalog, budget, theme, previous, random = null) {
     if (bigger > 1) choices.splice(1, 0, ...choices.splice(bigger, 1));
   } else {
     const order = Object.keys(plan);
+    // The first comparison is the visitor's preferred fuel. Only one fuel belongs in a suggestion.
+    if (catalog.keys().next().value === "petrol" && order.includes("petrol") && order.includes("diesel")) {
+      const diesel = order.indexOf("diesel"), petrol = order.indexOf("petrol");
+      [order[diesel], order[petrol]] = ["petrol", "diesel"];
+    }
     const rank = item => order.includes(item.id) ? order.indexOf(item.id) : order.length;
     choices.sort((a,b) => rank(a) - rank(b));
   }
@@ -84,7 +92,7 @@ function basketSuggestion(catalog, budget, theme, previous, random = null) {
   let left = budget;
   const setQty = (p, target) => {
     const available = left + basketLineCents(p, picked.get(p.id) || 0);
-    const qty = Math.min(target, basketMaxQty(p, available));
+    const qty = Math.min(target, Math.floor(basketMaxQty(p, available)));
     if (!qty) return;
     picked.set(p.id, qty);
     left = available - basketLineCents(p, qty);
@@ -104,7 +112,7 @@ function basketSuggestion(catalog, budget, theme, previous, random = null) {
   }
   // Spend spare budget first on repeatable items like nights, fuel or electricity.
   // Leave the actual balance visible, even when it cannot buy another unit.
-  const flex = {tank: 100, hotel: 90, power: 12000, cinema: 52, petrol: 5000, diesel: 5000,
+  const flex = {hotel: 90, power: 12000, cinema: 52, petrol: 5000, diesel: 5000,
     milk: 365, pool: 52, bus: 12, broadband: 12, laptop: 3, iphone: 4, tv: 2, scooter: 4};
   for (const p of selected) {
     if (flex[p.id] && flex[p.id] > picked.get(p.id)) setQty(p, flex[p.id]);
