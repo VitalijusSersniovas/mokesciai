@@ -71,7 +71,7 @@ test('2027 state chapters follow the revised annex plus the two voted increases'
   assert.equal(transfers.currentBudget.defenceMinistry+69983+23125+32030+595,values[5]);
   assert.match(read('index.html'),/4 priedas · valstybės išlaidos/);
   assert.doesNotMatch(read('index.html'),/fund-split|budget-taxes|budget-contributions|projekto 3 priedas|visas dešimt/);
-  assert.ok(read('index.html').includes('id="municipal-amount"'));
+  assert.ok(read('index.html').includes('id="local-amount"'));
   for(const [url] of read('index.html').matchAll(/mailto:[^"]+/g)) {
     assert.equal(new URL(url).pathname,'vitalijus.sersniovas@lrs.lt');
     assert.deepEqual([...new URL(url).searchParams.keys()],['subject']);
@@ -87,12 +87,12 @@ test('the 1100 euro example separates municipal GPM, state chapters and contribu
   assert.deepEqual(Array.from(b.areas.slice(0,5), a=>[a.id,a.cents]),[['IX',37775],['VI',24573],['XII',19877],['IV',13901],['XI',9852]]);
   assert.equal(b.areas[1].ministry,23949);
   const {rows}=transfers.allocationReport(b);
-  assert.equal(rows.length,17);
-  assert.match(rows[0][1],/1\s370,36/);
-  assert.match(rows[1][1],/1\s388,76/);
-  assert.match(rows[2][0],/Socialinė apsauga.*27,20/);
-  assert.match(rows[3][0],/Valstybės saugumas ir gynyba.*17,69.*239,49/);
-  assert.match(rows[4][0],/Švietimas.*14,31/);
+  assert.equal(rows.length,16);
+  assert.ok(!JSON.stringify(rows).includes('savivaldyb'));
+  assert.match(rows[0][1],/1\s388,76/);
+  assert.match(rows[1][0],/Socialinė apsauga.*27,20/);
+  assert.match(rows[2][0],/Valstybės saugumas ir gynyba.*17,69.*239,49/);
+  assert.match(rows[3][0],/Švietimas.*14,31/);
 });
 
 test('all supported income scenarios balance, including zero, cents, large amounts and consumption only', () => {
@@ -133,56 +133,71 @@ const towns = vm.runInNewContext([
   '({ municipalityRates, municipalityEstimate, localComparison })',
 ].join('\n'));
 
-test('all 60 municipalities divide the whole municipal GPM pool each year', () => {
+test('all 60 residence coefficients match the fixed component of the annual plan', () => {
   const {municipalityRates, municipalityEstimate} = towns;
-  assert.equal(municipalityRates.size, 60);
-  for (const year of [2026, 2027]) {
-    const parts = Array.from(municipalityRates.values(), item => item[year]);
-    assert.ok(parts.every(item => Number.isInteger(item) && item > 0));
-    assert.equal(parts.reduce((a,b) => a+b, 0), 1_000_000);
-    const amounts = Array.from(municipalityRates.keys(), name => municipalityEstimate(1_000_000_000_000, name, year).cents);
-    assert.equal(amounts.reduce((a,b) => a+b, 0), year === 2026 ? 494312000000 : 496664000000);
+  const reduced = new Map([
+    ['Vilniaus miesto',[6582,7053]], ['Kauno miesto',[8480,8862]], ['Neringos',[3074,2655]],
+    ['Palangos miesto',[9890,8679]], ['Kauno rajono',[8596,7796]], ['Klaipėdos rajono',[9818,9126]],
+    ['Trakų rajono',[9494,8580]], ['Vilniaus rajono',[8291,7276]],
+  ]);
+  assert.equal(municipalityRates.size,60);
+  for(const name of reduced.keys()) assert.ok(municipalityRates.has(name));
+  for (const year of [2026,2027]) {
+    const fixed = year===2027 ? 4303 : 4353;
+    for(const name of municipalityRates.keys()) {
+      const rate = reduced.get(name)?.[year-2026] ?? 10000;
+      const estimate = municipalityEstimate(100_000_000_000,name,year);
+      assert.equal(estimate.coefficient,rate/10000);
+      assert.equal(estimate.cents,980*fixed*rate);
+      assert.ok(estimate.cents <= buildGpmBreakdown(100_000_000_000,year).rows[0].cents);
+    }
   }
-  assert.equal(municipalityEstimate(100000,'Vilniaus miesto',2027).share, 0.211002);
-  assert.equal(municipalityEstimate(100000,'Vilniaus rajono',2027).share, 0.040510);
 });
 
-test('Utena receives a share of the collective pool, rounding only the final estimate', () => {
+test('the local forecast is separate from the national pool and rounds only at the end', () => {
   const {municipalityEstimate: estimate} = towns;
   const name = 'Utenos rajono';
-  assert.equal(estimate(275912,name,2026).cents, 1748);
-  assert.equal(estimate(275912,name,2027).cents, 1718);
-  assert.equal(estimate(100000,name,2027).cents, 623);
-  assert.equal(estimate(80,name,2027).cents, 0);
-  assert.equal(estimate(0,name,2027).cents, 0);
-  assert.equal(estimate(5000,name,2025), null);
-  assert.equal(estimate(5000,'',2027), null);
-  for (const bad of [null, -1, 0.5, NaN, Infinity]) assert.equal(estimate(bad,name,2027), null);
+  assert.equal(estimate(275912,name,2026).cents,117702);
+  assert.equal(estimate(275912,name,2027).cents,116350);
+  assert.equal(estimate(275912,name,2027).share,0.421694);
+  assert.equal(estimate(100000,name,2027).cents,42169);
+  assert.equal(estimate(275912,'Vilniaus miesto',2027).cents,82062);
+  assert.equal(estimate(275912,'Neringos',2027).cents,30891);
+  assert.equal(estimate(11,'Vilniaus miesto',2027).cents,3);
+  assert.equal(estimate(0,name,2027).cents,0);
+  assert.equal(estimate(5000,name,2025),null);
+  assert.equal(estimate(5000,'',2027),null);
+  for (const bad of [null,-1,0.5,NaN,Infinity]) assert.equal(estimate(bad,name,2027),null);
 });
 
-test('a municipality selection is an optional personal report note, never added to the total', () => {
-  const totals = Object.freeze({total:697587,employer:35088,vsd:248209,psd:138378,gpm:275912});
-  const name = 'Utenos rajono';
-  assert.equal(towns.localComparison(totals,''), null);
-  assert.equal(towns.localComparison({manual:true,gpm:null},name), null);
-  const local = towns.localComparison(totals,name);
-  assert.match(local.amount,/17,18/);
-  assert.match(local.context,/1,2539/);
-  assert.match(local.comparison,/2026.*17,48/);
-  const budget = transfers.personalBudget(totals);
-  const original = transfers.allocationReport(budget);
-  const selected = transfers.allocationReport(budget,local);
-  assert.match(selected.rows[0][2], /Utenos rajono savivaldybei.*17,18.*17,48/);
-  selected.rows[0].pop();
-  assert.deepEqual(selected,original);
+test('one personal estimate in the report, no aggregate or explanatory paragraphs', () => {
+  const totals=Object.freeze({total:697587,employer:35088,vsd:248209,psd:138378,gpm:275912});
+  const name='Utenos rajono';
+  assert.equal(towns.localComparison(totals,''),null);
+  assert.equal(towns.localComparison({manual:true,gpm:null},name),null);
   assert.equal(towns.localComparison({...totals,gpm:0},name),null);
-  assert.match(local.label, /Utenos rajono savivaldybei per metus/);
-  assert.match(local.context, /1\s370,36/);
-  assert.deepEqual(Array.from(local.steps, ([label, value]) => value.replace(/\s/g,'')),
-    ['2759,12€','2703,94€','1370,36€','17,18€']);
-  assert.match(local.steps[1][0],/2 %/);
-  assert.match(local.steps[2][0],/50,68 %/);
-  assert.match(local.steps[3][0],/1,2539/);
+  const local=towns.localComparison(totals,name);
+  const budget=transfers.personalBudget(totals);
+  const original=transfers.allocationReport(budget);
+  const selected=transfers.allocationReport(budget,local);
+  assert.equal(selected.headerRows,2);
+  assert.equal(original.headerRows,1);
+  assert.equal(selected.rows[0].length,2);
+  assert.match(selected.rows[0][0],/Utenos rajono savivaldybei · 42,17\s% GPM/);
+  assert.match(selected.rows[0][1],/≈ 1\s163,50/);
+  assert.doesNotMatch(JSON.stringify(selected.rows),/1\s370,36|Visų savivaldybių|VMI|17,18|2026 m\./);
+  assert.deepEqual(selected.rows.slice(1),original.rows);
+  assert.match(local.comparison,/2026.*1\s177,02/);
+  assert.deepEqual(Array.from(local.steps, ([label,value])=>value.replace(/\s/g,'')),
+    ['2759,12€','2703,94€','1163,50€','1163,50€']);
+  assert.match(local.steps[2][0],/43,03/);
+  assert.match(local.steps[3][0],/100\s%/);
+  const html=read('index.html');
+  const main=html.slice(html.indexOf('id="panel-areas"'),html.indexOf('class="report-actions"'));
+  assert.doesNotMatch(main,/visoms savivaldybėms|VMI|local-steps|Kaip gavome|local-comparison/i);
+  assert.ok(html.indexOf('id="local-steps"')>html.indexOf('id="metodika"'));
+  assert.match(html,/Politinio komiteto „STIPRI UTENA“ pirmininkas/);
+  assert.match(read('styles.css'),/\.initiative-credit img \{[^}]*object-fit:contain/);
 });
 
 test('GPM left blank, explicitly zero and combined in an old report stay distinct', () => {
@@ -197,8 +212,11 @@ test('GPM left blank, explicitly zero and combined in an old report stay distinc
   for (const data of [empty,zero,old]) assert.equal(towns.localComparison(data,name),null);
   const budget = transfers.personalBudget(empty);
   assert.equal(budget.state,20_000);
-  assert.match(transfers.allocationReport(budget).rows[0][2], /GPM suma neįvesta/);
-  assert.match(transfers.allocationReport(transfers.personalBudget(zero)).rows[0][1],/0,00/);
+  for(const data of [empty,zero]) {
+    const report=transfers.allocationReport(transfers.personalBudget(data));
+    assert.ok(!JSON.stringify(report.rows).includes('savivaldyb'));
+    assert.match(report.rows[0][1],/200,00/);
+  }
   assert.equal(transfers.personalBudget(old).municipal,null);
 });
 

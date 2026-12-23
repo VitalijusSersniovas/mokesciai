@@ -240,11 +240,12 @@ progress { width:100%; margin-top:10px; accent-color:var(--accent) }
 .public-share h2 { font-size:1.15rem }
 .public-share-actions,.site-link-field { margin-top:14px }
 .initiative-credit { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px; padding:0 0 22px; border-bottom:1px solid var(--line); margin-bottom:16px }
-.initiative-credit img { object-fit:cover; object-position:50% 24%; border-radius:50%; border:3px solid white; box-shadow:0 0 0 1px #ccd5de }
+.initiative-credit img { flex:none; display:block; height:auto; object-fit:contain; border-radius:10px; box-shadow:0 0 0 1px #ccd5de }
+.initiative-credit p { margin-top:3px }
 .initiative-credit a { display:inline-block; font-size:1.35rem; font-weight:750; letter-spacing:-.03em; text-decoration-thickness:1px; text-underline-offset:4px }
 @media (max-width:740px) {
   .initiative-credit { flex-wrap:nowrap; gap:13px }
-  .initiative-credit img { flex:none; width:68px; height:68px }
+  .initiative-credit img { width:72px }
   .initiative-credit a { font-size:1.1rem }
   .initiative-credit p { font-size:.84rem }
 }
@@ -378,32 +379,19 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .purchase-tax-difference strong { white-space:nowrap }
 .report-actions { clear:both; border-top:1px solid var(--line); margin-top:12px; padding:15px 0 }
 .report-buttons .secondary-button { flex:1; padding-inline:9px; font-size:.93rem }
-#municipal-overview, #state-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 14px; justify-content:space-between }
-#municipal-overview { padding:4px 0 15px; border-bottom:1px solid var(--line); margin-bottom:13px }
-#state-line, #municipal-overview h3 { font-size:1.04rem; font-weight:650 }
-#municipal-overview strong, #state-line strong { color:var(--deep); font-size:1.23rem; font-weight:750; font-variant-numeric:tabular-nums }
-#municipal-example { display:flex; flex-wrap:wrap; gap:0 12px; align-items:center; justify-content:space-between; padding:8px 12px 4px; background:var(--wash); color:var(--muted); font-size:.9rem; border-radius:10px; margin-bottom:10px }
-#municipal-example span { font-weight:600 }
-#municipal-note { flex-basis:100%; margin-top:1px }
-#municipality-field { flex-basis:100%; margin-top:10px }
-#municipality-field label { font-size:.94rem }
-#municipality-result { margin-top:10px; padding:11px 13px; background:var(--tint); border-radius:10px }
-.municipality-total { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 12px; color:var(--deep); font-size:.95rem; font-weight:650 }
-#municipality-result p.description { font-size:.88rem; margin-top:5px; color:#405368 }
-#municipality-result strong { white-space:nowrap }
-.municipality-total span { flex:1 1 165px; line-height:1.26 }
-#panel-areas #local-details { margin-top:10px; padding:0; border-top:1px solid #cddbea; font-size:.89rem }
-#local-details:not([open]) { margin-bottom:-5px }
-#local-details summary { font-size:.9rem }
-#local-details a { display:inline-flex; min-height:40px; align-items:center; font-weight:600 }
-#local-steps { display:grid; grid-template-columns:1fr auto; gap:7px 10px; align-items:baseline; margin-bottom:9px; line-height:1.35 }
+#municipality-result, #state-line, #municipal-example { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px; justify-content:space-between }
+#municipal-example { align-items:center; gap:0 8px; color:var(--muted); font-size:.86rem; margin:-5px 0 6px }
+#municipal-example button { font-size:inherit }
+#municipality-field { margin:2px 0 16px }
+#municipality-result { margin-top:9px; padding:10px 12px; background:var(--tint); border-radius:10px; font-size:.95rem; font-weight:650; color:var(--deep) }
+#state-line { font-size:1.04rem; font-weight:650 }
+#state-line strong,#local-amount { color:var(--deep); font-size:1.18rem; font-weight:750; font-variant-numeric:tabular-nums }
+#local-amount { text-wrap:balance }
+#local-method { margin-top:12px; max-width:615px; padding:14px; border-radius:10px; background:var(--tint) }
+#local-steps { display:grid; grid-template-columns:1fr auto; gap:7px 10px; align-items:baseline; margin:12px 0 8px; line-height:1.35; font-size:.93rem }
 #local-steps dd { font-variant-numeric:tabular-nums; text-align:right; font-weight:650; color:var(--deep) }
 #local-steps dt:last-of-type, #local-steps dd:last-child { padding-top:5px; border-top:1px solid #cddbea; font-weight:650 }
-@media (max-width:380px) {
-  #municipality { font-size:1rem; padding-inline:7px }
-  .municipality-total span { flex-basis:100% }
-}
-#allocation-basis { margin-top:5px }
+@media (max-width:380px) { #municipality { padding-inline:7px } }
 .budget-list dt { display:flex; align-items:center; gap:8px; line-height:1.3 }
 .budget-list .line-icon { color:var(--area); width:21px; height:21px; flex:none }
 .budget-list dd { display:contents }

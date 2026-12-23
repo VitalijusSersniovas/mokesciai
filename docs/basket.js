@@ -160,3 +160,190 @@ function basketSnapshot(summary) {
     })),
   };
 }
+
+// Keep the original quantities while the visitor retypes a wage or a fuel
+// price. Only a deliberate change in the basket commits an adjusted selection.
+function createBasketEditor(host) {
+  const panel = host.closest("details");
+  const node = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const button = (text, label, action) => {
+    const el = node("button", "", text);
+    el.type = "button";
+    el.setAttribute("aria-label", label);
+    el.addEventListener("click", action);
+    return el;
+  };
+  const totals = node("dl","basket-totals");
+  totals.setAttribute("aria-live","polite");
+  totals.setAttribute("aria-atomic","true");
+  const values = ["Mokesčiai", "Krepšelis", "Liko"].map(label => {
+    const cell = node("div"), value = node("dd");
+    cell.append(node("dt","",label), value);
+    totals.append(cell);
+    return value;
+  });
+  const controls = node("div", "basket-picker");
+  const picker = node("select");
+  picker.setAttribute("aria-label", "Pasirink prekę");
+  const placeholder = node("option", "", "Pasirink prekę");
+  placeholder.value = "";
+  const add = button("Pridėti","Pridėti į krepšelį", () => {
+    const product = catalog.get(picker.value);
+    if (!product || add.disabled) return;
+    const max = maximum(product), count = current.get(product.id) || 0;
+    setAmount(product, Math.min(max, (Math.round(count * 10) + 10) / 10));
+    picker.value = "";
+    add.disabled = true;
+    picker.focus({preventScroll:true});
+  });
+  picker.addEventListener("change", () => { add.disabled = !picker.value; });
+  controls.append(picker, add);
+  const message = node("p","basket-message");
+  message.setAttribute("role","status");
+  const list = node("ul","basket-items");
+  const reset = button("Ištuštinti krepšelį", "Ištuštinti krepšelį", () => {
+    requested.clear();
+    picker.value = "";
+    render();
+    picker.focus({preventScroll:true});
+  });
+  reset.className = "text-btn";
+  const body = node("div","basket-body");
+  body.append(totals, controls, list, reset);
+  const warning = node("p","stale-message","Pirmiausia pataisyk įvestus duomenis.");
+  warning.hidden = true;
+  host.append(warning, body, message);
+  let budget = 0, balance = 0, catalog = new Map(), requested = new Map(), current = new Map();
+  const rows = new Map(), options = new Map();
+  function maximum(product) {
+    const cents = basketLineCents(product, current.get(product.id) || 0);
+    return basketMaxQty(product, balance + cents);
+  }
+  function setAmount(product, count, editing) {
+    requested = new Map(current);
+    if (count > 0) requested.set(product.id, count);
+    else requested.delete(product.id);
+    render(editing);
+  }
+  function previous(n) {
+    return Math.max(1, Math.round(n * 10) - 10) / 10;
+  }
+  function createRow(id) {
+    const product = catalog.get(id);
+    const row = node("li"), name = node("b","",product.label), sum = node("strong");
+    const price = node("small"), stepper = node("div","basket-stepper");
+    const input = node("input");
+    input.inputMode = basketScale(product) === 10 ? "decimal" : "numeric";
+    input.autocomplete = "off";
+    input.setAttribute("aria-label", product.label + " · kiekis (" + product.unit + ")");
+    const minus = button("−","Mažinti kiekį · " + product.label, () => {
+      setAmount(catalog.get(id), previous(current.get(id)));
+    });
+    const plus = button("+","Didinti kiekį · " + product.label, () => {
+      const p = catalog.get(id);
+      setAmount(p, Math.min(maximum(p), (Math.round(current.get(id)*10)+10) / 10));
+    });
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("input", () => {
+      const p = catalog.get(id), n = parseInputNumber(input.value), max = maximum(p);
+      const cost = basketLineCents(p, n);
+      if (!Number.isFinite(cost) || cost < 1 || n > max) {
+        input.setAttribute("aria-invalid","true");
+        message.textContent = n > max ? "Gali įsigyti iki " + basketQty(p,max) + "."
+          : basketScale(p) === 10 ? "Įrašyk litrus, pvz., 5,5." : "Įrašyk sveiką kiekį nuo 1.";
+        return;
+      }
+      setAmount(p,n,input);
+    });
+    input.addEventListener("blur", () => {
+      if (current.has(id)) {
+        input.value = quantityFormat.format(current.get(id));
+        if (input.hasAttribute("aria-invalid")) message.textContent = "Paliktas paskutinis tinkamas kiekis.";
+        input.removeAttribute("aria-invalid");
+      }
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault(); input.blur(); }
+    });
+    const remove = button("×","Pašalinti · " + product.label, () => {
+      setAmount(catalog.get(id),0);
+      picker.focus({preventScroll:true});
+    });
+    remove.className = "basket-remove";
+    stepper.append(minus,input,plus);
+    const item = node("div");
+    item.append(name, price);
+    row.append(item, sum, stepper, remove);
+    list.prepend(row);
+    return {row, price, sum, minus, input, plus};
+  }
+  function render(editing) {
+    current = fitBasket(catalog,budget,requested);
+    const {spent,left,items} = basketSummary({total:budget},catalog,current);
+    balance = left;
+    values[0].textContent = money(budget);
+    values[1].textContent = money(spent);
+    values[2].textContent = money(left);
+    for (const [id,ui] of rows) {
+      if (!current.has(id)) { ui.row.remove(); rows.delete(id); }
+    }
+    for (const {product:p,qty,cents} of items) {
+      if (!rows.has(p.id)) rows.set(p.id,createRow(p.id));
+      const ui = rows.get(p.id);
+      ui.price.textContent = formatUnitPrice(p);
+      ui.sum.textContent = money(cents);
+      if (ui.input !== editing) ui.input.value = quantityFormat.format(qty);
+      ui.input.removeAttribute("aria-invalid");
+      ui.minus.disabled = qty <= 1 / basketScale(p) || basketLineCents(p, previous(qty)) < 1;
+      ui.plus.disabled = qty >= maximum(p);
+    }
+    let available = false;
+    for (const [id, option] of options) {
+      const p = catalog.get(id);
+      option.disabled = maximum(p) <= (current.get(id) || 0);
+      if (!option.disabled) available = true;
+      if (option.disabled && picker.value === id) picker.value = "";
+    }
+    picker.disabled = !available;
+    add.disabled = !picker.value || !available;
+    reset.hidden = !requested.size;
+    const adjusted = [...requested].some(([id,n]) => current.get(id) !== n);
+    message.textContent = adjusted ? "Pasikeitus sumai ar kainai, palikome tiek prekių, kiek gali įsigyti."
+      : !available && !left && spent ? "Išnaudojai visą sumą."
+      : !available ? "Likusios sumos kitam pirkiniui neužtenka." : "";
+  }
+  return {
+    update(total,purchases = []) {
+      warning.hidden = true;
+      body.hidden = message.hidden = false;
+      budget = total;
+      const selection = picker.value;
+      catalog = new Map(pricedComparisons(purchases).map(p=>[p.id,p]));
+      options.clear();
+      picker.replaceChildren(placeholder);
+      for (const p of [...catalog.values()].sort((a,b)=>a.label.localeCompare(b.label,"lt"))) {
+        const option = node("option","",p.label + " · " + formatUnitPrice(p));
+        option.value = p.id;
+        options.set(p.id,option);
+        picker.append(option);
+      }
+      picker.value = catalog.has(selection) ? selection : "";
+      render();
+    },
+    clear() {
+      requested.clear();
+      picker.value = "";
+      panel.open = false;
+      render();
+    },
+    invalidate() {
+      warning.hidden = false;
+      body.hidden = message.hidden = true;
+    },
+  };
+}

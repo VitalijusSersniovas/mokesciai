@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223s">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223t">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,16 +21,18 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223s">
-  <script src="./tax-model.js?v=20261223s" defer></script>
-  <script src="./spending-data.js?v=20261223s" defer></script>
-  <script src="./insurance-spending.js?v=20261223s" defer></script>
-  <script src="./purchases.js?v=20261223s" defer></script>
-  <script src="./report-pdf.js?v=20261223s" defer></script>
-  <script src="./report.js?v=20261223s" defer></script>
-  <script src="./comparison.js?v=20261223s" defer></script>
-  <script src="./sharing.js?v=20261223s" defer></script>
-  <script src="./calculator.js?v=20261223s" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223t">
+  <link rel="stylesheet" href="./basket.css?v=20261223t">
+  <script src="./tax-model.js?v=20261223t" defer></script>
+  <script src="./spending-data.js?v=20261223t" defer></script>
+  <script src="./insurance-spending.js?v=20261223t" defer></script>
+  <script src="./purchases.js?v=20261223t" defer></script>
+  <script src="./report-pdf.js?v=20261223t" defer></script>
+  <script src="./report.js?v=20261223t" defer></script>
+  <script src="./comparison.js?v=20261223t" defer></script>
+  <script src="./basket.js?v=20261223t" defer></script>
+  <script src="./sharing.js?v=20261223t" defer></script>
+  <script src="./calculator.js?v=20261223t" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -322,6 +324,10 @@
               <ul id="single-products" aria-labelledby="choice-heading"></ul>
               <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visas prekes</button>
               <p class="field-help" id="comparison-caveats" hidden></p>
+              <details id="mano-krepselis" class="my-basket">
+                <summary>Susidėk savo krepšelį</summary>
+                <div id="basket-editor"></div>
+              </details>
             </section>
           </div>
           <div id="panel-areas" class="result-panel">
@@ -331,63 +337,24 @@
                 <p id="allocation-error" class="stale-message" hidden></p>
                 <div id="allocation-current">
                   <div id="municipal-example" hidden>
-                    <span>Pavyzdys · 1 100 € į rankas per mėnesį</span>
-                    <button class="text-btn" type="button" id="edit-sample-wage">Įrašyk savo atlyginimą</button>
+                    <span>Pavyzdys · 1 100 € į rankas</span>
+                    <button class="text-btn" type="button" id="edit-sample-wage">Keisti atlyginimą</button>
                   </div>
-                  <div id="municipal-overview">
-                    <h3>Visoms savivaldybėms per metus</h3>
-                    <strong id="municipal-amount"></strong>
-                    <p id="municipal-note" class="description"></p>
-                    <div id="municipality-field" class="field" hidden>
-                      <label for="municipality">Kiek tektų tavo savivaldybei?</label>
-                      <select id="municipality" autocomplete="off" aria-controls="municipality-result">
-                        <option value="">Pasirink savivaldybę</option>
-                      </select>
-                      <div id="municipality-result" hidden>
-                        <div aria-live="polite" aria-atomic="true">
-                          <p class="municipality-total"><span id="local-name"></span><strong id="local-amount"></strong></p>
-                          <p id="local-context" class="description"></p>
-                        </div>
-                        <p class="description">VMI paskirsto bendras GPM įplaukas. Tikslios vieno žmogaus sumos atsekti negalima.</p>
-                        <details id="local-details">
-                          <summary>Kaip gavome šią sumą?</summary>
-                          <dl id="local-steps"></dl>
-                          <p id="local-comparison" class="description"></p>
-                          <p class="description">Pasirinkimas leidžia palyginti savivaldybes. Jis neparodo, kaip jų pajamos keistųsi deklaravus gyvenamąją vietą.</p>
-                          <a href="#savivaldybiu-metodika">Skaičiavimo taisyklės ir šaltiniai</a>
-                        </details>
-                      </div>
-                    </div>
+                  <div id="municipality-field" class="field" hidden>
+                    <label for="municipality">Kur deklaravai gyvenamąją vietą?</label>
+                    <select id="municipality" autocomplete="off" aria-controls="municipality-result">
+                      <option value="">Pasirink savivaldybę</option>
+                    </select>
+                    <p id="municipality-result" aria-live="polite" aria-atomic="true" hidden>
+                      <span id="local-share"></span><strong id="local-amount"></strong>
+                    </p>
                   </div>
                   <h3 id="state-line">Valstybės biudžetui per metus <strong id="state-amount"></strong></h3>
-                  <p id="allocation-basis" class="description"></p>
                   <dl class="budget-list" id="allocation-rows"></dl>
                   <button type="button" id="show-areas" class="secondary-button" aria-controls="allocation-rows" aria-expanded="false">Rodyti visas 15 sričių</button>
                 </div>
               </div>
             </section>
-            <details class="spending" id="contributions">
-              <summary class="section-summary">Kur keliauja pajamų mokestis ir draudimo įmokos?</summary>
-              <div class="contributions">
-                <h3 id="contrib-heading">GPM, VSD ir PSD dalis bendroje sumoje</h3>
-                <div class="contrib-list">
-                  <details class="contrib-fund" id="gpm-purpose" open>
-                    <summary><span class="details-icon" aria-hidden="true">+</span><span>GPM · Gyventojų pajamų mokestis</span><strong id="gpm-purpose-amount">—</strong></summary>
-                    <dl id="gpm-purpose-rows"></dl>
-                  </details>
-                  <details class="contrib-fund" id="vsd-purpose" open>
-                    <summary><span class="details-icon" aria-hidden="true">+</span><span>VSD · Socialinis draudimas</span><strong id="vsd-purpose-amount">—</strong></summary>
-                    <dl id="vsd-purpose-rows"></dl>
-                  </details>
-                  <details class="contrib-fund" id="psd-purpose" open>
-                    <summary><span class="details-icon" aria-hidden="true">+</span><span>PSD · Sveikatos draudimas</span><strong id="psd-purpose-amount">—</strong></summary>
-                    <dl id="psd-purpose-rows"></dl>
-                  </details>
-                </div>
-                <button type="button" class="comparison-text-button" id="insurance-basis">Rodyti bendras proporcijas</button>
-              </div>
-            </details>
-
             <details class="comparison" id="lrt-finansavimas" aria-label="Įstaigų palyginimas">
               <summary class="section-summary">LRT ir kitos įstaigos · 2027 m. suma vienam gyventojui</summary>
               <ul class="institution-budget-grid" id="institution-budgets" role="list"></ul>
@@ -610,6 +577,7 @@
           <p>Elektrai taikome 2026 m. vienos laiko zonos visuomeninio plano „Standartinis“ tarifų vidurkį. Pirmąjį pusmetį kaina buvo 0,22 €/kWh, antrąjį – 0,24 €/kWh, vidurkis – 0,23 €/kWh. Kitoms prekėms ir paslaugoms pateikiame 2026 m. surinktus kainų pavyzdžius.</p>
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
           <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Benziną ir dyzeliną lyginame litrais. Jei įvedei litro kainą, ją naudojame ir prekių sąraše. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
+          <p>Krepšelio biudžetas lygus metinei mokesčių ir įmokų sumai. Pasirinktų prekių kainas atimame iš šio biudžeto. Krepšelis nekeičia tavo mokesčių. Jo turinys lieka naršyklėje.</p>
           <p>Kiekvienas pavyzdys rodo, kiek vienos prekės galėtum nusipirkti už visą metinę mokesčių sumą. Prekę gali spausti ir išsamioje ataskaitoje. Atvėrus vienos prekės nuorodą ar atsisiunčiant jos paveikslą, viešas kortelės puslapis gauna prekės kodą, metinę mokesčių sumą, skaičiavimo tipą ir, degalų atveju, litro kainą. Kiekį apskaičiuoja iš naujo. Kiekvienas, turintis nuorodą, matys šį palyginimą. Nuorodoje nėra atlyginimo ar įvestų pirkinių sąrašo.</p>
           <p>Pasirinkus „Skaičiuokle“, nuorodoje nėra tavo duomenų. „Suvestine“ rodo bendrą metų sumą, dienos vidurkį ir sumas pagal mokesčių grupes.</p>
           <p>Peržiūra kuriama naršyklėje. Atidarius ar persiuntus asmeninę nuorodą, jos duomenis gali perskaityti kortelę kurianti svetainė, pasirinktas socialinis tinklas ir visi nuorodą turintys žmonės. Nuorodoje nėra atlyginimo ir faktinių pirkinių sąrašo. Iš mokesčių sumų galima apytiksliai spręsti apie pajamas. Atsisiųstame paveikslėlyje nuorodos neveikia.</p>
@@ -619,22 +587,51 @@
           <p>Čia pateiktos pradinės kainos. Kai žinome kelių pardavėjų kainas, skaičiuojame jų aritmetinį vidurkį.</p>
           <div id="catalog-sources"></div>
         </details>
+        <details class="method-card" id="savivaldybiu-metodika">
+          <summary>Kiek GPM tenka tavo savivaldybei?</summary>
+          <p>Rodome, kokią tavo metinio gyventojų pajamų mokesčio (GPM) dalį pagal 2027 m. planą galima susieti su deklaruota gyvenamąja vieta. Skaičiuojame pagal pasirinktą savivaldybę. Į dalijimosi nuorodą jos neįrašome.</p>
+          <div id="local-method" hidden>
+            <h3 id="local-method-name"></h3>
+            <dl id="local-steps"></dl>
+            <p id="local-comparison"></p>
+          </div>
+          <p>Prognozuojant savivaldybių pajamas atsižvelgiama į gyventojų ankstesniais kalendoriniais metais paskutinę deklaruotą gyvenamąją vietą. Skaičiuoklėje darome prielaidą, kad ji sutampa su tavo pasirinkimu.</p>
+          <p>Iš įprasto GPM atskiriame 2 % Valstybės gynybos fondui. Nuo likučio skaičiuojame 43,03 % pastoviąją dalį. Ją dauginame iš pasirinktai savivaldybei nustatyto prognozės koeficiento. Utenos rajonui jis yra 100 %, Vilniaus miestui – 70,53 %. Tarpinių rezultatų neapvaliname.</p>
+          <p>Pavyzdžiui, iš 1 000 € GPM su Utenos rajonu susietume apie 421,69 €. Fiksuoto GPM už verslo liudijimą į šį skaičiavimą neįtraukiame.</p>
+          <p>Tai įvertis. VMI paskirsto bendras įplaukas pagal biudžeto įstatymo 5 priedą. Į faktinius pervedimus įeina ir pajamų išlyginimas bei kintamoji dalis (7,65 % likučio). Jų nepriskiriame vienam žmogui. Todėl savivaldybės ir valstybės eilutės kartu neapima viso GPM.</p>
+          <p>Palyginimui pagal 2026 m. tvarką taikome tos pačios GPM sumos likučiui nustatytą 43,53 % pastoviąją dalį ir tų metų savivaldybės koeficientą.</p>
+          <div class="source-links">
+            <a href="https://www.e-tar.lt/rs/actualedition/TAR.F960F4CF3005/xCayOZnYuf/format/ISO_PDF#page=10">Savivaldybių biudžetų pajamų nustatymo metodikos įstatymo 10 straipsnis</a>
+            <a href="https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=2">2027 m. patobulinto projekto 3 straipsnis</a>
+            <a href="https://finmin.lrv.lt/public/canonical/1792577007/28153/SB_2027%20m.%20projektas.pdf#page=9">Finansų ministerija · 2027 m. koeficientai, 5 lentelė</a>
+            <a href="https://www.e-tar.lt/rs/legalact/dcff3500df1711f08918e1adc7c5b1ec/">2026 m. biudžeto įstatymo 3 straipsnis</a>
+          </div>
+        </details>
+        <details class="method-card spending" id="contributions">
+          <summary>Kur keliauja pajamų mokestis ir draudimo įmokos?</summary>
+          <div class="contributions">
+            <h3 id="contrib-heading">GPM, VSD ir PSD dalis bendroje sumoje</h3>
+            <div class="contrib-list">
+              <details class="contrib-fund" id="gpm-purpose" open>
+                <summary><span class="details-icon" aria-hidden="true">+</span><span>GPM · Gyventojų pajamų mokestis</span><strong id="gpm-purpose-amount">—</strong></summary>
+                <dl id="gpm-purpose-rows"></dl>
+              </details>
+              <details class="contrib-fund" id="vsd-purpose" open>
+                <summary><span class="details-icon" aria-hidden="true">+</span><span>VSD · Socialinis draudimas</span><strong id="vsd-purpose-amount">—</strong></summary>
+                <dl id="vsd-purpose-rows"></dl>
+              </details>
+              <details class="contrib-fund" id="psd-purpose" open>
+                <summary><span class="details-icon" aria-hidden="true">+</span><span>PSD · Sveikatos draudimas</span><strong id="psd-purpose-amount">—</strong></summary>
+                <dl id="psd-purpose-rows"></dl>
+              </details>
+            </div>
+            <button type="button" class="comparison-text-button" id="insurance-basis">Rodyti bendras proporcijas</button>
+          </div>
+        </details>
         <details class="method-card" id="biudzeto-metodika">
           <summary>Mokesčių paskirstymas ir įstaigos</summary>
           <p>Skaičiuojame, kaip 2026 m. sumokėti mokesčiai pasiskirstytų pagal 2027 m. planą. Konkrečių tavo mokėjimų atsekti negalime.</p>
           <p>Iš gyventojų pajamų mokesčio (GPM) pirmiausia 2 % tenka Valstybės gynybos fondui. Visų savivaldybių biudžetams kartu tenka 50,68 % likučio. Taigi iš 100 € GPM savivaldybėms tektų apie 49,67 €. Fiksuoto GPM už verslo liudijimą čia neskaičiuojame.</p>
-          <details class="field-details" id="savivaldybiu-metodika">
-            <summary>Kaip apskaičiuojama pasirinktos savivaldybės dalis?</summary>
-            <p>VMI paskirsto bendras visų savivaldybių GPM įplaukas. Kiekvienai savivaldybei tenkanti dalis nurodyta atitinkamų metų biudžeto įstatymo 5 priedo paskutiniame stulpelyje. Skaičiuoklėje šią proporciją pritaikome tavo GPM daliai, kuri tektų visoms savivaldybėms kartu.</p>
-            <p>Pavyzdžiui, pagal 2027 m. planą Utenos rajonui tenka 1,2539 % savivaldybėms skirto GPM. Iš kiekvieno 1 000 € tavo GPM visoms savivaldybėms tektų apie 496,66 €, o Utenos rajonui iš šios sumos – apie 6,23 €.</p>
-            <p>Abu metus lyginame naudodami tą pačią įvestą GPM sumą. 2026 m. savivaldybėms skiriama 50,44 % po 2 % atskaitymo Gynybos fondui likusio GPM, 2027 m. plane – 50,68 %. Iki centų apvaliname tik galutinį rezultatą.</p>
-            <p>Šis palyginimas neparodo, kiek pasikeistų savivaldybės pajamos, jei joje deklaruotum gyvenamąją vietą. Pajamoms prognozuoti naudojama savivaldybės teritorijoje surenkamo GPM dalis yra atskiras rodiklis. Pasirinkta savivaldybė matoma tavo išsamioje ataskaitoje. Į viešą dalijimosi nuorodą jos neįtraukiame.</p>
-            <div class="source-links">
-              <a href="https://www.e-tar.lt/rs/legalact/dcff3500df1711f08918e1adc7c5b1ec/">2026 m. biudžeto įstatymas · 3 straipsnis ir 5 priedas</a>
-              <a href="https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=24">2027 m. patobulintas projektas · 5 priedas</a>
-              <a href="https://finmin.lrv.lt/public/canonical/1792577007/28153/SB_2027%20m.%20projektas.pdf#page=2">Finansų ministerija · kaip VMI paskirsto GPM</a>
-            </div>
-          </details>
           <p>Valstybės biudžetui priskiriame likusį GPM, įskaitant Gynybos fondo dalį, PVM, akcizus ir kitus įvestus valstybės mokesčius. VSD, PSD ir darbdavio įmokos į šią diagramą nepatenka. Jas į bendrą metų sumą įtraukiame vieną kartą.</p>
           <details class="field-details" id="biudzeto-grupavimas">
             <summary>Pagal ką apskaičiuotos 15 sričių sumos?</summary>
@@ -674,7 +671,7 @@
         </details>
         <details class="method-card" id="apie-projekta">
           <summary>Apie projektą ir privatumą</summary>
-          <p>Skaičiuoklės iniciatorius – <a href="https://www.lrs.lt/sip/portal.show?p_a=498&amp;p_asm_id=90913&amp;p_k=1&amp;p_r=38249" target="_blank" rel="noopener noreferrer">Lietuvos Respublikos Seimo narys Vitalijus Šeršniovas</a>, išrinktas Utenos rinkimų apygardoje Nr. 51.</p>
+          <p>Skaičiuoklės iniciatorius – <a href="https://www.lrs.lt/sip/portal.show?p_a=498&amp;p_asm_id=90913&amp;p_k=1&amp;p_r=38249" target="_blank" rel="noopener noreferrer">Vitalijus Šeršniovas</a>, Utenos rinkimų apygardoje Nr. 51 išrinktas Lietuvos Respublikos Seimo narys ir politinio komiteto „STIPRI UTENA“ pirmininkas.</p>
           <p><a href="https://www.facebook.com/pagalbautenoje/" target="_blank" rel="noopener noreferrer">Vitalijaus Šeršniovo „Facebook“ puslapis</a></p>
           <p id="lankomumo-statistika">Apsilankymams ir puslapio peržiūroms skaičiuoti naudojame „Cloudflare Web Analytics“. Duomenys skaičiuojami naršyklėje. Juos perduodi tik pats dalydamasis rezultatais. <a href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Kaip renkama lankomumo statistika</a></p>
         </details>
@@ -685,10 +682,11 @@
   </main>
   <footer>
     <div class="shell initiative-credit">
-      <img src="./media/vitalijus-sersniovas.webp" loading="lazy" alt="" width="90" height="90">
+      <img src="./media/vitalijus-sersniovas.webp" loading="lazy" alt="Vitalijus Šeršniovas" width="84" height="126">
       <div>
         <a href="https://www.facebook.com/pagalbautenoje/" target="_blank" rel="noopener noreferrer">Vitalijus Šeršniovas „Facebook“</a>
         <p>Lietuvos Respublikos Seimo narys</p>
+        <p>Politinio komiteto „STIPRI UTENA“ pirmininkas</p>
       </div>
     </div>
     <p class="shell feedback-address">Pastebėjai klaidą? Parašyk el. paštu <a href="mailto:vitalijus.sersniovas@lrs.lt?subject=Mokes%C4%8Di%C5%B3%20skai%C4%8Diuokl%C4%97%20%E2%80%93%20pastaba">vitalijus.sersniovas@lrs.lt</a>. Asmens duomenų ir pajamų siųsti nereikia.</p>

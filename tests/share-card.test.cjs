@@ -242,7 +242,7 @@ const model = {scope:'d', total:855260, income:662499, employer:35088, buying:15
 test('only calculator and summary addresses can be created, with no private fields', () => {
   const get=vm.runInNewContext(sharing+'\nresultShareLink',{productCardOrigin:'https://kortele.test',
     document:{querySelector(){return {href:'https://calc.test/'}}}});
-  assert.equal(get('link',model),'https://calc.test/?v=20261223s');
+  assert.equal(get('link',model),'https://calc.test/?v=20261223t');
   const summary='https://kortele.test/v2/2026/d/suvestine/662499/35088/157673';
   assert.equal(get('summary',model),summary);
   assert.equal(get('summary',{...model,manual:true}),summary+'/n');
@@ -285,7 +285,7 @@ test('share previews and individual cards use only controls in the current calcu
   assert.equal(get('preview-poster').hidden,true);
   assert.equal(get('site-poster').hidden,false);
   assert.deepEqual(rows(),[]);
-  assert.equal(get('site-link-value').value,'https://calc.test/?v=20261223s');
+  assert.equal(get('site-link-value').value,'https://calc.test/?v=20261223t');
   links.clear();
   assert.equal(get('site-link-value').value,'');
   const products=api.installProductSharing(()=>true);

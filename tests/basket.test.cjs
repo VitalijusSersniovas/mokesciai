@@ -218,7 +218,7 @@ test('current links use litres and avocados, previous links still return the old
   assert.equal(clean(snapshot.spent),'12,37 €');
 });
 
-test('old calculator links point to the product list without any basket UI', () => {
+test('old calculator links reach the basket or the product list as appropriate', () => {
   const script=source('calculator');
   const route=script.slice(script.indexOf('function openLinkedSection()'),script.indexOf('function annualTotals()'));
   for (const hash of ['#krepselis','#mano-krepselis','#palyginimas','#po-viena']) {
@@ -229,8 +229,9 @@ test('old calculator links point to the product list without any basket UI', () 
     vm.runInNewContext(route+'\nopenLinkedSection();',{
       URL,location,history,element,expandFieldDetails(){},personalResult:{hidden:false,contains:()=>true},
     });
-    assert.equal(location.hash,'#po-viena');
-    assert.deepEqual(visited,['po-viena']);
+    const id = hash.endsWith('krepselis') ? 'mano-krepselis' : 'po-viena';
+    assert.equal(location.hash,'#'+id);
+    assert.deepEqual(visited,[id]);
   }
 });
 
@@ -239,10 +240,122 @@ test('the calculator and archive load their own scripts and all menu links have 
     const html=fs.readFileSync(path.join(__dirname,'..','docs',page),'utf8');
     const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
     assert.equal(ids.length,new Set(ids).size);
+    if (page === 'index.html') {
+      assert.ok(ids.includes('basket-editor'));
+      assert.ok(ids.indexOf('mano-krepselis') > ids.indexOf('expand-products'));
+      assert.ok(ids.indexOf('mano-krepselis') < ids.indexOf('asmeninis-biudzetas'));
+      assert.match(html,/basket\.css\?/);
+      assert.match(html,/basket\.js\?/);
+    }
     for(const [,file] of html.matchAll(/(?:src|href)="\.\/([\w-]+\.(?:js|css))\?/g)) {
       assert.ok(fs.existsSync(path.join(__dirname,'..','docs',file)),file);
-      if(page==='index.html') assert.doesNotMatch(file,/basket|share-card/);
+      if(page==='index.html') assert.doesNotMatch(file,/basket-link|share-card/);
     }
     for(const [,anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor),anchor);
   }
+});
+
+function testEditor() {
+  const panel = {open:true};
+  const node = tag => ({
+    tag, children:[], events:{}, attrs:{},
+    append(...nodes) {this.children.push(...nodes);},
+    prepend(...nodes) {this.children.unshift(...nodes);},
+    remove(){this.removed=true;},
+    replaceChildren(...nodes) {this.children=nodes;},
+    closest() {return panel;},
+    setAttribute(k,v) {this.attrs[k]=v;},
+    hasAttribute(k) {return k in this.attrs;},
+    removeAttribute(k) {delete this.attrs[k];},
+    addEventListener(k,f) {this.events[k]=f;},
+    fire(k) {if(!this.disabled) this.events[k]();},
+    focus(){}, select(){},
+  });
+  const doc = {createElement:node};
+  const {createBasketEditor}=vm.runInNewContext([
+    require('./fixtures/fuel-week.cjs')(),source('comparison'),source('basket'), '({createBasketEditor})',
+  ].join('\n'),{document:doc});
+  const host=node('div'), editor=createBasketEditor(host);
+  editor.update(1000);
+  const all = (root=host) => [root,...root.children.filter(n=>!n.removed).flatMap(all)];
+  const get = label => all().find(n=>n.attrs['aria-label']===label);
+  const add = id => {
+    const s = get('Pasirink prekę');
+    if(s.disabled || s.children.find(o=>o.value===id).disabled) return;
+    s.value=id; s.fire('change'); get('Pridėti į krepšelį').fire('click');
+  };
+  const amounts = ()=>all().filter(n=>n.tag==='dd').map(n=>clean(n.textContent));
+  return {editor,host,panel,get,add,amounts};
+}
+
+test('the basket editor combines goods, accepts litres, limits overspending, removes and clears', () => {
+  const {editor,panel,get,add,amounts}=testEditor();
+  assert.equal(get('Pasirink prekę').children.length,48);
+  add('iphone');
+  assert.deepEqual(amounts(),['10,00 €','0,00 €','10,00 €']);
+  add('avocado');
+  get('Didinti kiekį · Avokadas').fire('click');
+  add('diesel');
+  const input=get('Dyzelinas · kiekis (l)');
+  input.value='3,5'; input.fire('input');
+  assert.deepEqual(amounts(),['10,00 €','8,41 €','1,59 €']);
+  input.value='100'; input.fire('input');
+  assert.equal(input.hasAttribute('aria-invalid'),true);
+  input.fire('blur');
+  assert.equal(input.value,'3,5');
+  assert.deepEqual(amounts(),['10,00 €','8,41 €','1,59 €']);
+  get('Mažinti kiekį · Avokadas').fire('click');
+  get('Pašalinti · Dyzelinas').fire('click');
+  assert.deepEqual(amounts(),['10,00 €','0,79 €','9,21 €']);
+  get('Ištuštinti krepšelį').fire('click');
+  assert.deepEqual(amounts(),['10,00 €','0,00 €','10,00 €']);
+  add('milk');
+  editor.clear();
+  assert.equal(panel.open,false);
+  assert.deepEqual(amounts(),['10,00 €','0,00 €','10,00 €']);
+});
+
+test('the editor refits after transient changes to salary or fuel price and hides stale totals',()=>{
+  const {editor,host,add,amounts,get}=testEditor();
+  add('diesel');
+  const input=get('Dyzelinas · kiekis (l)');
+  input.value='5'; input.fire('input');
+  assert.deepEqual(amounts(),['10,00 €','9,75 €','0,25 €']);
+  editor.update(0);
+  assert.deepEqual(amounts(),['0,00 €','0,00 €','0,00 €']);
+  editor.update(1000,[{key:'diesel',quantity:1,unitCost:2}]);
+  assert.deepEqual(amounts(),['10,00 €','10,00 €','0,00 €']);
+  assert.ok(get('Pasirink prekę').disabled);
+  editor.invalidate();
+  assert.ok(host.children[1].hidden);
+  editor.update(500);
+  assert.ok(!host.children[1].hidden);
+  assert.deepEqual(amounts(),['5,00 €','4,88 €','0,12 €']);
+  editor.update(1000);
+  assert.deepEqual(amounts(),['10,00 €','9,75 €','0,25 €']);
+});
+
+test('the picker merges repeated items, uses one rounded line price and never overspends',()=>{
+  const {editor,get,add,amounts}=testEditor();
+  editor.update(249);
+  add('milk'); add('milk');
+  assert.equal(get('Pienas · kiekis (l)').value,'2');
+  assert.deepEqual(amounts(),['2,49 €','2,49 €','0,00 €']);
+  assert.ok(get('Didinti kiekį · Pienas').disabled);
+  editor.clear();
+  editor.update(79);
+  add('avocado');
+  const input=get('Avokadas · kiekis (vnt.)');
+  for(const raw of ['0','1,5','-1','1e3','']) {
+    input.value=raw; input.fire('input');
+    assert.equal(input.hasAttribute('aria-invalid'),true);
+    input.fire('blur');
+    assert.equal(input.value,'1');
+  }
+  assert.deepEqual(amounts(),['0,79 €','0,79 €','0,00 €']);
+  editor.clear();
+  editor.update(20);
+  add('diesel');
+  assert.equal(get('Dyzelinas · kiekis (l)').value,'0,1');
+  assert.deepEqual(amounts(),['0,20 €','0,20 €','0,00 €']);
 });

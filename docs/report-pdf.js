@@ -211,7 +211,7 @@
     if (data.budget) {
       const count = data.budget.rows.length;
       heading(data.budget.title, Math.min(560, count * 27 + 22));
-      data.budget.rows.forEach((item, index) => row(item, data.budget.stateSplit && index < 2));
+      data.budget.rows.forEach((item, index) => row(item, data.budget.stateSplit && index < (data.budget.headerRows ?? 2)));
     }
     if (data.institutions.length) {
       heading(data.institutionTitle, Math.min(560, data.institutions.length * 27 + 74));

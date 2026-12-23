@@ -20,3 +20,47 @@
 #received-totals { font-weight:650; margin-top:8px }
 .received .field-help { margin:12px 0 }
 .received .calculate { display:flex; align-items:center; justify-content:center; text-decoration:none; border-radius:12px }
+
+/* The main calculator uses one disclosure, independent of archived cards. */
+.my-basket { margin-top:12px; border-radius:12px; background:var(--wash); container-type:inline-size }
+.my-basket > summary { min-height:49px; justify-content:center; padding:11px 12px; border-radius:12px; background:var(--accent); color:#fff; font-size:1rem }
+.my-basket > summary:hover { background:var(--deep) }
+.my-basket[open] > summary { border-radius:12px 12px 0 0 }
+#basket-editor { padding:14px }
+.basket-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; font-variant-numeric:tabular-nums }
+.basket-totals > div { display:block; border:0; padding:0 }
+.basket-totals > div:nth-child(2) { text-align:center }
+.basket-totals > div dd { text-align:inherit }
+.basket-totals dt,.basket-items small { color:var(--muted); font-size:.86rem }
+.basket-totals dd { font-weight:650; color:var(--deep); font-size:1rem }
+.basket-totals div:last-child { text-align:right }
+.basket-totals div:last-child dd { color:#006351 }
+.basket-picker { display:flex; align-items:stretch; gap:8px; margin-top:13px }
+.basket-picker select { flex:1 }
+.basket-picker button { background:var(--accent); color:#fff; padding:8px 14px; min-height:44px; border-radius:10px }
+.basket-picker button:disabled,.basket-stepper button:disabled { opacity:.48 }
+.basket-items li { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:13px 0 0; margin-top:13px; border-top:1px solid var(--line) }
+.basket-items b,.basket-items small { display:block }
+.basket-items b { font-size:.96rem; font-weight:650 }
+.basket-items strong { color:var(--deep); text-align:right; font-variant-numeric:tabular-nums }
+.basket-stepper { display:inline-grid; grid-template-columns:44px minmax(0,1fr) 44px; width:min(190px,100%); background:white; border:1px solid #b3c0cd; border-radius:10px; align-items:center }
+.basket-stepper input { width:100%; min-height:38px; border:0; border-inline:1px solid var(--line); text-align:center; font-weight:600; padding:0 2px; background:white }
+.basket-stepper input[aria-invalid="true"] { color:var(--danger); background:#fff0ee }
+.basket-stepper button,.basket-remove { color:var(--accent); min-height:44px; font-size:1.28rem }
+.basket-remove { width:44px; justify-self:end; color:var(--muted); font-size:1.5rem }
+.basket-remove:hover { color:var(--danger) }
+.basket-body .text-btn { margin-top:9px; min-height:44px }
+.basket-message:not(:empty) { color:#794006; font-size:.9rem; margin-top:8px }
+@container (max-width:340px) {
+  #basket-editor { padding:11px }
+  .basket-picker { flex-direction:column }
+  .basket-totals dd { font-size:.93rem }
+  .basket-items li { grid-template-columns:minmax(0,1fr) auto }
+  .basket-stepper { grid-column:1/-1; width:calc(100% - 51px); grid-row:2 }
+  .basket-remove { grid-column:2; grid-row:2 }
+}
+@container (max-width:305px) {
+  .basket-totals { grid-template-columns:1fr; gap:4px }
+  .basket-totals > div { display:flex; justify-content:space-between }
+  .basket-totals > div dd { text-align:right }
+}

@@ -221,7 +221,7 @@
       ${reportPurchaseDetails(data.purchases, data.purchaseTotal)}
       ${comparisonSection}
       ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
-        <table class="${data.budget.stateSplit ? 'tax-report-budget' : ''}"><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
+        <table class="${data.budget.stateSplit ? (data.budget.headerRows === 1 ? 'tax-report-budget tax-report-single' : 'tax-report-budget') : ''}"><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${reportInstitutionBudgets(data.institutions)}
       ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Kaip skaičiuojame?</a></p>` : ""}`;
   }
@@ -308,7 +308,7 @@
 
 
 
-    .tax-report-budget tr:nth-child(-n+2) { background: #eef4fb; }
+    .tax-report-budget tr:first-child, .tax-report-budget:not(.tax-report-single) tr:nth-child(2) { background: #eef4fb; }
     .tax-report-row-description { display: block; margin-top: 2px; color: #435467; font-size: .78rem; font-weight: 400; }
     .tax-report-document .tax-report-institutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; list-style: none; padding: 0; margin-top: 10px; font-size: .85rem; }
     .tax-report-institutions li { display: grid; align-content: start; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid #dce2ea; border-radius: 8px; break-inside: avoid; }

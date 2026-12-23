@@ -173,11 +173,13 @@ test('the tax summary flows directly into products and then the allocation witho
     assert.doesNotMatch(tag, /\shidden\b|\saria-hidden="true"|display:\s*none/);
   }
   assert.match(html, /href="#po-viena">Prekių sąrašas<\/a>/);
-  assert.doesNotMatch(html, /krepš|krepselis|basket|compare-mode|show-products|share-card\.js/i);
+  assert.doesNotMatch(html, /compare-mode|show-products|share-card\.js/i);
+  assert.match(html, /<details id="mano-krepselis"[^>]*>\s*<summary>Susidėk savo krepšelį<\/summary>/);
+  assert.match(html, /id="basket-editor"/);
   assert.deepEqual([...html.matchAll(/data-kind="([^"]+)"/g)].map(m=>m[1]), ['link','summary']);
   assert.match(html, /Kam ir kiek išleidau per metus\?/);
   assert.doesNotMatch(html, /choice-example|choice-note|Kiek kainavo kiekvienas pirkinys/);
-  const order = ['panel-products', 'choice-heading', 'single-products', 'expand-products', 'panel-areas', 'asmeninis-biudzetas'];
+  const order = ['panel-products', 'choice-heading', 'single-products', 'expand-products', 'mano-krepselis', 'panel-areas', 'asmeninis-biudzetas'];
   const positions = order.map(id => html.indexOf('id="' + id + '"'));
   assert.ok(positions.every((p,i) => p > (i ? positions[i-1] : 0)));
   assert.doesNotMatch(html, /Nustebink mane|value="individual"/);
@@ -186,7 +188,9 @@ test('the tax summary flows directly into products and then the allocation witho
       assert.ok(!read(file).includes('"' + id + '"'), file + ': ' + id);
     }
   }
-  assert.doesNotMatch(read('calculator.js'), /installBasket|shoppingBasket|createBasket|installResultCardSharing/);
+  assert.doesNotMatch(read('calculator.js'), /installResultCardSharing/);
+  assert.match(read('calculator.js'), /createBasketEditor\(element\("basket-editor"\)\)/);
+  assert.match(read('calculator.js'), /myBasket\.update\(totals\.total,/);
 });
 
 test('reopening the food group reuses the same amount and keeps it out of excise rows', () => {
