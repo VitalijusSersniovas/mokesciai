@@ -147,7 +147,7 @@ function basketSnapshot(summary) {
     spent: money(summary.spent),
     left: money(summary.left),
     items: summary.items.map(({product, qty, cents}) => ({
-      label: product.label, quantity: basketQty(product, qty), price: basketUnitPrice(product),
+      ...(product.custom ? {custom:true} : {}), label: product.label, quantity: basketQty(product, qty), price: basketUnitPrice(product),
       amount: money(cents), photo: product.photo ?? null,
     })),
   };

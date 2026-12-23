@@ -240,7 +240,7 @@ function productCardUrl(price, total, scope) {
   if (!Number.isSafeInteger(total) || total < 1 || !/^x?[atpbd]$/.test(scope)) return "";
   const id = price.tank && price.label.startsWith("Benzinas") ? "tank-petrol" : price.id;
   const override = price.tank || id === "petrol" || id === "diesel" ? "/" + Math.round(price.cents * 100) : "";
-  return productCardOrigin + "/2026/" + scope + "/" + id + "/" + total + override;
+  return productCardOrigin + "/v2/2026/" + scope + "/" + id + "/" + total + override;
 }
 
 function priceReportRows(total, purchases, scope) {

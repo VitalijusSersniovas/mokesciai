@@ -1,11 +1,11 @@
 (() => {
   "use strict";
 
-  const brand = "Tavo mokesčiai per metus";
+  const brand = "KIEK MOKESČIŲ SUMOKI PER METUS?";
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
-  const annualTaxHeading = data => data.includesEmployer
-    ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
-    : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus";
+  const annualTaxHeading = data => data.annualHeading || (data.includesEmployer
+    ? "Metų mokesčiai su darbdavio įmoka"
+    : "Tavo sumokėti mokesčiai ir draudimo įmokos per metus");
   const institutionHeading = data => data?.year ? data.year + " m. įstaigų finansavimas vienam gyventojui" : "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
@@ -80,7 +80,7 @@
 
   function comparisonCard(item, photos) {
     const label = productName(item);
-    const url = /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
+    const url = /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/(?:v2\/)?2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
     const action = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="report-product-link" data-product="${escapeHtml(item.id)}" aria-label="Dalytis · ${escapeHtml(label)} · ${escapeHtml(item.quantity)}">Dalytis</a>` : "";
     return `<li>
       ${comparisonPhoto(item, photos)}
@@ -206,7 +206,7 @@
         ${caveat ? `<p class="tax-report-caveat"><strong>Skaičiavimo pastaba.</strong> ${escapeHtml(caveat)}</p>` : ""}
       </header>
       <section aria-labelledby="tax-report-annual-tax-heading">
-        <h2 id="tax-report-annual-tax-heading">${annualTaxHeading(data)}</h2>
+        <h2 id="tax-report-annual-tax-heading">${escapeHtml(annualTaxHeading(data))}</h2>
         <div class="tax-report-amount"><span>Bendra suma</span><strong>${escapeHtml(data.total)}</strong></div>
         <table>
           <thead><tr><th scope="col">Mokestis arba įmoka</th><th scope="col">Suma</th></tr></thead>

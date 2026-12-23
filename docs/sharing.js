@@ -24,28 +24,134 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
   return link;
 }
 
+function resultShareLink(kind, data) {
+  if (kind === "link") return publicCalculatorUrl + "?v=20261223j";
+  const base = productCardOrigin + "/v2/2026/";
+  if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
+  const token = data.basketUrl?.split("#v1.")[1];
+  return token && token.length <= 1800 ? base + "krepselis/" + token : "";
+}
+
+function posterCaptions(prefix, scope, sum, intro, quantity) {
+  const hasEmployer = "bd".includes(scope.at(-1)), example = scope.startsWith("x");
+  const set = (key,text) => { document.getElementById(prefix + "-" + key).textContent = text; };
+  set("scope", scope.endsWith("p") ? "Mokesčiai už pirkinius per metus:" : "Mano sumokėti mokesčiai per metus:");
+  set("year",example ? (hasEmployer ? "Pavyzdys su darbdavio įmoka" : "Pavyzdinis skaičiavimas")
+    : hasEmployer ? "Įskaičiuota darbdavio įmoka" : "Preliminarus skaičiavimas");
+  set("total",sum);
+  set("intro",intro);
+  set("count",quantity);
+  for (const key of ["total","count"]) {
+    const node = document.getElementById(prefix+"-"+key);
+    node.style.fontSize = Math.min(6.6, 82 / node.textContent.length) + "cqw";
+  }
+}
+
+// Keep the preview in this document. Never request an individual image from the
+// public renderer just because someone opened the sharing dialog.
 function installPublicLinkSharing() {
-  const facebook = document.getElementById("facebook-share");
-  const button = document.getElementById("copy-site-link");
-  const field = document.getElementById("site-link-field");
-  const input = document.getElementById("site-link-value");
-  const status = document.getElementById("site-share-status");
-
-  const otherPlatforms = calculatorSocialPlatforms.filter((platform) => platform.name !== "Facebook");
-  facebook.after(...otherPlatforms.map((platform) => makeCalculatorSocialLink(publicCalculatorUrl, platform)));
-
-  button.addEventListener("click", async () => {
+  const get = id=>document.getElementById(id);
+  const facebook = get("facebook-share"), input = get("site-link-value");
+  const email = get("email-site-link"), native = get("native-preview");
+  const field = get("site-link-field"), status = get("site-share-status");
+  const list = get("preview-list"), open = get("open-preview"), save = get("save-preview");
+  const links = [facebook, ...calculatorSocialPlatforms.slice(1).map(p=>makeCalculatorSocialLink(publicCalculatorUrl,p))];
+  email.before(...links.slice(1));
+  native.hidden = typeof navigator.share !== "function";
+  let target = "";
+  function clear(){
+    status.textContent = "";
+    target = input.value = "";
+    field.hidden = true;
+    list.replaceChildren();
+    for (const link of [...links,email,open,save]) link.removeAttribute("href");
+  }
+  function selectLink(){
+    field.hidden = false;
+    input.focus();
+    input.select();
+    status.textContent = "Nuoroda pažymėta. Nukopijuok ją.";
+  }
+  get("copy-site-link").addEventListener("click", async () => {
+    const current = target;
+    if (!current) return;
     try {
-      await navigator.clipboard.writeText(publicCalculatorUrl);
-      status.textContent = "Skaičiuoklės nuoroda nukopijuota.";
-      return;
-    } catch {
-      field.hidden = false;
-      input.focus();
-      input.select();
-    }
-    status.textContent = "Nuoroda pažymėta. Gali ją nukopijuoti ir nusiųsti draugui.";
+      await navigator.clipboard.writeText(current);
+      if (current === target) status.textContent = "Nuoroda nukopijuota.";
+    } catch { if (current === target) selectLink(); }
   });
+  native.addEventListener("click",async()=>{
+    try { await navigator.share({url:target}); }
+    catch (e) { if(e.name !== "AbortError") selectLink(); }
+  });
+  function addRow(name,value,photo){
+    const row=document.createElement("div"), caption=document.createElement("span"), num=document.createElement("strong");
+    if (photo !== undefined){
+      const tile=document.createElement("span");
+      tile.className="price-photo";
+      if (photo!==null){
+        tile.dataset.sheet=comparisonSheets[Math.floor(photo/4)];
+        tile.dataset.tile=String(photo%4);
+      } else tile.textContent="€";
+      row.append(tile);
+    }
+    caption.textContent=name;
+    num.textContent=value;
+    row.append(caption,num);
+    list.append(row);
+  }
+  function render(kind,data){
+    clear();
+    const isBasket=kind==="basket", generic=kind==="link";
+    target = resultShareLink(kind,data);
+    const fullBasketOnly = isBasket && !target;
+    get("site-poster").hidden = !generic;
+    get("preview-poster").hidden = generic || fullBasketOnly;
+    const message=get("public-share-heading");
+    get("main-share-buttons").hidden = open.parentElement.hidden = get("other-share").hidden = fullBasketOnly;
+    if (fullBasketOnly) {
+      message.textContent = "Krepšelis per ilgas „Facebook“ nuorodai. Žemiau gali atsisiųsti visus pirkinius paveikslėliuose arba nukopijuoti jų sąrašą.";
+      return true;
+    }
+    if (generic) message.textContent="Nuoroda atvers skaičiuoklę be tavo duomenų.";
+    else {
+      const {scope,total,basket}=data;
+      posterCaptions("preview",scope,money(total),isBasket?"Dar liktų":"Per dieną vidutiniškai",
+        isBasket?basket.left:money(Math.round(total/365)));
+      get("preview-spent").hidden = !isBasket;
+      get("preview-poster").classList.toggle("basket-poster",isBasket);
+      list.className=isBasket?"shared-goods":"shared-totals";
+      if (isBasket) {
+        get("preview-spent").querySelector("strong").textContent=basket.spent;
+        for(const row of basket.items.slice(0,3)) addRow(row.custom?"Kita prekė":row.label,row.quantity,row.photo);
+        if (basket.items.length>3){
+          const more=document.createElement("small");
+          more.textContent="Visas sąrašas – nuorodoje";
+          list.append(more);
+        }
+        message.textContent="Atvėrus nuorodą matysis visas krepšelis, kiekiai, kainos ir mokesčių suma."+
+          (basket.items.some(r=>r.custom)?" Matysis ir tavo įrašyti pavadinimai.":"");
+      } else {
+        const type=scope.at(-1),hasEmployer="bd".includes(type);
+        if (type!=="p") addRow(hasEmployer && !data.manual?"Nuo atlyginimo":"Nuo pajamų",money(data.income));
+        if (hasEmployer) addRow("Darbdavio įmoka",money(data.employer));
+        if ("dtp".includes(type)) addRow("Mokesčiai už pirkinius",money(data.buying));
+        message.textContent="Matysis šios sumos. Atlyginimas ir pirkinių sąrašas į nuorodą nepateks.";
+      }
+    }
+    input.value = open.href = target;
+    save.href = generic ? get("site-poster").src : target+".png?download";
+    if (generic) save.download="skaiciuokle.jpg";
+    else save.removeAttribute("download");
+    calculatorSocialPlatforms.forEach(({parameter,endpoint},i)=>{
+      const url = new URL(endpoint);
+      url.searchParams.set(parameter,target);
+      links[i].href=url.href;
+    });
+    email.href="mailto:?subject="+encodeURIComponent("Kiek mokesčių sumoki per metus?")+"&body="+encodeURIComponent(target);
+    return false;
+  }
+  return {render,clear};
 }
 
 function projectionNotice(year) {
@@ -55,7 +161,7 @@ function projectionNotice(year) {
 function shareCardText(data, phrase = "galėjau įsigyti") {
   const {comparison, caveats, url} = data;
   const intro = data.includesEmployer
-    ? "Mano ir darbdavio mokesčiai bei įmokos per metus" : "Mano mokesčiai ir įmokos per metus";
+    ? "Mano sumokėti mokesčiai per metus (su darbdavio įmoka)" : "Mano sumokėti mokesčiai per metus";
   const variants = comparison.items.map(item => item.shortLabel + " – " + item.quantity);
   return [
     intro + " – " + comparison.total + ".",
@@ -311,11 +417,6 @@ function installProductSharing(canShare) {
   const dialog = get("share-product"), link = get("product-link");
   const more = get("expand-products"), status = get("product-feedback");
   const actions = get("product-actions"), native = get("native-product");
-  const headings = {
-    p:"Mokesčiai už pirkinius per metus", a:"Pajamų mokesčiai ir įmokos",
-    b:"Pajamų mokesčiai su darbdavio įmoka", d:"Mano ir darbdavio mokesčiai bei įmokos",
-    t:"Mokesčiai ir įmokos per metus",
-  };
   let items = [], expanded = false, first = "", sum = "", scope = "", active;
   const social = calculatorSocialPlatforms.map(platform => makeCalculatorSocialLink(publicCalculatorUrl, platform));
   social[0].textContent = "Dalytis „Facebook“";
@@ -340,11 +441,7 @@ function installProductSharing(canShare) {
     link.value = item.url;
     status.textContent = "";
     get("product-link-field").hidden = true;
-    get("poster-total").textContent = sum;
-    get("poster-scope").textContent = headings[scope.at(-1)];
-    get("poster-year").textContent = "2026 m. · " + (scope.startsWith("x") ? "Pavyzdinis skaičiavimas" : "Preliminarus skaičiavimas");
-    get("poster-intro").textContent = /^(0 |< )/.test(item.quantity) ? "Už šią sumą išeitų" : "Už šią sumą galėjau įsigyti";
-    get("poster-count").textContent = item.quantity;
+    posterCaptions("poster",scope,sum,/^(0 |< )/.test(item.quantity) ? "Už šią sumą išeitų" : "Už šią sumą galėjau įsigyti",item.quantity);
     get("poster-name").textContent = item.label;
     photo(get("poster-photo"),item.photo);
     get("product-disclosure").textContent = "Nuorodoje matysis ši suma, prekė, kiekis ir vieneto kaina (" + item.price + "). Atlyginimas ir pirkinių sąrašas liks privatūs.";

@@ -443,9 +443,9 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .share-top { display:flex; align-items:center; justify-content:space-between; gap:10px; background:white; padding:14px 0; position:sticky; top:0; z-index:2 }
 .share-top h2 { font-size:1.35rem }
 #close-sharing { flex-shrink:0 }
-#share-kind { margin-bottom:16px }
+
 #sharing-options .public-share { padding:0; border:0 }
-#public-share-heading { font-size:1.05rem }
+
 #share-summary .tax-export-text { width:100%; min-height:230px }
 #share-summary p { margin-block:12px }
 .tax-export-dialog>.check-field { margin:8px var(--pad) }
@@ -508,3 +508,22 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .purchase-tax-difference { flex-wrap:wrap; line-height:1.25 }
 .purchase-tax-difference strong { margin-left:auto }
 @media (max-width:365px) { .quick-amount .finish-purchase { padding-inline:13px } }
+
+.hero h1 { font-size:clamp(1.45rem,3.6vw,2.95rem); text-wrap:balance; line-height:1.12; color:#102942 }
+#result-heading span { display:block; font-size:.96em; color:var(--deep); font-weight:600 }
+#result-caption { display:flex; flex-wrap:wrap; gap:3px 8px; align-items:baseline }
+#daily-amount { white-space:nowrap; color:var(--ink) }
+#purchase-total dt { font-weight:600; line-height:1.25; text-wrap:balance }
+#purchase-total .annual-prices>div { gap:6px 12px }
+#purchase-detail summary { line-height:1.3 }
+@media (max-width:680px) {
+  .hero h1 { font-size:clamp(1.36rem,6.6vw,2.08rem) }
+  #purchase-total .annual-prices>div { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:center }
+  #purchase-total .annual-prices dd { font-size:clamp(.94rem,4vw,1.08rem) }
+  #purchase-total .annual-prices dt { overflow-wrap:anywhere }
+}
+
+@media (max-width:375px) {
+  .total-top { flex-direction:column; align-items:flex-start; gap:4px }
+  .total-top .result-period-label { order:-1; padding:2px 6px }
+}

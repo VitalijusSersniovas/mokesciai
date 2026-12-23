@@ -290,7 +290,7 @@ test('one annual total follows all purchases in preview, download, print and cop
   for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
     assert.equal(output.split('Iš viso per metus').length, 2);
     const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
-    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Kaina su mokesčiais (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 € Mokesčiai už pirkinius per metus (?:· )?≈ 3 177,76 €/u);
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Pilna pirkinių kaina (?:· )?10 200,00 € Gryna pirkinių kaina be mokesčių (?:· )?≈ 7 022,24 € Mokesčiai už pirkinius per metus (?:· )?≈ 3 177,76 €/u);
     assert.equal(visible.split("Mokesčiai už pirkinius per metus").length, 2);
   }
 });

@@ -8,38 +8,39 @@
   <link rel="canonical" href="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="lt_LT">
-  <meta property="og:site_name" content="Tavo mokesčiai per metus">
-  <meta property="og:title" content="Tavo mokesčiai per metus">
+  <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
+  <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/">
-  <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v6.jpg">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223j">
+  <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Tavo mokesčiai per metus. Kiek sumokėjau? Ką galėjau įsigyti? Kur nukeliauja?">
+  <meta property="og:image:alt" content="KIEK MOKESČIŲ SUMOKI PER METUS? Sužinok, ką už šią sumą galėtum įsigyti.">
+  <meta name="twitter:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
-  <title>Tavo mokesčiai per metus</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223h">
-  <link rel="stylesheet" href="./basket.css?v=20261223h">
-  <script src="./tax-model.js?v=20261223h" defer></script>
-  <script src="./spending-data.js?v=20261223h" defer></script>
-  <script src="./insurance-spending.js?v=20261223h" defer></script>
-  <script src="./purchases.js?v=20261223h" defer></script>
-  <script src="./report.js?v=20261223h" defer></script>
-  <script src="./comparison.js?v=20261223h" defer></script>
-  <script src="./basket.js?v=20261223h" defer></script>
-  <script src="./basket-link.js?v=20261223h" defer></script>
-  <script src="./basket-ui.js?v=20261223h" defer></script>
-  <script src="./share-card.js?v=20261223h" defer></script>
-  <script src="./sharing.js?v=20261223h" defer></script>
-  <script src="./calculator.js?v=20261223h" defer></script>
+  <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
+  <link rel="stylesheet" href="./styles.css?v=20261223j">
+  <link rel="stylesheet" href="./basket.css?v=20261223j">
+  <script src="./tax-model.js?v=20261223j" defer></script>
+  <script src="./spending-data.js?v=20261223j" defer></script>
+  <script src="./insurance-spending.js?v=20261223j" defer></script>
+  <script src="./purchases.js?v=20261223j" defer></script>
+  <script src="./report.js?v=20261223j" defer></script>
+  <script src="./comparison.js?v=20261223j" defer></script>
+  <script src="./basket.js?v=20261223j" defer></script>
+  <script src="./basket-link.js?v=20261223j" defer></script>
+  <script src="./basket-ui.js?v=20261223j" defer></script>
+  <script src="./share-card.js?v=20261223j" defer></script>
+  <script src="./sharing.js?v=20261223j" defer></script>
+  <script src="./calculator.js?v=20261223j" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="#skaiciuokle" aria-label="Tavo mokesčiai per metus. Į pradžią">
+      <a class="wordmark" href="#skaiciuokle" aria-label="Mokesčių skaičiuoklė. Į pradžią">
         <span class="brand-icon" aria-hidden="true">€</span> Mokesčių skaičiuoklė
       </a>
       <nav aria-label="Puslapio meniu">
@@ -50,8 +51,8 @@
 
   <main class="shell">
     <section class="hero" aria-labelledby="main-title">
-      <h1 id="main-title">Tavo mokesčiai <em>per metus</em></h1>
-      <p>Kiek sumokėjai 2026 m., ką už tai galėjai įsigyti ir kur nukeliauja tavo mokesčiai?</p>
+      <h1 id="main-title">KIEK MOKESČIŲ SUMOKI PER METUS?</h1>
+      <p>Sužinok, ką už 2026 m. mokesčius galėjai įsigyti ir kur jie nukeliauja.</p>
     </section>
     <div class="workspace" id="skaiciuokle">
       <form id="tax-form" class="paper" novalidate>
@@ -282,7 +283,7 @@
 
       <section class="result-card paper" id="personal-result" aria-labelledby="result-heading">
         <div class="total-card" id="tax-total-card">
-          <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai ir įmokos per metus</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
+          <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai nuo tavo atlyginimo</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
           <div class="total-amount" id="total-amount">—</div>
           <p id="result-caption"><span id="daily-label"></span> <strong id="daily-amount"></strong></p>
         </div>
@@ -322,7 +323,7 @@
               <h2>Pirkiniai per metus</h2>
               <div id="purchase-total"></div>
               <details id="purchase-detail">
-                <summary>Pagal prekę</summary>
+                <summary>Kiek kainavo kiekvienas pirkinys?</summary>
                 <ul id="purchase-results"></ul>
               </details>
             </section>
@@ -461,15 +462,15 @@
         <h2 id="share-product-title">Dalytis rezultatu</h2>
         <button id="dismiss-product" type="button" class="text-btn">Uždaryti ×</button>
       </div>
-      <div id="product-poster">
+      <div class="social-poster" id="product-poster">
+        <div class="poster-brand"><span>€</span> KIEK MOKESČIŲ SUMOKI PER METUS? <small>2026 m.</small></div>
         <div class="poster-main">
           <div class="poster-figures">
-            <strong class="poster-brand"><span>€</span> Tavo mokesčiai per metus</strong>
-            <span id="poster-year"></span>
             <span id="poster-scope"></span>
-            <strong id="poster-total"></strong>
-            <span id="poster-intro">Už šią sumą galėjau įsigyti</span>
-            <strong id="poster-count"></strong>
+            <strong class="poster-sum" id="poster-total"></strong>
+            <span class="poster-basis" id="poster-year"></span>
+            <span class="poster-intro" id="poster-intro"></span>
+            <strong class="poster-sum poster-count" id="poster-count"></strong>
           </div>
           <div class="poster-photo">
             <div class="price-photo" id="poster-photo"></div>
@@ -498,28 +499,56 @@
         <h2 id="sharing-title">Kuo nori dalytis?</h2>
         <button id="close-sharing" type="button" class="text-btn">Uždaryti ×</button>
       </div>
-      <select id="share-kind" aria-label="Kuo nori dalytis?">
-        <option value="link">Tik skaičiuoklės nuoroda</option>
-        <option value="summary">Mokesčių suvestine</option>
-        <option value="basket">Visu krepšeliu</option>
-      </select>
-      <div id="share-summary" hidden></div>
-      <section class="public-share" id="dalintis" aria-labelledby="public-share-heading">
-        <div class="public-share-copy">
-          <h2 id="public-share-heading">Nuorodoje tavo duomenų nebus.</h2>
+      <div id="share-kind" role="group" aria-label="Kuo nori dalytis?">
+        <button type="button" data-kind="link" aria-pressed="true">Skaičiuokle</button>
+        <button type="button" data-kind="summary" aria-pressed="false">Suvestine</button>
+        <button type="button" data-kind="basket" aria-pressed="false">Krepšeliu</button>
+      </div>
+      <section id="dalintis" aria-label="Nuorodos peržiūra">
+        <img id="site-poster" src="./media/dalijimosi-vaizdas-v7.jpg" width="1200" height="630" loading="lazy" alt="Kiek mokesčių sumoki per metus? Sužinok, ką už šią sumą galėtum įsigyti.">
+      <div class="social-poster" id="preview-poster">
+        <div class="poster-brand"><span>€</span> KIEK MOKESČIŲ SUMOKI PER METUS? <small>2026 m.</small></div>
+        <div class="poster-main">
+          <div class="poster-figures">
+            <span id="preview-scope"></span>
+            <strong class="poster-sum" id="preview-total"></strong>
+            <span class="poster-basis" id="preview-year"></span>
+            <div id="preview-spent" hidden><span>Krepšelio vertė</span><strong></strong></div>
+            <span class="poster-intro" id="preview-intro"></span>
+            <strong class="poster-sum poster-count" id="preview-count"></strong>
+          </div>
+          <div id="preview-list"></div>
         </div>
-        <div class="public-share-actions">
-          <a class="secondary-button facebook-share" id="facebook-share" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F" target="_blank" rel="noopener noreferrer">Dalytis nuoroda „Facebook“</a>
+        <strong class="poster-question">Ar nori sužinoti, kiek mokesčių per metus sumoki tu?</strong>
+      </div>
+        <p id="public-share-heading" class="field-help"></p>
+        <div id="main-share-buttons">
+          <a class="secondary-button facebook-share" id="facebook-share" target="_blank" rel="noopener noreferrer">Dalytis „Facebook“</a>
           <button class="secondary-button" id="copy-site-link" type="button">Kopijuoti nuorodą</button>
-          <a class="comparison-action-link" id="email-site-link" href="mailto:?subject=Tavo%20mokes%C4%8Diai%20per%20metus&amp;body=https%3A%2F%2Fvitalijussersniovas.github.io%2Fmokesciai%2F">Siųsti el. paštu</a>
         </div>
         <div class="site-link-field" id="site-link-field" hidden>
-          <label for="site-link-value">Skaičiuoklės nuoroda</label>
-          <input id="site-link-value" type="url" readonly value="https://vitalijussersniovas.github.io/mokesciai/">
+          <label for="site-link-value">Nuoroda</label>
+          <input id="site-link-value" type="url" readonly>
         </div>
         <p id="site-share-status" class="field-help share-feedback" role="status"></p>
+        <div class="poster-links">
+          <a id="open-preview" target="_blank" rel="noopener noreferrer">Atidaryti nuorodą</a>
+          <a id="save-preview" target="_blank" rel="noopener noreferrer">Atsisiųsti paveikslą</a>
+        </div>
       </section>
-
+      <details class="share-extra" id="other-share">
+        <summary>Kiti dalijimosi būdai</summary>
+        <div class="public-share-actions" id="other-networks">
+          <button id="native-preview" type="button" class="secondary-button" hidden>Dalytis įrenginyje</button>
+          <a class="secondary-button" id="email-site-link">El. paštas</a>
+        </div>
+      </details>
+      <details class="share-extra" id="summary-tools" hidden>
+        <summary>Visų mokesčių suvestinė tekstu</summary>
+        <div id="share-summary"></div>
+      </details>
+      <details class="share-extra" id="basket-tools" hidden>
+        <summary>Visas krepšelis paveikslėlyje ir tekstu</summary>
       <div id="share-card-ready" class="share-card-ready" hidden>
         <div class="share-art">
           <figure class="interactive-card">
@@ -577,6 +606,7 @@
         </div>
       </div>
       <p id="share-card-status" class="field-help share-feedback" role="status"></p>
+      </details>
     </dialog>
     <details class="method" id="metodika">
       <summary class="section-summary">Metodika ir šaltiniai</summary>
@@ -644,7 +674,7 @@
           <summary>PVM ir akcizai</summary>
           <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar atskirai nurodytų pirkinių. Pavyzdžiui, jei iš 500 € išlaidų 100 € skiri degalams, prie maisto ir buitinių prekių įrašyk 400 €, o prie degalų – 100 €. Gamtines dujas įvesk atskirai.</p>
           <p>Ženklu ≈ pažymime apytikslę sumą, kai pritaikome orientacinę kainą, vidutinį tarifą arba perskaičiuojame kiekį pagal apytikslį tankį.</p>
-          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Kaina be mokesčių“.</p>
+          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Gryna pirkinių kaina be mokesčių“.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Degalų kiekį apskaičiuojame mėnesio išlaidas padaliję iš litro kainos. Gėrimų ir tabako išlaidas gauname kiekį padauginę iš vieneto kainos. Siūlomą kainą gali pakeisti. Pavyzdinis kiekis ar išlaidų suma į skaičiavimą nepatenka. Paspaudus „Baigta“, eilutė susiskleidžia. Norėdamas pataisyti duomenis, spustelėk ją dar kartą.</p>
@@ -696,7 +726,8 @@
           <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Įrašius savo litro kainą, ji taikoma ir 50 litrų bako kainai. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
           <p>Pasirinkus „Po vieną prekę“, kiekvienai prekei skiriama visa metinė suma. Prekę gali spausti ir išsamioje ataskaitoje. Atvėrus vienos prekės nuorodą ar atsisiunčiant jos paveikslą, viešas kortelės puslapis gauna prekės kodą, metinę mokesčių sumą, skaičiavimo tipą ir, degalų atveju, litro arba bako kainą. Kiekį apskaičiuoja iš naujo. Kiekvienas, turintis nuorodą, matys šį palyginimą. Nuorodoje nėra atlyginimo ar įvestų pirkinių sąrašo.</p>
           <p>Gavęs krepšelio nuorodą žmogus matys prekes, jų kainas, kiekius ir mokesčių sumas. Atlyginimas bei įvestos sąskaitos į ją nepatenka. Pasidalytas krepšelis yra nuorodos kūrėjo sudarytas palyginimas. Jis nepatvirtina faktinių pajamų ar išlaidų.</p>
-          <p>Skaičiuoklėje ir atvertame krepšelyje abi nuorodos veikia. PNG paveikslėlyje spaudžiamų nuorodų nėra. Dalydamasis „Facebook“ pridėk paveikslėlį ir įklijuok paruoštą tekstą su nuorodomis. Jei pasirinksi „Be nuorodos“, tekste jų nebus.</p>
+          <p>Pasirinkus „Skaičiuokle“, nuorodoje nėra tavo duomenų. „Suvestine“ rodo bendrą metų sumą, dienos vidurkį ir sumas pagal mokesčių grupes. „Krepšeliu“ rodo visą pasirinktą krepšelį. Paveiksle telpa iki trijų prekių. Kitas prekes, kainas ir savo įrašytus pavadinimus gavėjas matys atidaręs nuorodą.</p>
+          <p>Peržiūra kuriama naršyklėje. Atidarius ar persiuntus asmeninę nuorodą, jos duomenis gali perskaityti kortelę kurianti svetainė, pasirinktas socialinis tinklas ir visi nuorodą turintys žmonės. Nuorodoje nėra atlyginimo ir faktinių pirkinių sąrašo. Iš mokesčių sumų galima apytiksliai spręsti apie pajamas. Atsisiųstame paveikslėlyje nuorodos neveikia.</p>
         </details>
         <details class="method-card" id="kainu-saltiniai">
           <summary>Krepšelio kainos ir šaltiniai</summary>
@@ -761,7 +792,7 @@
         <p>Lietuvos Respublikos Seimo narys</p>
       </div>
     </div>
-    <div class="shell footer-inner"><span>Tavo mokesčiai per metus</span><span>Rezultatai preliminarūs</span></div></footer>
+    <div class="shell footer-inner"><span>KIEK MOKESČIŲ SUMOKI PER METUS?</span><span>Rezultatai preliminarūs</span></div></footer>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6defc5f9c0554448a1b8657f87553349"}'></script>
 </body>

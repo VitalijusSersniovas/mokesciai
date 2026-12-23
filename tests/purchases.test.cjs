@@ -160,7 +160,7 @@ test('simple calculator has one optional standard VAT field, with refinements af
 test('one annual result and three tabs open directly on the selected content', () => {
   const html = read('index.html');
   assert.equal(html.match(/id="total-amount"/g).length, 1);
-  assert.match(html, /<title>Tavo mokesčiai per metus<\/title>/);
+  assert.match(html, /<title>KIEK MOKESČIŲ SUMOKI PER METUS\?<\/title>/);
   assert.doesNotMatch(html, /wage-equivalent|Tiek uždirbi į rankas|Tikslesnis apskaičiavimas/);
   assert.match(html, /id="finish-food"[^>]*>Baigta/);
   assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);

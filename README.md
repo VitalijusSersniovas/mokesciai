@@ -1,4 +1,4 @@
-# Tavo mokesčiai per metus
+# KIEK MOKESČIŲ SUMOKI PER METUS?
 
 [Atidaryti skaičiuoklę](https://vitalijussersniovas.github.io/mokesciai/)
 
@@ -13,7 +13,7 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Pasirinkęs „Maisto ir buitinės prekės“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus gamtines dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
 - Benzinui, dyzelinui ir automobilių dujoms nurodyk mėnesio išlaidas, gėrimams ir tabakui – kiekį. Skilties „Ką perki?“ mygtukas patamsėja išskleidus eilutę. Prie įtrauktos kategorijos lieka varnelė. „Keisti“ atveria kainą ir, jei reikia, stiprumą. Rečiau perkamų gėrimų ieškok išsamiame sąraše. Kiekvienai rūšiai pateikiama orientacinė kaina su mokesčiais. Gali ją pakeisti savo kaina arba ištrynęs grįžti prie siūlomos kainos. „Baigta“ arba „Enter“ suskleidžia eilutę. Spustelėjus ją dar kartą galima keisti duomenis.
-- Skiltyje „Pirkiniai per metus“ rodomos sumos „Kaina su mokesčiais“, „Kaina be mokesčių“ ir jų skirtumas „Mokesčiai už pirkinius per metus“. Atskirų pirkinių kainas atveria „Pagal prekę“. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
+- Skiltyje „Pirkiniai per metus“ rodomos sumos „Pilna pirkinių kaina“, „Gryna pirkinių kaina be mokesčių“ ir jų skirtumas „Mokesčiai už pirkinius per metus“. Atskirų pirkinių kainas atveria „Kiek kainavo kiekvienas pirkinys?“. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
 - Išsamios ataskaitos priede kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą.
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
@@ -25,6 +25,13 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 Skaičiuojant pagal mėnesio sąskaitą, PVM išskiriamas iš visos sumos. Prieš nustatant dujų kiekį atimamas pastovus mokestis. Kiekis perskaičiuojamas į MWh ir naudojamas tik akcizui. Rankiniu būdu įvestas kiekis turi pirmenybę. Jei įvedamas vien kiekis, į sąskaitą įtraukiama ir pastovioji dalis.
 
 Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js`, šaltinius, galiojimo laikotarpį ir pavyzdį skiltyje `#duju-metodika`. Dabartinis variantas remiasi VERT skelbiamų [2026 m. I pusmečio](https://www.vert.lt/dujos/Puslapiai/duju-kainos/UAB-Ignitis-iki-2026-m-birzelio-30-d.aspx) ir [II pusmečio](https://www.vert.lt/dujos/Puslapiai/UAB-Ignitis-iki-2026-gruodzio-31-d.aspx) tarifų vidurkiu ir [„Ignitis“ apytiksliu perskaičiavimu](https://ignitis.lt/verslui/duk/dujos).
+
+## Dalijimasis rezultatais
+
+- „Skaičiuokle“ atveria bendrą skaičiuoklę. Tokia nuoroda neturi asmeninių duomenų.
+- „Suvestine“ rodo metų sumą, dienos vidurkį ir sumas pagal grupes. Kai įskaičiuota darbdavio įmoka, tai pažymėta ir paveiksle. Detalų tekstą galima išskleisti atskirai.
+- „Krepšeliu“ rodo metų sumą, krepšelio vertę, likutį ir iki trijų prekių. Atvėrus nuorodą, matomas visas sąrašas. Paveiksle savo įrašytos prekės rodomos bendru pavadinimu, jų tikrieji pavadinimai įeina į nuorodą. Jei užkoduoto krepšelio dalis ilgesnė nei 1 800 ženklų, vietoje socialinio tinklo kortelės galima išsaugoti visą krepšelį arba jo tekstą.
+- Suvestinės ir krepšelio peržiūra skaičiuoklėje kuriama naršyklėje. Atvėrus ar persiuntus nuorodą, joje esantys skaičiai pasiekiami kortelės svetainei ir visiems, turintiems nuorodą. Iš sumų galima apytiksliai spręsti apie pajamas.
 
 ## [Dalijimasis viena preke](https://vitalijussersniovas.github.io/mokesciai/#po-viena)
 
@@ -42,9 +49,9 @@ Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesč
 
 Pasirinkus „Keisti krepšelį“ ir pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 546,56 €, likutis 6,04 €.
 
-Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Kad „Facebook“ įraše matytųsi visos prekės, prie jo reikia pridėti paveikslėlį arba visas korteles.
+Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Visos prekės pasiekiamos per nuorodą. Jei jos visos turi būti matomos pačiame įraše, galima pridėti atsisiųstus paveikslus.
 
-Krepšelio nuoroda atveria `docs/krepselis.html`. Nuorodos dalyje po „#“ įrašomi rodomi duomenys. Jie vieši visiems, turintiems nuorodą. Ilgoms nuorodoms taikoma 100 eilučių ir 10 500 baitų riba. Ją viršijus lieka paveikslėliai ir tekstas. Galima rinktis tik skaičiuoklės nuorodą arba įrašą be nuorodos. Krepšelio peržiūros puslapyje nėra analitikos.
+Papildomuose krepšelio įrankiuose esančios nuorodos ir anksčiau sukurtos nuorodos atveria `docs/krepselis.html`. Nuorodos dalyje po „#“ įrašomi rodomi duomenys. Jie vieši visiems, turintiems nuorodą. Ilgoms nuorodoms taikoma 100 eilučių ir 10 500 baitų riba. Ją viršijus lieka paveikslėliai ir tekstas. Galima rinktis tik skaičiuoklės nuorodą arba įrašą be nuorodos. Krepšelio peržiūros puslapyje nėra analitikos.
 
 Peržiūros ir nuorodos gavėjo puslapio apačioje veikia dvi nuorodos. Viena veda į skaičiuoklę, kita į [Vitalijaus Šeršniovo puslapį](https://www.facebook.com/pagalbautenoje/). Atsisiųstame PNG apačioje išlieka matomas adresas. Kad nuorodas būtų galima atidaryti iš įrašo, pridėk paruoštą tekstą su nuorodomis.
 

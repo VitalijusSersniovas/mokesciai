@@ -138,7 +138,7 @@
     context.fillStyle = colors.teal;
     context.fill();
     type(context, "€", x + 23, 79, 31, colors.white, { weight: 800, align: "center" });
-    type(context, "Tavo mokesčiai per metus", x + 60, 78, 25, colors.ink, { weight: 700, maxWidth: 550 });
+    type(context, "KIEK MOKESČIŲ SUMOKI PER METUS?", x + 60, 78, 25, colors.ink, { weight: 700, maxWidth: 695 });
     const maxWidth = format.width - 2 * x;
     type(context, "Už per metus sumokėtus mokesčius ir įmokas", x, 161, 52, colors.ink, { weight: 800, maxWidth });
     type(context, phrase + "…", x, 238, 70, colors.teal, { weight: 800, maxWidth });
@@ -269,12 +269,12 @@
     ctx.fillRect(0, 340, width, height - 340);
     box(x, 23, 48, 48, 13, mint);
     label("€", x + 24, 58, 32, dark, 40, "center");
-    label("Tavo mokesčiai per metus", x + 62, 57, 28, colors.white, 520);
+    label("KIEK MOKESČIŲ SUMOKI PER METUS?", x + 62, 57, 28, colors.white, 776);
     if (pages > 1) label((page + 1) + " / " + pages, width - x, 56, 26, mint, 160, "right");
     ctx.fillStyle = "#367067";
     ctx.fillRect(x, 89, w, 2);
     const shift = basket.employer ? 0 : 25;
-    centered(data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus" : "Per metus sumokėti mokesčiai ir įmokos", 143 + shift, 37, colors.white);
+    centered(data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus" : "Mano sumokėti mokesčiai per metus:", 143 + shift, 37, colors.white);
     centered(basket.total, 258 + shift, 132, mint, 800);
     if (basket.employer) {
       const split = "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer;

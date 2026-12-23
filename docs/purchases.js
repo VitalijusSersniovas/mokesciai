@@ -35,8 +35,8 @@ function purchaseTotalRow(items) {
   return {
     name: "Iš viso per metus",
     amounts: [
-      ["Kaina su mokesčiais", purchaseAmount(paid, items.some(estimatedPrice))],
-      ["Kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
+      ["Pilna pirkinių kaina", purchaseAmount(paid, items.some(estimatedPrice))],
+      ["Gryna pirkinių kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
     ],
     taxes: paid === null || net === null ? null : purchaseAmount(paid - net, items.some(estimatedNetPrice)),
     note: paid === null ? "Bendrai sumai apskaičiuoti trūksta bent vieno pirkinio kainos."

@@ -131,7 +131,7 @@ test('share text lists exactly the selected alternatives, includes basis, and om
     {shortLabel:'Duona', quantity:'90 vnt.', price:'private'},
     {shortLabel:'Elektra', quantity:'42 kWh', source:'secret'},
   ]}, year:2026, url:'https://example.org/', salary:'private', example:true,includesEmployer:true});
-  assert.match(post, /Mano ir darbdavio.*7 000 €.*galėjau įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
+  assert.match(post, /Mano sumokėti mokesčiai per metus.*su darbdavio įmoka.*7 000 €.*galėjau įsigyti.*Duona – 90 vnt.\narba\nElektra – 42 kWh.*preliminarus/s);
   assert.ok(post.includes('https://www.facebook.com/pagalbautenoje/'));
   assert.doesNotMatch(post, /private|secret/);
 });
@@ -174,7 +174,7 @@ test('annual taxes lead the basket card, with full-size uncropped photos and sep
     const total = drawnPositions.find(line => line.value === basket.total);
     assert.equal(canvas.width, 1080);
     assert.equal(canvas.height, 1350);
-    assert.ok(drawnText.includes('Per metus sumokėti mokesčiai ir įmokos'));
+    assert.ok(drawnText.includes('Mano sumokėti mokesčiai per metus:'));
     assert.ok(!drawnText.join(' ').includes('darbdavio įmoka'));
     assert.equal(total.x, canvas.width / 2);
     assert.ok(total.y < canvas.height / 4 && size(total) >= 110);
@@ -234,4 +234,15 @@ test('continuous sharing view draws every picture, quantity and amount, includin
     const productBottom=Math.max(...drawnPositions.filter(v=>v.value==='4,00 €').map(v=>v.y));
     assert.ok(productBottom < canvas.height-170);
   }
+});
+
+test('link, summary and basket use separate addresses without the income field', () => {
+  const script=fs.readFileSync(path.join(__dirname,'..','docs','sharing.js'),'utf8');
+  const get=vm.runInNewContext(script+'\nresultShareLink',{productCardOrigin:'https://kortele.test',
+    document:{querySelector(){return {href:'https://calc.test/'}}}});
+  const model={scope:"d",income:662499,employer:35088,buying:157673,salary:"secret",basketUrl:"https://calc.test/krepselis.html#v1.TEST"};
+  assert.equal(get("link",model),"https://calc.test/?v=20261223j");
+  assert.equal(get("summary",model),"https://kortele.test/v2/2026/d/suvestine/662499/35088/157673");
+  assert.equal(get("basket",model),"https://kortele.test/v2/2026/krepselis/TEST");
+  assert.equal(get("basket",{...model,basketUrl:model.basketUrl+'a'.repeat(1800)}),"");
 });
