@@ -259,7 +259,7 @@ test('the same two annual prices appear in preview, download, print and text', a
     const groups = Array.from(html.matchAll(/<dl class="tax-report-purchase-amounts">([\s\S]*?)<\/dl>/gu), m => m[1]);
     assert.equal(groups.length, 3);
     for (const group of groups) {
-      assert.deepEqual(Array.from(group.matchAll(/<dt>(.*?)<\/dt>/gu), m => m[1]), ['Pilna kaina', 'Kaina be mokesčių']);
+      assert.deepEqual(Array.from(group.matchAll(/<dt>(.*?)<\/dt>/gu), m => m[1]), ['Kaina su mokesčiais', 'Kaina be mokesčių']);
     }
     assert.match(groups[0], /<dd>4\s200,00\s€<\/dd>.*<dd>≈ 2\s063,56\s€<\/dd>/u);
     assert.match(groups[1], /<dd>Kaina neįvesta<\/dd>.*<dd>Neapskaičiuota<\/dd>/u);
@@ -268,7 +268,7 @@ test('the same two annual prices appear in preview, download, print and text', a
     assert.doesNotMatch(html, /be akcizo|be PVM|sutaupytum|<p>undefined<\/p>/iu);
   }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
-  assert.match(text, /Bešvinis benzinas\nPilna kaina · 4\s200,00\s€\nKaina be mokesčių · ≈ 2\s063,56\s€\nVynas/u);
+  assert.match(text, /Bešvinis benzinas\nKaina su mokesčiais · 4\s200,00\s€\nKaina be mokesčių · ≈ 2\s063,56\s€\nVynas/u);
   assert.doesNotMatch(text, /be akcizo|be PVM|sutaupytum/iu);
 });
 
@@ -290,8 +290,8 @@ test('one annual total follows all purchases in preview, download, print and cop
   for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
     assert.equal(output.split('Iš viso per metus').length, 2);
     const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
-    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Sumokėta už pirkinius (?:· )?10 200,00 € Gryna pirkinių kaina be mokesčių (?:· )?≈ 7 022,24 € Pirkinių mokesčiai per metus (?:· )?≈ 3 177,76 €/u);
-    assert.equal(visible.split("Pirkinių mokesčiai per metus").length, 2);
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Kaina su mokesčiais (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 € Mokesčiai už pirkinius per metus (?:· )?≈ 3 177,76 €/u);
+    assert.equal(visible.split("Mokesčiai už pirkinius per metus").length, 2);
   }
 });
 

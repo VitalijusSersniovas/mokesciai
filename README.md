@@ -11,9 +11,9 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 - Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
-- Pasirinkęs „Maisto ir buitinės prekės“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
-- Benzinui, dyzelinui ir automobilių dujoms nurodyk mėnesio išlaidas, gėrimams ir tabakui – kiekį. Alkoholio skiltyje pasirink rūšį ir įrašyk litrus. „Keisti“ atveria kainą ir, jei reikia, stiprumą. Rečiau perkamų gėrimų ieškok išsamiame sąraše. Kiekvienai rūšiai pateikiama orientacinė kaina su mokesčiais. Gali ją pakeisti savo kaina arba ištrynęs grįžti prie siūlomos kainos. „Baigta“ arba „Enter“ suskleidžia eilutę. Spustelėjus ją dar kartą galima keisti duomenis.
-- Skiltyje „Pirkiniai per metus“ rodomos sumos „Su mokesčiais“, „Be mokesčių“ ir jų skirtumas „PVM ir akcizai“. Atskirų pirkinių kainas atveria „Pagal prekę“. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
+- Pasirinkęs „Maisto ir buitinės prekės“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus gamtines dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
+- Benzinui, dyzelinui ir automobilių dujoms nurodyk mėnesio išlaidas, gėrimams ir tabakui – kiekį. Skilties „Ką perki?“ mygtukas patamsėja išskleidus eilutę. Prie įtrauktos kategorijos lieka varnelė. „Keisti“ atveria kainą ir, jei reikia, stiprumą. Rečiau perkamų gėrimų ieškok išsamiame sąraše. Kiekvienai rūšiai pateikiama orientacinė kaina su mokesčiais. Gali ją pakeisti savo kaina arba ištrynęs grįžti prie siūlomos kainos. „Baigta“ arba „Enter“ suskleidžia eilutę. Spustelėjus ją dar kartą galima keisti duomenis.
+- Skiltyje „Pirkiniai per metus“ rodomos sumos „Kaina su mokesčiais“, „Kaina be mokesčių“ ir jų skirtumas „Mokesčiai už pirkinius per metus“. Atskirų pirkinių kainas atveria „Pagal prekę“. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
 - Išsamios ataskaitos priede kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą.
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
@@ -25,6 +25,16 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 Skaičiuojant pagal mėnesio sąskaitą, PVM išskiriamas iš visos sumos. Prieš nustatant dujų kiekį atimamas pastovus mokestis. Kiekis perskaičiuojamas į MWh ir naudojamas tik akcizui. Rankiniu būdu įvestas kiekis turi pirmenybę. Jei įvedamas vien kiekis, į sąskaitą įtraukiama ir pastovioji dalis.
 
 Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js`, šaltinius, galiojimo laikotarpį ir pavyzdį skiltyje `#duju-metodika`. Dabartinis variantas remiasi VERT skelbiamų [2026 m. I pusmečio](https://www.vert.lt/dujos/Puslapiai/duju-kainos/UAB-Ignitis-iki-2026-m-birzelio-30-d.aspx) ir [II pusmečio](https://www.vert.lt/dujos/Puslapiai/UAB-Ignitis-iki-2026-gruodzio-31-d.aspx) tarifų vidurkiu ir [„Ignitis“ apytiksliu perskaičiavimu](https://ignitis.lt/verslui/duk/dujos).
+
+## [Dalijimasis viena preke](https://vitalijussersniovas.github.io/mokesciai/#po-viena)
+
+Skiltyje „Ką galėjau įsigyti?“ pasirink „Po vieną prekę“. Kiekvienos prekės kiekis skaičiuojamas iš visos metinės mokesčių ir įmokų sumos. Paspausk prekės kortelę, jos nuotrauką krepšelyje arba prekę išsamioje ataskaitoje. Galėsi nukopijuoti nuorodą, dalytis ja socialiniuose tinkluose arba atsisiųsti paveikslą. Krepšelio kiekiai nepasikeis.
+
+[„MacBook Air“ kortelės pavyzdys](https://mokesciu-kortele.artfulhippo5.chatgpt.site/2026/d/laptop/1789922) rodo, kiek kompiuterių būtų galima įsigyti už 17 899,22 €. Mygtukas „Apskaičiuoti savo mokesčius“ atvers skaičiuoklę. Įrašęs savo pajamas, gavėjas pirmiausia matys pasirinktą prekę ir galės ją palyginti su kitomis.
+
+Peržiūra skaičiuoklėje veikia vietoje. Kiekvienas, turintis nuorodą, gali matyti sumą, įtrauktų mokesčių rūšį, prekės pavadinimą, kiekį ir vieneto kainą. Į nuorodą neįtraukiamas atlyginimas ar pirkinių sąrašas. Nuorodos puslapį ir 1 200 × 630 taškų „Open Graph“ paveikslą generuoja vieša „Mokesčių kortelė“. Ji pagal adresą perskaičiuoja kiekį ir nekaupia lankytojų rezultatų duomenų bazėje.
+
+Adreso dalys yra metai, mokesčių grupė, prekės kodas, metinė suma centais ir degalams taikoma vieneto kaina šimtosiomis cento dalimis. Prie adreso pridėjus `.png` atveriamas paveikslas. Keičiant kainas ar nuotraukas, `docs/comparison.js` ir kortelės katalogą reikia atnaujinti kartu. Kad jau išsiųstos nuorodos nesikeistų, naujam katalogui naudok atskirą adreso versiją.
 
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
@@ -79,4 +89,4 @@ Kai bus paskelbtos galutinės finansavimo lentelės pagal funkcijas, pakeiskite 
 
 [„Cloudflare“ valdymo skydelyje](https://dash.cloudflare.com/) atverk „Web Analytics“, pasirink `vitalijussersniovas.github.io` ir filtruok puslapio kelią `/mokesciai/`. Skirk apsilankymus ir puslapio peržiūras. Tai nėra unikalių asmenų arba sėkmingų skaičiavimų skaičius. Patikrink, ar rodomos naujos peržiūros. [Statistikos dokumentacija](https://developers.cloudflare.com/web-analytics/).
 
-Puslapyje palikta viena „Cloudflare Web Analytics“ žyma. Skaičiuoklė nesiunčia atlyginimo ar pirkinių laukų analitikai. Dalijantis suvestine, krepšelio nuoroda ar paveikslėliu gavėjas matys juose nurodytas sumas. Atlyginimas ir įvestos sąskaitos į krepšelio nuorodą nepatenka.
+Puslapyje palikta viena „Cloudflare Web Analytics“ žyma. Skaičiuoklė nesiunčia atlyginimo ar pirkinių laukų analitikai. Dalijantis suvestine, prekės kortele, krepšelio nuoroda ar paveikslėliu gavėjas matys juose nurodytas sumas. Atlyginimas ir įvestos sąskaitos į krepšelio nuorodą nepatenka.

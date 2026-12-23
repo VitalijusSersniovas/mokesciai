@@ -20,20 +20,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>Tavo mokesčiai per metus</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223g">
-  <link rel="stylesheet" href="./basket.css?v=20261223g">
-  <script src="./tax-model.js?v=20261223g" defer></script>
-  <script src="./spending-data.js?v=20261223g" defer></script>
-  <script src="./insurance-spending.js?v=20261223g" defer></script>
-  <script src="./purchases.js?v=20261223g" defer></script>
-  <script src="./report.js?v=20261223g" defer></script>
-  <script src="./comparison.js?v=20261223g" defer></script>
-  <script src="./basket.js?v=20261223g" defer></script>
-  <script src="./basket-link.js?v=20261223g" defer></script>
-  <script src="./basket-ui.js?v=20261223g" defer></script>
-  <script src="./share-card.js?v=20261223g" defer></script>
-  <script src="./sharing.js?v=20261223g" defer></script>
-  <script src="./calculator.js?v=20261223g" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223h">
+  <link rel="stylesheet" href="./basket.css?v=20261223h">
+  <script src="./tax-model.js?v=20261223h" defer></script>
+  <script src="./spending-data.js?v=20261223h" defer></script>
+  <script src="./insurance-spending.js?v=20261223h" defer></script>
+  <script src="./purchases.js?v=20261223h" defer></script>
+  <script src="./report.js?v=20261223h" defer></script>
+  <script src="./comparison.js?v=20261223h" defer></script>
+  <script src="./basket.js?v=20261223h" defer></script>
+  <script src="./basket-link.js?v=20261223h" defer></script>
+  <script src="./basket-ui.js?v=20261223h" defer></script>
+  <script src="./share-card.js?v=20261223h" defer></script>
+  <script src="./sharing.js?v=20261223h" defer></script>
+  <script src="./calculator.js?v=20261223h" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -57,6 +57,7 @@
       <form id="tax-form" class="paper" novalidate>
         <section class="input-card" aria-label="Pajamos">
           <button class="text-btn" type="button" id="clear-values">Išvalyti</button>
+          <p class="field-help" id="incoming-product" hidden></p>
           <div id="wages-panel">
             <div class="field">
               <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
@@ -141,18 +142,20 @@
 
         <section class="input-card purchase-panel" id="pirkiniai" aria-label="Tavo mėnesio išlaidos">
           <div id="purchase-list">
-            <details class="purchase-row" id="food-entry" hidden>
+            <details class="purchase-row" id="food-entry" data-category="food" hidden>
               <summary class="purchase-line">
                 <span class="purchase-name">Maisto ir buitinės prekės</span>
                 <strong class="purchase-cost" id="food-cost"></strong>
               </summary>
               <button type="button" class="remove-purchase" id="remove-food" aria-label="Pašalinti maisto ir buitines prekes">Pašalinti</button>
+              <div class="purchase-fields quick-amount">
               <div class="field">
                 <label for="vat-standard">Išlaidos per mėnesį</label>
                 <div class="money-field"><input id="vat-standard" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Pvz., 500" aria-describedby="vat-help"><span aria-hidden="true">€</span></div>
               </div>
+              <button id="finish-food" type="button" class="finish-purchase">Baigta</button>
+              </div>
               <p class="field-help" id="vat-help">Įtrauk namų sąskaitas, išskyrus gamtines dujas. Nekartok atskirai įvestų išlaidų.</p>
-              <div class="purchase-finish"><button id="finish-food" type="button" class="finish-purchase">Baigta</button></div>
             </details>
           </div>
           <div class="choice-label">
@@ -330,6 +333,15 @@
                 <h2 id="comparison-heading" class="sr-only" tabindex="-1">Ką už tai galėjau įsigyti?</h2>
               </div>
 
+              <div class="compare-mode" role="group" aria-label="Ką palyginti?">
+                <button id="show-basket" type="button" aria-controls="basket-panel" aria-pressed="true">Krepšelis</button>
+                <button id="show-products" type="button" aria-controls="po-viena" aria-pressed="false">Po vieną prekę</button>
+              </div>
+              <section id="po-viena" aria-label="Kiek galėjau įsigyti už visą sumą?" hidden>
+                <p class="field-help">Kiekvienai prekei skiriama visa metų suma. Spausk prekę, jei nori pasidalyti rezultatu.</p>
+                <ul id="single-products"></ul>
+                <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visas prekes</button>
+              </section>
               <p class="field-help" id="basket-intro"></p>
               <p class="field-help" id="comparison-caveats" hidden></p>
               <section id="basket-panel" aria-label="Pirkinių krepšelis">
@@ -434,7 +446,6 @@
             <div class="report-buttons">
               <button type="button" id="view-report" class="secondary-button report-main-button">Išsami ataskaita</button>
               <button type="button" id="share-toggle" class="secondary-button" aria-haspopup="dialog" aria-controls="sharing-options">Dalytis</button>
-              <a class="comparison-action-link" href="#skaiciuokle">Keisti duomenis ↑</a>
             </div>
 
             <p id="report-error" class="error report-error" role="alert" tabindex="-1" hidden></p>
@@ -445,6 +456,43 @@
       </section>
     </div>
 
+    <dialog id="share-product" aria-labelledby="share-product-title">
+      <div class="share-top">
+        <h2 id="share-product-title">Dalytis rezultatu</h2>
+        <button id="dismiss-product" type="button" class="text-btn">Uždaryti ×</button>
+      </div>
+      <div id="product-poster">
+        <div class="poster-main">
+          <div class="poster-figures">
+            <strong class="poster-brand"><span>€</span> Tavo mokesčiai per metus</strong>
+            <span id="poster-year"></span>
+            <span id="poster-scope"></span>
+            <strong id="poster-total"></strong>
+            <span id="poster-intro">Už šią sumą galėjau įsigyti</span>
+            <strong id="poster-count"></strong>
+          </div>
+          <div class="poster-photo">
+            <div class="price-photo" id="poster-photo"></div>
+            <strong id="poster-name"></strong>
+          </div>
+        </div>
+        <strong class="poster-question">Ar nori sužinoti, kiek mokesčių per metus sumoki tu?</strong>
+      </div>
+      <p class="field-help" id="product-disclosure"></p>
+      <div id="product-actions">
+        <button id="copy-product" type="button" class="secondary-button">Kopijuoti nuorodą</button>
+        <button id="native-product" type="button" class="secondary-button">Dalytis</button>
+      </div>
+      <div id="product-link-field" hidden>
+        <label for="product-link">Nuoroda į rezultatą</label>
+        <input id="product-link" type="url" readonly>
+      </div>
+      <p class="field-help share-feedback" id="product-feedback" role="status"></p>
+      <div class="poster-links">
+        <a id="open-product" target="_blank" rel="noopener noreferrer">Atidaryti nuorodą</a>
+        <a id="save-product" target="_blank" rel="noopener noreferrer">Atsisiųsti paveikslą</a>
+      </div>
+    </dialog>
     <dialog id="sharing-options" aria-labelledby="sharing-title">
       <div class="share-top">
         <h2 id="sharing-title">Kuo nori dalytis?</h2>
@@ -596,7 +644,7 @@
           <summary>PVM ir akcizai</summary>
           <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar atskirai nurodytų pirkinių. Pavyzdžiui, jei iš 500 € išlaidų 100 € skiri degalams, prie maisto ir buitinių prekių įrašyk 400 €, o prie degalų – 100 €. Gamtines dujas įvesk atskirai.</p>
           <p>Ženklu ≈ pažymime apytikslę sumą, kai pritaikome orientacinę kainą, vidutinį tarifą arba perskaičiuojame kiekį pagal apytikslį tankį.</p>
-          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Be mokesčių“.</p>
+          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Kaina be mokesčių“.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Degalų kiekį apskaičiuojame mėnesio išlaidas padaliję iš litro kainos. Gėrimų ir tabako išlaidas gauname kiekį padauginę iš vieneto kainos. Siūlomą kainą gali pakeisti. Pavyzdinis kiekis ar išlaidų suma į skaičiavimą nepatenka. Paspaudus „Baigta“, eilutė susiskleidžia. Norėdamas pataisyti duomenis, spustelėk ją dar kartą.</p>
@@ -646,6 +694,7 @@
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
           <p>Pakeitus pajamas arba išlaidas, automatinis pasiūlymas pasikeičia. Savo pasirinktus kiekius išlaikai. Jei viršiji sumą, gali mažinti kiekius pats arba pritaikyti juos automatiškai.</p>
           <p class="comparison-source-note">Degalų duomenys iki <time id="comparison-checked"></time>. Įrašius savo litro kainą, ji taikoma ir 50 litrų bako kainai. Jei įvedei kelias to paties kuro kainas, bendras išlaidas dalijame iš bendro litrų skaičiaus. Prekių ir paslaugų vaizdai iliustraciniai, sukurti DI.</p>
+          <p>Pasirinkus „Po vieną prekę“, kiekvienai prekei skiriama visa metinė suma. Prekę gali spausti ir išsamioje ataskaitoje. Atvėrus vienos prekės nuorodą ar atsisiunčiant jos paveikslą, viešas kortelės puslapis gauna prekės kodą, metinę mokesčių sumą, skaičiavimo tipą ir, degalų atveju, litro arba bako kainą. Kiekį apskaičiuoja iš naujo. Kiekvienas, turintis nuorodą, matys šį palyginimą. Nuorodoje nėra atlyginimo ar įvestų pirkinių sąrašo.</p>
           <p>Gavęs krepšelio nuorodą žmogus matys prekes, jų kainas, kiekius ir mokesčių sumas. Atlyginimas bei įvestos sąskaitos į ją nepatenka. Pasidalytas krepšelis yra nuorodos kūrėjo sudarytas palyginimas. Jis nepatvirtina faktinių pajamų ar išlaidų.</p>
           <p>Skaičiuoklėje ir atvertame krepšelyje abi nuorodos veikia. PNG paveikslėlyje spaudžiamų nuorodų nėra. Dalydamasis „Facebook“ pridėk paveikslėlį ir įklijuok paruoštą tekstą su nuorodomis. Jei pasirinksi „Be nuorodos“, tekste jų nebus.</p>
         </details>

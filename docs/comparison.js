@@ -159,7 +159,7 @@ referencePrices.push(
 
 // A user's priced litres take precedence in all views, including print and share.
 function pricedComparisons(purchases = []) {
-  const withCost = purchases.filter(p => p.unitCost > 0 && p.quantity > 0 && p.estimatedTax !== "vat" && p.estimatedTax !== "excise");
+  const withCost = purchases.filter(p => p.unitCost > 0 && p.quantity > 0 && p.estimatedTax !== "vat" && (p.estimatedTax !== "excise" || p.ownPrice));
   const items = referencePrices.map(base => {
     const key = base.label === "Benzinas" ? "petrol" : base.label === "Dyzelinas" ? "diesel" : null;
     const matches = key ? withCost.filter(item => item.key === key) : [];
@@ -233,11 +233,23 @@ function comparePrice(total, price) {
   };
 }
 
-function priceReportRows(total, purchases) {
+// Shared prices are a fixed 2026 catalogue. Only an entered fuel price may vary.
+// The public service derives quantity independently from the total and unit cost.
+const productCardOrigin = "https://mokesciu-kortele.artfulhippo5.chatgpt.site";
+function productCardUrl(price, total, scope) {
+  if (!Number.isSafeInteger(total) || total < 1 || !/^x?[atpbd]$/.test(scope)) return "";
+  const id = price.tank && price.label.startsWith("Benzinas") ? "tank-petrol" : price.id;
+  const override = price.tank || id === "petrol" || id === "diesel" ? "/" + Math.round(price.cents * 100) : "";
+  return productCardOrigin + "/2026/" + scope + "/" + id + "/" + total + override;
+}
+
+function priceReportRows(total, purchases, scope) {
   return {
     items: pricedComparisons(purchases).map(price => {
       const count = comparePrice(total, price);
       return {
+        id: price.id,
+        url: productCardUrl(price, total, scope),
         label: price.label,
         shortLabel: price.label,
         photo: price.photo,

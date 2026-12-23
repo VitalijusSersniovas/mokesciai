@@ -153,7 +153,7 @@ test('simple calculator has one optional standard VAT field, with refinements af
     ['food','petrol','diesel','gas','beer','cigarettes','']);
   assert.ok(advanced.includes('data-add="homeGas"'));
   assert.equal(form.match(/id="vat-standard"/g).length, 1);
-  assert.match(main, /<details [^>]+id="food-entry" hidden>[\s\S]*Maisto ir buitinės prekės[\s\S]*id="vat-standard"/);
+  assert.match(main, /<details [^>]+id="food-entry" data-category="food" hidden>[\s\S]*Maisto ir buitinės prekės[\s\S]*id="vat-standard"/);
   assert.doesNotMatch(form, /type="submit"|Rodyti rezultatus/);
 });
 
@@ -165,7 +165,8 @@ test('one annual result and three tabs open directly on the selected content', (
   assert.match(html, /id="finish-food"[^>]*>Baigta/);
   assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);
   assert.deepEqual([...html.matchAll(/id="panel-([a-z]+)" class="result-panel"/g)].map(m=>m[1]), ['sum','basket','areas']);
-  assert.doesNotMatch(html, /Po vieną prekę|Nustebink mane|value="individual"/);
+  assert.match(html, /Po vieną prekę/);
+  assert.doesNotMatch(html, /Nustebink mane|value="individual"/);
   for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total','share-purchases','purchase-goods','salary-net','annual-pay','purchase-ideas']) {
     for (const file of ['index.html','calculator.js','sharing.js','basket-ui.js','comparison.js']) {
       assert.ok(!read(file).includes('"' + id + '"'), file + ': ' + id);
@@ -229,7 +230,7 @@ test('adding six purchases keeps earlier entries above the choices and only scro
     assert.ok(row.open);
     assert.ok(form.list.children.slice(0, i).every(item => !item.open));
     const input = name => row.find('purchase-' + (i + 1) + '-' + name);
-    const first = input(['diesel','petrol','homeGas'].includes(key) ? field : 'kind-' + (key || 'publicTransport'));
+    const first = input(['diesel','petrol','homeGas'].includes(key) ? field : 'kind-' + (key || 'sweetLight'));
     assert.ok(first.focused && first.preventScroll);
     assert.equal(row.scrolls[0].block, 'start');
     assert.equal(row.scrolls[0].behavior, 'instant');
@@ -800,7 +801,7 @@ test('petrol, purchases and services show just the full and net annual prices', 
     form.fill(field, amount);
     const row = form.summary();
     const pairs = Array.from(row.amounts, ([name, value]) => [name, value.replace(/\s/gu, ' ')]);
-    assert.deepEqual(pairs, [['Pilna kaina', gross], ['Kaina be mokesčių', net]]);
+    assert.deepEqual(pairs, [['Kaina su mokesčiais', gross], ['Kaina be mokesčių', net]]);
     assert.equal(row.note, '');
     assert.ok(!('taxes' in row));
   }

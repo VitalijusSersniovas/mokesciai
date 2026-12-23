@@ -21,7 +21,7 @@ function purchaseResultRow(item) {
   }
   return {
     name: item.key === "sweetHigh" || item.key === "sweetLight" ? "Saldinti gėrimai · " + item.name : item.name,
-    amounts: [["Pilna kaina", gross], ["Kaina be mokesčių", net]],
+    amounts: [["Kaina su mokesčiais", gross], ["Kaina be mokesčių", net]],
     note,
   };
 }
@@ -35,8 +35,8 @@ function purchaseTotalRow(items) {
   return {
     name: "Iš viso per metus",
     amounts: [
-      ["Sumokėta už pirkinius", purchaseAmount(paid, items.some(estimatedPrice))],
-      ["Gryna pirkinių kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
+      ["Kaina su mokesčiais", purchaseAmount(paid, items.some(estimatedPrice))],
+      ["Kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
     ],
     taxes: paid === null || net === null ? null : purchaseAmount(paid - net, items.some(estimatedNetPrice)),
     note: paid === null ? "Bendrai sumai apskaičiuoti trūksta bent vieno pirkinio kainos."
@@ -363,7 +363,7 @@ function purchaseTotalRow(items) {
       if (!estimatedTax) estimatedTax = "excise";
     }
     return {
-      key, vatRate, monthly, quantity, unit: products[key] ? productUnit(key, rules)[0] : "MWh",
+      key, vatRate, monthly, quantity, ownPrice: !!pricing?.own, unit: products[key] ? productUnit(key, rules)[0] : "MWh",
       unitCost: quantity > 0 && price !== null ? price / quantity : null,
       name: key === "intermediate" && extra !== null
         ? product.label + " · " + extra.toLocaleString("lt-LT", { maximumFractionDigits: 15 }) + " %"
@@ -432,9 +432,9 @@ function purchaseTotalRow(items) {
       ["liquid", "El. cigarečių skystis"], ["tobacco", "Rūkomasis tabakas"],
     ],
     "": [
+      ["sweetLight", "Saldinti gėrimai", "Cukraus < 8 g / 100 ml"],
+      ["sweetHigh", "Saldinti gėrimai", "Cukraus ≥ 8 g / 100 ml"],
       ["publicTransport", "Viešasis transportas"],
-      ["sweetLight", "Saldinti gėrimai", "mažiau nei 8 g cukraus / 100 ml"],
-      ["sweetHigh", "Saldinti gėrimai", "8 g ar daugiau cukraus / 100 ml"],
     ],
   };
 
@@ -577,9 +577,19 @@ function purchaseTotalRow(items) {
 
     function addPurchase(event, preset, source = addButton) {
       if (preset === "food") return editFood(true);
+      if (preset !== undefined && !otherOnly) {
+        const blank = rows.find(item => item.preset === preset && !item.hasEntry());
+        if (blank) {
+          blank.expand();
+          blank.focus.focus({preventScroll:true});
+          showRow(blank.row);
+          return;
+        }
+      }
       event?.preventDefault();
       const id = (otherOnly ? "other-purchase-" : "purchase-") + nextId;
       const row = create("details", { className: "purchase-row" });
+      if (preset !== undefined) row.setAttribute("data-category", preset);
       row.setAttribute("role", "group");
       row.setAttribute("aria-label", "Pirkinys Nr. " + nextId);
       const product = productPicker(id, otherOnly ? "other" : preset);
@@ -642,24 +652,29 @@ function purchaseTotalRow(items) {
       const refineFields = create("div", { className: "purchase-fields" });
       refine.append(refineTitle, refineFields);
       const finish = create("button", {type:"button", textContent:"Baigta", className:"finish-purchase", id:id+"-finish"});
-      const simpleAlcohol = preset === "beer";
-      if (simpleAlcohol) {
-        refine.className += " alcohol-edit";
+      const compact = preset !== undefined && !otherOnly;
+      if (compact) {
+        refine.className += " unit-edit";
         const toggleText = create("span", { className:"edit-price", textContent:"Keisti" });
         refineTitle.append(toggleText);
         refine.addEventListener("toggle", () => {
           toggleText.textContent = refine.open ? "Suskleisti" : "Keisti";
         });
-        strength.input.addEventListener("input", updateAlcoholSummary);
+        strength.input.addEventListener("input", updateUnitSummary);
       }
 
-      function updateAlcoholSummary() {
+      function updateUnitSummary() {
         const key = product.value;
+        if (!products[key]) return;
         const price = unitPrice.input.value.trim() || unitPrice.input.placeholder;
-        const strengthText = needsStrength(key, getRules())
-          ? (strength.input.value.trim() || "—") + " %"
-          : key === "wine" ? "virš 8,5 %" : "iki 8,5 %";
-        refineText.textContent = [price && price + " €/l", strengthText].filter(Boolean).join(" · ");
+        const unit = productUnit(key, getRules())[0];
+        let info = "";
+        if (needsStrength(key, getRules())) info = (strength.input.value.trim() || "—") + " %";
+        else if (key === "wine") info = "virš 8,5 %";
+        else if (key === "lightWine") info = "iki 8,5 %";
+        else if (key === "cigarettes") info = "20 vnt.";
+        const label = price ? price + " €/" + unit : "Vieneto kaina";
+        refineText.textContent = [label, info].filter(Boolean).join(" · ");
       }
 
       const canChooseGas = preset === "homeGas" || !!product.select;
@@ -706,7 +721,11 @@ function purchaseTotalRow(items) {
           : bill ? (qty ? "" : "≈ ") + exampleNumber.format(+result.used.toFixed(unit === "m³" ? 2 : 4)) + " " + unit + " per mėnesį"
           : "Orientacinė dujų kaina";
         priceExampleBasis.textContent = amountFormat.format(result.unitPrice) + " €/" + unit + " + " + money(toCents(result.fee)) + " per mėnesį";
-        priceExample.hidden = !!(qty && bill);
+        priceExample.hidden = !!(qty && bill) || compact;
+        if (compact) {
+          refineText.textContent = priceExampleBasis.textContent;
+          servicePrice.input.removeAttribute?.("aria-describedby");
+        }
       }
 
       function readGas(rules) {
@@ -743,7 +762,7 @@ function purchaseTotalRow(items) {
         unitPrice.input.placeholder = benchmark
           ? (key === "tobacco" ? exampleNumber : suggestedPrice).format(benchmark.price / benchmark.size)
           : "";
-        if (simpleAlcohol) updateAlcoholSummary();
+        if (compact) updateUnitSummary();
       }
 
       function updateFields() {
@@ -760,6 +779,7 @@ function purchaseTotalRow(items) {
             servicePrice.input.placeholder = "Pvz., " + service.monthlyExample;
             servicePrice.input.required = true;
             fields.append(servicePrice.wrapper);
+            if (compact) fields.append(finish);
             const serviceVat = service.vat ?? rules[service.vatRule];
             if (serviceVat === undefined) fields.append(vatRate.wrapper);
             if (key === "homeGas" && rules.excise.homeGas) {
@@ -784,9 +804,9 @@ function purchaseTotalRow(items) {
         primary.input.placeholder = "Pvz., " + (byAmount ? examples.spending : examples.quantity);
         updatePurchaseExamples();
         fields.replaceChildren(primary.wrapper);
-        if (simpleAlcohol) fields.append(finish);
-        const priceFields = simpleAlcohol ? refineFields : fields;
-        if (simpleAlcohol) refine.hidden = false;
+        if (compact) fields.append(finish);
+        const priceFields = compact ? refineFields : fields;
+        if (compact) refine.hidden = false;
         priceFields.append(key === "other" ? vatRate.wrapper : unitPrice.wrapper);
         if (needsStrength(key, rules)) {
           strength.input.placeholder = "Pvz., " + examples.strength;
@@ -834,7 +854,7 @@ function purchaseTotalRow(items) {
 
       let previousYear = getYear();
       const entry = {
-        row,
+        row, preset,
         expand() {
           foldOthers(entry);
           row.open = true;
@@ -843,7 +863,7 @@ function purchaseTotalRow(items) {
         fold() {
           if (!row.open) return;
           renderLine();
-          if (simpleAlcohol) refine.open = false;
+          if (compact) refine.open = false;
           row.open = false;
         },
         get focus() {
@@ -945,7 +965,7 @@ function purchaseTotalRow(items) {
         gasPlan.input.value = "auto";
         gasUnit.input.value = "m³";
         servicePrice.label.textContent = "Vidutinės mėnesio išlaidos";
-        if (!simpleAlcohol) quantity.input.value = "";
+        if (preset !== "beer") quantity.input.value = "";
         for (const field of [price, unitPrice, strength, servicePrice, gasQuantity]) field.input.value = "";
         usingSuggestedPrice = false;
         vatRate.input.value = product.value === "otherService" ? "" : "21";
@@ -1014,11 +1034,12 @@ function purchaseTotalRow(items) {
         entry.fold();
       });
       row.append(line, header, fields);
-      if (canChooseGas) row.append(priceExample, refine);
-      if (simpleAlcohol) {
-        fields.className += " alcohol-amount";
+      if (compact) {
+        fields.className += " quick-amount";
+        if (canChooseGas) row.append(priceExample);
         row.append(refine);
       } else {
+        if (canChooseGas) row.append(priceExample, refine);
         const actions = create("div", {className:"purchase-finish"});
         actions.append(finish);
         row.append(actions);

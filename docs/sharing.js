@@ -302,3 +302,166 @@ function installResultCardSharing(readResult, chooseShare) {
 
   return {reset, preview:selection=>createPreview(true,selection)};
 }
+
+// A comparison uses all annual taxes for one item. The editable basket stays intact.
+// Build the preview here so no salary, purchase list or result is sent on a card click.
+function installProductSharing(canShare) {
+  const get = id => document.getElementById(id);
+  const grid = get("single-products"), pane = get("po-viena");
+  const dialog = get("share-product"), link = get("product-link");
+  const more = get("expand-products"), status = get("product-feedback");
+  const actions = get("product-actions"), native = get("native-product");
+  const headings = {
+    p:"Mokesčiai už pirkinius per metus", a:"Pajamų mokesčiai ir įmokos",
+    b:"Pajamų mokesčiai su darbdavio įmoka", d:"Mano ir darbdavio mokesčiai bei įmokos",
+    t:"Mokesčiai ir įmokos per metus",
+  };
+  let items = [], expanded = false, first = "", sum = "", scope = "", active;
+  const social = calculatorSocialPlatforms.map(platform => makeCalculatorSocialLink(publicCalculatorUrl, platform));
+  social[0].textContent = "Dalytis „Facebook“";
+  social[0].classList.add("fb-product");
+  actions.prepend(social[0]);
+  actions.append(...social.slice(1));
+  native.hidden = typeof navigator.share !== "function";
+  const email = document.createElement("a");
+  email.className = "secondary-button";
+  email.textContent = "El. paštas";
+  actions.append(email);
+
+  function photo(tile,index) {
+    tile.dataset.sheet = comparisonSheets[Math.floor(index / 4)];
+    tile.dataset.tile = String(index % 4);
+  }
+  function show(id) {
+    if (!canShare()) return;
+    const item = items.find(row => row.id === id);
+    if (!item?.url) return;
+    active = item;
+    link.value = item.url;
+    status.textContent = "";
+    get("product-link-field").hidden = true;
+    get("poster-total").textContent = sum;
+    get("poster-scope").textContent = headings[scope.at(-1)];
+    get("poster-year").textContent = "2026 m. · " + (scope.startsWith("x") ? "Pavyzdinis skaičiavimas" : "Preliminarus skaičiavimas");
+    get("poster-intro").textContent = /^(0 |< )/.test(item.quantity) ? "Už šią sumą išeitų" : "Už šią sumą galėjau įsigyti";
+    get("poster-count").textContent = item.quantity;
+    get("poster-name").textContent = item.label;
+    photo(get("poster-photo"),item.photo);
+    get("product-disclosure").textContent = "Nuorodoje matysis ši suma, prekė, kiekis ir vieneto kaina (" + item.price + "). Atlyginimas ir pirkinių sąrašas liks privatūs.";
+    get("open-product").href = item.url;
+    get("save-product").href = item.url + ".png?download";
+    calculatorSocialPlatforms.forEach(({endpoint,parameter},i) => {
+      const href = new URL(endpoint);
+      href.searchParams.set(parameter, item.url);
+      social[i].href = href.href;
+    });
+    email.href = "mailto:?subject=" + encodeURIComponent("Ką galėjau įsigyti už savo mokesčius?") + "&body=" + encodeURIComponent(item.url);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  get("dismiss-product").addEventListener("click", () => dialog.close());
+  function selectLink() {
+    get("product-link-field").hidden = false;
+    link.focus();
+    link.select();
+    status.textContent = "Nuoroda pažymėta. Nukopijuok ją.";
+  }
+  get("copy-product").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Nuoroda nukopijuota.";
+    } catch { selectLink(); }
+  });
+  native.addEventListener("click", async () => {
+    try {
+      await navigator.share({title:active.label + " · " + active.quantity, url:active.url});
+    } catch (error) {
+      if (error.name !== "AbortError") selectLink();
+    }
+  });
+  dialog.addEventListener("close", () => {
+    active = null;
+    link.value = "";
+  });
+
+  function render() {
+    if (pane.hidden) return;
+    const rows = items.slice();
+    const index = first ? rows.findIndex(row => row.id === first) : -1;
+    if (index>0) rows.unshift(...rows.splice(index,1));
+    const nodes = (expanded ? rows : rows.slice(0,6)).map(item => {
+      const li = document.createElement("li"), button = document.createElement("button");
+      button.type = "button";
+      button.dataset.item = item.id;
+      button.disabled = !item.url;
+      button.setAttribute("aria-haspopup","dialog");
+      button.setAttribute("aria-label", "Dalytis · " + item.label + " · " + item.quantity + " · " + item.price);
+      const tile = document.createElement("span");
+      tile.className = "price-photo";
+      photo(tile,item.photo);
+      const qty = document.createElement("strong"), name = document.createElement("span");
+      const price = document.createElement("small"), action = document.createElement("span");
+      qty.textContent = item.quantity;
+      name.textContent = item.label;
+      price.textContent = item.price;
+      action.className = "product-action";
+      action.textContent = "Dalytis";
+      button.append(tile, qty, name, price, action);
+      button.addEventListener("click", () => show(item.id));
+      li.append(button);
+      return li;
+    });
+    grid.replaceChildren(...nodes);
+    more.hidden = rows.length<=6;
+    more.setAttribute("aria-expanded",String(expanded));
+    more.textContent = expanded ? "Rodyti mažiau" : "Rodyti visas prekes (" + rows.length + ")";
+  }
+  more.addEventListener("click", () => {
+    expanded = !expanded;
+    render();
+    if (expanded) grid.children[6]?.querySelector("button")?.focus({preventScroll:true});
+    else pane.scrollIntoView({block:"start"});
+  });
+  function mode(single) {
+    pane.hidden = !single;
+    get("basket-panel").hidden = get("basket-intro").hidden = single;
+    get("show-products").setAttribute("aria-pressed", String(single));
+    get("show-basket").setAttribute("aria-pressed", String(!single));
+    get("share-toggle").hidden = !get("panel-basket").hidden && !single && !get("share-basket").disabled;
+    render();
+  }
+  for(const [id,single] of [["show-basket",false],["show-products",true]]) {
+    get(id).addEventListener("click", () => {
+      mode(single);
+      history.replaceState(history.state,"",single ? "#po-viena" : "#krepselis");
+    });
+  }
+  return {
+    show, mode,
+    update(comparison, total, kind){
+      items = comparison.items;
+      sum = money(total);
+      scope = kind;
+      render();
+    },
+    incoming(id) {
+      if (id === "tank-petrol") id = "tank";
+      const chosen = items.find(item=>item.id===id);
+      if (!chosen) return false;
+      first = id;
+      const hint = get("incoming-product");
+      hint.textContent = "Įrašyk savo pajamas. Skiltyje „Ką galėjau įsigyti?“ pirmiausia pamatysi palyginimą su preke „" + chosen.label + "“.";
+      hint.hidden = false;
+      mode(true);
+      return true;
+    },
+    clear(){
+      first = "";
+      expanded = false;
+      items = [];
+      get("incoming-product").hidden = true;
+      grid.replaceChildren();
+      mode(false);
+    },
+  };
+}

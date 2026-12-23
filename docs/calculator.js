@@ -12,7 +12,8 @@ const reportError = element("report-error");
 const staleResult = element("stale-result");
 const priceChecked = element("comparison-checked");
 priceChecked.dateTime = priceChecked.textContent = comparisonPriceChecked;
-const shoppingBasket = installBasket(() => resultCardSharing.reset());
+const singleProducts = installProductSharing(() => staleResult.hidden || calculateResult({ blockedAction:"Prieš dalydamasis pataisyk duomenis." }));
+const shoppingBasket = installBasket(() => resultCardSharing.reset(), singleProducts.show);
 const taxYear = calculationYear;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
@@ -291,7 +292,7 @@ function readIncome(year, mode = incomeMode.value) {
       };
     }
     default:
-      return { tax: 0, vsd: 0, psd: 0, caption: "Tik pirkinių mokesčiai" };
+      return { tax: 0, vsd: 0, psd: 0, caption: "Tik mokesčiai už pirkinius" };
   }
 }
 
@@ -372,10 +373,10 @@ function renderPurchaseRow(row, data) {
   name.textContent = data.name;
   const amounts = document.createElement("dl");
   amounts.className = "annual-prices";
-  for (const [index, [, amount]] of data.amounts.entries()) {
+  for (const [label, amount] of data.amounts) {
     const pair = document.createElement("div");
     const key = document.createElement("dt");
-    key.textContent = index === 0 ? "Su mokesčiais" : "Be mokesčių";
+    key.textContent = label;
     const val = document.createElement("dd");
     val.textContent = amount;
     pair.append(key, val);
@@ -388,7 +389,7 @@ function renderPurchaseRow(row, data) {
     difference.className = "purchase-tax-difference";
     const total = document.createElement("strong");
     total.textContent = data.taxes;
-    difference.append("PVM ir akcizai", total);
+    difference.append("Mokesčiai už pirkinius per metus", total);
     row.append(difference);
   }
   if (data.note) {
@@ -421,13 +422,13 @@ function selectResult(tab, focus = false) {
     button.tabIndex = active ? 0 : -1;
     element(button.getAttribute("aria-controls")).hidden = !active;
   }
-  element("share-toggle").hidden = tab.id === "tab-basket" && !element("share-basket").disabled;
+  element("share-toggle").hidden = tab.id === "tab-basket" && !element("basket-panel").hidden && !element("share-basket").disabled;
   if (focus) tab.focus({preventScroll:true});
 }
 function chooseTab(tab) {
   selectResult(tab, true);
   const hash = {"tab-sum":"#personal-result", "tab-areas":"#asmeninis-biudzetas", "tab-basket":"#krepselis"}[tab.id];
-  history.replaceState(history.state, "", hash);
+  history.replaceState(history.state, "", tab.id === "tab-basket" && !element("po-viena").hidden ? "#po-viena" : hash);
   const bounds = switcher.getBoundingClientRect();
   if (bounds.top < 0 || bounds.bottom > innerHeight - 160) switcher.scrollIntoView({block:"start"});
 }
@@ -442,6 +443,13 @@ tabs.forEach((tab, index) => {
 });
 
 function openLinkedSection() {
+  if (location.hash.startsWith("#preke-") && singleProducts.incoming(location.hash.slice(7))) {
+    selectResult(element("tab-basket"));
+    wageInput.focus({preventScroll:true});
+    wageInput.select();
+    return;
+  }
+  if (location.hash === "#po-viena" || location.hash === "#krepselis") singleProducts.mode(location.hash === "#po-viena");
   const anchors = {
     "#simtas": "skaiciuokle", "#islaidos": "skaiciuokle", "#spending-overview": "skaiciuokle", "#spending-heading": "skaiciuokle",
     "#spending-list": "skaiciuokle", "#spending-overview-tab": "skaiciuokle", "#spending-insurance-tab": "contributions",
@@ -453,7 +461,7 @@ function openLinkedSection() {
   const panel = target.closest('[role="tabpanel"]');
   if (panel && !personalResult.hidden) {
     selectResult(element(panel.getAttribute("aria-labelledby")));
-    if (["#asmeninis-biudzetas","#krepselis","#palyginimas"].includes(location.hash)) {
+    if (["#asmeninis-biudzetas","#krepselis","#palyginimas","#po-viena"].includes(location.hash)) {
       switcher.scrollIntoView({block:"start"});
       return;
     }
@@ -702,13 +710,20 @@ function renderAllocation(totals) {
   }));
 }
 
+function cardScope() {
+  const employer = result.employer?.cents != null;
+  const kind = result.mode === "none" ? "p"
+    : !result.hasExpenses ? (employer ? "b" : "a") : (employer ? "d" : "t");
+  return (result.example ? "x" : "") + kind;
+}
+
 let announcementTimer;
 function renderResult() {
   const totals = annualTotals();
   const { lines, total, gpm, vsd, psd } = totals;
   const caveats = purchaseCaveats();
   const automatic = isEstimatedIncome();
-  element("result-heading").textContent = result.mode === "none" ? "Pirkinių mokesčiai per metus"
+  element("result-heading").textContent = result.mode === "none" ? "Mokesčiai už pirkinius per metus"
     : result.employer?.cents != null ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
     : !result.hasExpenses ? "Pajamų mokesčiai ir įmokos per metus" : "Mokesčiai ir įmokos per metus";
   element("total-amount").textContent = "≈ " + roundedMoney(total);
@@ -730,7 +745,7 @@ function renderResult() {
     : "Suvestinė pagal įvestas sumas ir apskaičiuotus pirkinių mokesčius.";
   if (element("result-period-label")) element("result-period-label").textContent = result.year + " m.";
   if (element("result-year-context")) element("result-year-context").textContent = resultYearContext();
-  element("daily-label").textContent = result.mode === "none" ? "Pirkinių mokesčiai per dieną" : "Mokesčiai ir įmokos per dieną";
+  element("daily-label").textContent = result.mode === "none" ? "Mokesčiai už pirkinius per dieną" : "Mokesčiai ir įmokos per dieną";
   element("daily-amount").textContent = "≈ " + money(Math.round(total / 365));
   renderPurchaseSummary(caveats);
   const comparisonCaveats = element("comparison-caveats");
@@ -739,6 +754,8 @@ function renderResult() {
 
   const comparison = {total, employer: totals.employer, includesEmployer: result.employer?.cents != null,
     employerMissing: result.employer?.cents === null, example: !!result.example, purchases: result.purchases};
+  const scope = cardScope();
+  singleProducts.update(priceReportRows(total, result.purchases, scope), total, scope);
   shoppingBasket.update(comparison);
   renderIncomeBreakdown({ total, gpm, vsd, psd });
   announcementTimer = setTimeout(() => {
@@ -781,7 +798,7 @@ function reportData(includePurchases) {
     total: money(total),
     includesEmployer: result.employer?.cents != null,
     budget: budget ? { title: budget.title, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
-    comparison: includePurchases ? priceReportRows(total, result.purchases) : null,
+    comparison: includePurchases ? priceReportRows(total, result.purchases, cardScope()) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
     rows: lines.map((line) => [line.label, money(line.cents)]),
@@ -804,12 +821,31 @@ element("edit-purchases").addEventListener("click", (event) => {
 document.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => {
   purchaseEditor.add(button.dataset.add, button);
 }));
+// An open editor is dark. A check stays on the category after the row is folded.
+const purchaseList = element("purchase-list");
+const purchaseCategories = document.querySelectorAll(".category-grid [data-add]");
+function showCategories() {
+  const rows = [...purchaseList.querySelectorAll(".purchase-row[data-category]:not([hidden])")];
+  for (const button of purchaseCategories) {
+    const matches = rows.filter(row => row.dataset.category === button.dataset.add);
+    const open = matches.some(row => row.open);
+    const added = matches.some(row => [...row.querySelectorAll('input[inputmode=decimal]')]
+      .some(field => !field.id.endsWith("-strength") && !field.hasAttribute("data-unit-price") && field.value.trim()));
+    button.setAttribute("aria-expanded", String(open));
+    button.dataset.added = String(added);
+    if (added) button.setAttribute("aria-description", "Jau įtraukta į pirkinius");
+    else button.removeAttribute("aria-description");
+  }
+}
+new MutationObserver(showCategories).observe(purchaseList, {childList:true, attributes:true, subtree:true, attributeFilter:["hidden","open"]});
+purchaseList.addEventListener("input", showCategories);
+showCategories();
 const splitHome = element("split-home");
 function applyHomeMode() {
   element("home-field").hidden = !splitHome.checked;
   element("vat-help").textContent = splitHome.checked
     ? "Be namų sąskaitų ir atskirai įvestų pirkinių."
-    : "Įtrauk namų sąskaitas, išskyrus dujas. Nekartok atskirai įvestų išlaidų.";
+    : "Įtrauk namų sąskaitas, išskyrus gamtines dujas. Nekartok atskirai įvestų išlaidų.";
 }
 splitHome.addEventListener("change", () => {
   const home = element("vat-home"), daily = element("vat-standard");
@@ -833,6 +869,7 @@ element("clear-values").addEventListener("click", () => {
   for (const input of form.querySelectorAll("input:not([type=checkbox])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
   shoppingBasket.clear();
+  singleProducts.clear();
   wageInputs.net = wageInputs.gross = "";
   wageEntryBasis = "net";
   exampleIncome = false;
@@ -958,6 +995,7 @@ shareDialog.addEventListener("close", () => {
 element("close-sharing").addEventListener("click", () => shareDialog.close());
 element("edit-basket").addEventListener("click", () => {
   shareDialog.close();
+  singleProducts.mode(false);
   chooseTab(element("tab-basket"));
   shoppingBasket.edit();
 });
@@ -965,7 +1003,7 @@ shareDialog.querySelector(".try-calculator").addEventListener("click", () => sha
 element("share-toggle").addEventListener("click", () => chooseShare("link"));
 element("view-report").addEventListener("click", () => {
   if (staleResult.hidden || calculateResult({blockedAction:"Ataskaita neatidaryta."})) {
-    window.taxReport.open(reportData(true), () => chooseShare("summary"));
+    window.taxReport.open(reportData(true), () => chooseShare("summary"), singleProducts.show);
   }
 });
 

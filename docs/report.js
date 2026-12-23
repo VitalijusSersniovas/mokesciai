@@ -80,6 +80,8 @@
 
   function comparisonCard(item, photos) {
     const label = productName(item);
+    const url = /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
+    const action = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="report-product-link" data-product="${escapeHtml(item.id)}" aria-label="Dalytis · ${escapeHtml(label)} · ${escapeHtml(item.quantity)}">Dalytis</a>` : "";
     return `<li>
       ${comparisonPhoto(item, photos)}
       <div class="tax-report-product">
@@ -87,6 +89,7 @@
         <h3>${escapeHtml(label)}</h3>
         <p class="tax-report-unit-price">${escapeHtml(item.price)}</p>
       </div>
+      ${action}
     </li>`;
   }
 
@@ -165,7 +168,7 @@
       <dl class="tax-report-purchase-amounts">
         ${item.amounts.map(([label, amount]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(amount)}</dd></div>`).join("")}
       </dl>
-      ${item.taxes != null ? `<div class="tax-report-purchase-difference">Pirkinių mokesčiai per metus <strong>${escapeHtml(item.taxes)}</strong></div>` : ""}
+      ${item.taxes != null ? `<div class="tax-report-purchase-difference">Mokesčiai už pirkinius per metus <strong>${escapeHtml(item.taxes)}</strong></div>` : ""}
       ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ""}`;
   }
 
@@ -265,6 +268,7 @@
       padding: 0;
     }
     .tax-report-products li {
+      position:relative; display:flex; flex-direction:column;
       margin: 0;
       min-width: 0;
       overflow: hidden;
@@ -273,6 +277,10 @@
       border-radius: 9px;
       break-inside: avoid;
     }
+    .report-product-link { margin-top:auto; padding:2px 8px 10px; font-size:.86rem; font-weight:700; color:#204e81; text-underline-offset:3px }
+    .report-product-link::after { position:absolute; inset:0; content:""; border-radius:9px }
+    .report-product-link:is(:hover,:focus-visible)::after { box-shadow:inset 0 0 0 3px #275885 }
+    @media print { .report-product-link { display:none } }
     .tax-report-photo { display: block; position: relative; overflow: hidden; aspect-ratio: 3 / 2; }
     .tax-report-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .tax-report-photo img.tax-report-photo-sheet { position: absolute; inset: 0 auto auto 0; width: 200%; height: 200%; max-width: none; }
@@ -378,7 +386,7 @@
       paragraph(annualTaxHeading(data), [`Bendra suma · ${data.total}`, ...data.rows.map(([label, amount]) => `${label} · ${amount}`)]),
       paragraph("Metinės sumos pagal prekę ar paslaugą", (data.purchases ?? []).concat(data.purchaseTotal ?? []).map((item) => [
         item.name, ...item.amounts.map(([label, amount]) => label + " · " + amount),
-        item.taxes != null ? "Pirkinių mokesčiai per metus · " + item.taxes : "", item.note,
+        item.taxes != null ? "Mokesčiai už pirkinius per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
       paragraph("Ką galėjau įsigyti už visų metų mokesčius ir įmokas?", comparisons),
       data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
@@ -595,7 +603,7 @@
     return section;
   }
 
-  function open(fullData, shareFromReport) {
+  function open(fullData, shareFromReport, shareProduct) {
     const { dialog, show } = makeDialog("Ataskaitos peržiūra");
     const { actions, status } = makeActions();
     const print = makeButton("Spausdinti arba išsaugoti PDF");
@@ -623,6 +631,12 @@
     preview.className = "tax-report-document";
 
     preview.addEventListener("click", event => {
+      const product = event.target.closest(".report-product-link");
+      if (product && shareProduct && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+        event.preventDefault();
+        shareProduct(product.dataset.product);
+        return;
+      }
       if (!event.target.closest(".tax-report-method") || event.metaKey || event.ctrlKey || event.shiftKey) return;
       const methods = document.getElementById("metodika");
       if (!methods) return;

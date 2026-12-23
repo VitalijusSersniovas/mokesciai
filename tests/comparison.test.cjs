@@ -5,8 +5,8 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'docs', name), 'utf8');
-const { comparePrice, formatUnitPrice, referencePrices, tankCount } = vm.runInNewContext(
-  require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices, tankCount })'
+const { comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRows } = vm.runInNewContext(
+  require('./fixtures/fuel-week.cjs')() + '\n' + read('comparison.js') + '\n({ comparePrice, formatUnitPrice, referencePrices, tankCount, priceReportRows })'
 );
 
 test('divisible purchases are rounded down to the affordable tenth', () => {
@@ -77,5 +77,36 @@ test('the 12 new comparisons use distinct illustrations, identifiable sources an
     assert.ok(item.source.name && item.source.kind && item.detail && item.whole);
     assert.equal(comparePrice(item.cents - 1, item).quantity, 0);
     assert.equal(comparePrice(item.cents * 2, item).quantity, 2);
+  }
+});
+
+test('individual links identify only the item, tax scope, cent total and applicable fuel price', () => {
+  const {items} = priceReportRows(1789922, [], 'd');
+  assert.equal(items.length, 47);
+  assert.equal(new Set(items.map(item=>item.url)).size, items.length);
+  for (const {id,url} of items) {
+    const link = new URL(url);
+    assert.equal(link.origin, 'https://mokesciu-kortele.artfulhippo5.chatgpt.site');
+    assert.equal(link.search + link.hash, '');
+    const parts = link.pathname.split('/');
+    assert.deepEqual(parts.slice(1,5), ['2026','d',id,'1789922']);
+    assert.equal(parts.length, ['diesel','petrol','tank'].includes(id) ? 6 : 5);
+  }
+  const laptop = items.find(row=>row.id === 'laptop');
+  assert.match(laptop.quantity, /^13\s+vnt\./);
+  assert.equal(laptop.url,'https://mokesciu-kortele.artfulhippo5.chatgpt.site/2026/d/laptop/1789922');
+  assert.match(priceReportRows(1789922, [], 'xb').items[0].url, /2026\/xb\//);
+  for (const [sum,kind] of [[0,'d'],[-1,'p'],[1.52,'t'],[null,'d'],[1200,undefined],[1200,'../a']]) {
+    assert.ok(priceReportRows(sum, [], kind).items.every(item=>!item.url));
+  }
+});
+
+test('manual fuel prices carry into the comparison and shared tank even with an estimated excise', () => {
+  for (const key of ['diesel','petrol']) {
+    const {items} = priceReportRows(855260,[{key,quantity:50,unitCost:2,ownPrice:true,estimatedTax:'excise'}],'p');
+    const fuel = items.find(row=>row.id===key);
+    assert.equal(new URL(fuel.url).pathname, '/2026/p/'+key+'/855260/20000');
+    assert.equal(new URL(items[0].url).pathname, '/2026/p/'+(key==='petrol'?'tank-petrol':'tank')+'/855260/1000000');
+    assert.match(items[0].quantity, /^85\s+bakai$/);
   }
 });

@@ -1,6 +1,6 @@
 "use strict";
 
-function installBasket(invalidate) {
+function installBasket(invalidate, shareItem) {
   const get = id => document.getElementById(id);
   const el = (tag, cls, label) => {
     const node = document.createElement(tag);
@@ -82,11 +82,12 @@ function installBasket(invalidate) {
   });
 
   function updateShareAction() {
-    get("share-toggle").hidden = !get("panel-basket").hidden && !get("share-basket").disabled;
+    get("share-toggle").hidden = !get("panel-basket").hidden && !get("basket-panel").hidden && !get("share-basket").disabled;
   }
 
   function thumbnail(p) {
-    const tile = el("div", "price-photo");
+    const offer = !p.custom && shareItem && p.photo != null;
+    const tile = el(offer ? "button" : "div", "price-photo");
     if (p.photo == null) {
       tile.className += " basket-icon";
       tile.append(get("basket-jump").querySelector("svg").cloneNode(true));
@@ -94,7 +95,14 @@ function installBasket(invalidate) {
       tile.dataset.sheet = comparisonSheets[Math.floor(p.photo / 4)];
       tile.dataset.tile = String(p.photo % 4);
     }
-    tile.setAttribute("aria-hidden", "true");
+    if (offer) {
+      tile.type = "button";
+      tile.setAttribute("aria-haspopup","dialog");
+      tile.setAttribute("aria-label", "Dalytis palyginimu už visą sumą · " + p.label);
+      tile.title = "Kiek galėjau įsigyti už visą sumą?";
+      tile.append(lineIcon("M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0"));
+      tile.addEventListener("click", () => shareItem(p.id));
+    } else tile.setAttribute("aria-hidden", "true");
     return tile;
   }
 
