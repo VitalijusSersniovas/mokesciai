@@ -6,9 +6,9 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 ## Kaip skaityti rezultatą
 
-- Rezultatas atsinaujina automatiškai. Telefone metinę sumą matai iškart po pajamomis, kompiuteryje – virš trijų skirtukų „Kiek sumokėjau?“, „Ką galėjau įsigyti?“ ir „Kur nukeliauja?“. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
+- Rezultatas atsinaujina automatiškai. Telefone metinę sumą matai iškart po pajamomis, kompiuteryje – virš mokesčių diagramos. Po suvestine matysi prekių sąrašą, pasiūlymą susikurti krepšelį ir mokesčių paskirstymą. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
 - Įrašyk, kiek atlyginimo per mėnesį gauni į rankas. Jei nori, pridėk pirkinių. Skiltyje „Daugiau pasirinkimų“ gali pasirinkti kitą pajamų rūšį, patikslinti NPD, pensijų kaupimą ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
-- Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
+- Mokesčių paskirstymo dalyje iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Pasirinkęs „Maistas, buitis ir namų sąskaitos“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus gamtines dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
@@ -35,7 +35,7 @@ Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js
 
 ## [Dalijimasis viena preke](https://vitalijussersniovas.github.io/mokesciai/#po-viena)
 
-Skiltyje „Ką galėjau įsigyti?“ pirmiausia matomas prekių sąrašas. Kiekviena kortelė rodo atskirą pasirinkimą už visą metinę sumą. Krepšelyje sudedame visų pasirinktų prekių kainas. Paspausk prekės kortelę, jos nuotrauką krepšelyje arba prekę išsamioje ataskaitoje. Galėsi nukopijuoti nuorodą, dalytis ja socialiniuose tinkluose arba atsisiųsti paveikslą. Krepšelio kiekiai nepasikeis.
+Prekių sąrašą rasi po mokesčių suvestine. Kiekviena kortelė rodo atskirą pasirinkimą už visą metinę sumą. Krepšelyje sudedame visų pasirinktų prekių kainas. Paspausk prekės kortelę, jos nuotrauką krepšelyje arba prekę išsamioje ataskaitoje. Galėsi nukopijuoti nuorodą, dalytis ja socialiniuose tinkluose arba atsisiųsti paveikslą. Krepšelio kiekiai nepasikeis.
 
 [„MacBook Air“ kortelės pavyzdys](https://mokesciu-kortele.artfulhippo5.chatgpt.site/2026/d/laptop/1789922) rodo, kiek kompiuterių būtų galima įsigyti už 17 899,22 €. Mygtukas „Apskaičiuoti savo mokesčius“ atvers skaičiuoklę. Įrašęs savo pajamas, gavėjas pirmiausia matys pasirinktą prekę ir galės ją palyginti su kitomis.
 

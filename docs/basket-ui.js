@@ -81,10 +81,6 @@ function installBasket(invalidate, shareItem) {
     showReceipt();
   });
 
-  function updateShareAction() {
-    get("share-toggle").hidden = !get("panel-basket").hidden && !get("basket-panel").hidden && !get("share-basket").disabled;
-  }
-
   function thumbnail(p) {
     const offer = !p.custom && shareItem && p.photo != null;
     const tile = el(offer ? "button" : "div", "price-photo");
@@ -272,7 +268,6 @@ function installBasket(invalidate, shareItem) {
     get("basket-limit").textContent = over ? "Krepšelis viršija naują mokesčių sumą. Trūksta " + balance + ". Sumažink kiekį arba pritaikyk jį automatiškai." : "";
     get("basket-note").textContent = totals.employerMissing ? "Darbdavio įmoka neįskaičiuota." : "";
     get("share-basket").disabled = !spent || over;
-    updateShareAction();
     const available = basketProducts(catalog, theme);
     const canPick = available.some(p => basketMaxQty(p, total) > 0);
     get("basket-auto").disabled = !available.some(p => basketMaxQty(p, total) >= 1);

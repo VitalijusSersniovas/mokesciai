@@ -370,19 +370,15 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .budget-list>div,#purchase-results>li { break-inside:avoid }
 }
 
-/* One input flow and one selected result. */
+/* Show tax totals, purchases and the budget breakdown in reading order. */
 #clear-values { float:right; margin:-8px 0 0 8px; color:var(--muted); font-size:.84rem }
 #tax-form>.input-card:first-child .money-field { clear:both }
 #tax-form>.input-card:first-child .field>label { margin-bottom:10px }
 #tax-form>.input-card:first-child .money-field input { border-color:#a6b6c8 }
 #stale-result { margin-inline:var(--pad) }
 #results-more { padding:18px var(--pad) 0 }
-.result-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:20px; scroll-margin-top:6px; border-bottom:1px solid var(--line) }
-.result-switch button { color:var(--muted); line-height:1.25; padding:9px 4px; text-wrap:balance }
-.result-switch button { display:grid; grid-template-rows:23px 1fr; justify-items:center; align-items:center; gap:5px; font-size:.92rem; border-bottom:3px solid transparent; margin-bottom:-1px }
-.line-icon,.result-switch svg { flex:none; width:22px; height:22px; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; fill:none }
-.result-switch button:hover { background:var(--wash) }
-.result-switch button[aria-selected=true] { border-color:var(--accent); color:var(--deep) }
+.line-icon { flex:none; width:22px; height:22px; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; fill:none }
+.result-panel + .result-panel { margin-top:22px; padding-top:20px; border-top:1px solid var(--line) }
 .result-panel h2 { font-size:clamp(1.2rem,1.9vw,1.48rem) }
 #purchase-summary { clear:both; padding:18px 0 6px; margin-top:10px; border-top:1px solid var(--line) }
 #purchase-detail { margin-top:6px }
@@ -455,15 +451,12 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .tax-export-dialog>.check-field { margin:8px var(--pad) }
 @media (max-width:600px),(min-width:901px) and (max-width:1090px) {
   #results-more { padding:13px 13px 0 }
-  .result-switch { margin-bottom:16px; gap:2px }
-  .result-switch button { font-size:.84rem; line-height:1.18; padding:8px 2px }
   .report-buttons .secondary-button { flex-basis:42% }
   .report-buttons a { margin:auto }
   #result-caption { font-size:.93rem }
 }
 @media (max-width:360px) {
   #results-more { padding-inline:10px }
-  .result-switch button { font-size:.765rem }
   .fund-split div { font-size:.82rem; padding:9px }
 }
 @media (max-width:500px) {

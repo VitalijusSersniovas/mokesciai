@@ -408,44 +408,18 @@ function renderPurchaseSummary(caveats) {
   warning.textContent = caveats;
 }
 
-const tabs = Array.from(document.querySelectorAll(".result-switch [role=tab]"));
-const switcher = document.querySelector(".result-switch");
-function selectResult(tab, focus = false) {
-  for (const button of tabs) {
-    const active = tab === button;
-    button.setAttribute("aria-selected", String(active));
-    button.tabIndex = active ? 0 : -1;
-    element(button.getAttribute("aria-controls")).hidden = !active;
-  }
-  element("share-toggle").hidden = tab.id === "tab-basket" && !element("basket-panel").hidden && !element("share-basket").disabled;
-  if (focus) tab.focus({preventScroll:true});
+function openBasket() {
+  singleProducts.mode(false);
+  history.replaceState(history.state, "", "#krepselis");
 }
-function chooseTab(tab) {
-  selectResult(tab, true);
-  const hash = {"tab-sum":"#personal-result", "tab-areas":"#asmeninis-biudzetas", "tab-basket":"#krepselis"}[tab.id];
-  history.replaceState(history.state, "", tab.id === "tab-basket" && !element("po-viena").hidden ? "#po-viena" : hash);
-  const bounds = switcher.getBoundingClientRect();
-  if (bounds.top < 0 || bounds.bottom > innerHeight - 160) switcher.scrollIntoView({block:"start"});
-}
-tabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => chooseTab(tab));
-  tab.addEventListener("keydown", event => {
-    const to = {ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1};
-    if (!Object.hasOwn(to,event.key)) return;
-    event.preventDefault();
-    chooseTab(tabs[to[event.key]]);
-  });
-});
 
 function createBasket() {
   if (!staleResult.hidden && !calculateResult({blockedAction:"Prieš kurdamas krepšelį pataisyk duomenis."})) return;
-  singleProducts.mode(false);
-  chooseTab(element("tab-basket"));
+  openBasket();
   shoppingBasket.start();
 }
 element("create-basket").addEventListener("click", createBasket);
 element("show-basket").addEventListener("click", shoppingBasket.visit);
-element("next-areas").addEventListener("click", () => chooseTab(element("tab-areas")));
 
 function openLinkedSection() {
   if (location.hash.startsWith("#mano-krepselis/")) {
@@ -475,7 +449,6 @@ function openLinkedSection() {
     return;
   }
   if (location.hash.startsWith("#preke-") && singleProducts.incoming(location.hash.slice(7))) {
-    selectResult(element("tab-basket"));
     wageInput.focus({preventScroll:true});
     wageInput.select();
     return;
@@ -489,25 +462,17 @@ function openLinkedSection() {
   const id = anchors[location.hash];
   const target = element(id || location.hash.slice(1));
   if (!target) return;
-  if (target === personalResult) selectResult(element("tab-sum"));
-  const panel = target.closest('[role="tabpanel"]');
-  if (panel && !personalResult.hidden) {
-    selectResult(element(panel.getAttribute("aria-labelledby")));
-    if (["#asmeninis-biudzetas","#krepselis","#palyginimas","#po-viena"].includes(location.hash)) {
-      switcher.scrollIntoView({block:"start"});
-      return;
-    }
-    target.scrollIntoView({block:"start"});
-  }
-  if (target.matches("details")) target.open = true;
   expandFieldDetails(target);
-  if (target.closest("#metodika")) target.scrollIntoView({block:"start"});
   if (id) {
     const url = new URL(location.href);
     for (const key of ["area-a", "area-b", "budget"]) url.searchParams.delete(key);
     url.hash = id;
     history.replaceState(history.state, "", url);
-    target.scrollIntoView({ block: "start" });
+  }
+  // Keep the product and basket controls in view when following either link.
+  const destination = ["po-viena", "krepselis"].includes(target.id) ? element("palyginimas") : target;
+  if (id || destination.closest("#metodika") || (!personalResult.hidden && personalResult.contains(destination))) {
+    destination.scrollIntoView({block:"start"});
   }
 }
 
@@ -699,7 +664,7 @@ element("show-areas").addEventListener("click", event => {
   button.setAttribute("aria-expanded", String(expanded));
   button.textContent = expanded ? "Rodyti 5 didžiausias sritis" : "Rodyti visas sritis";
   Array.from(element("allocation-rows").children).slice(5).forEach(row => row.hidden = !expanded);
-  if (!expanded) element("tab-areas").scrollIntoView({block:"start"});
+  if (!expanded && !personalResult.hidden) element("asmeninis-biudzetas").scrollIntoView({block:"start"});
 });
 
 function renderAllocation(totals) {
@@ -931,7 +896,6 @@ element("clear-values").addEventListener("click", () => {
   element("sample-wage").hidden = true;
   applyHomeMode();
   renderIncomeMode();
-  selectResult(element("tab-sum"));
   result = { mode: "none", purchases: [], purchaseTotal: null, year: taxYear, hasExpenses: false, example: false, vat: 0 };
   renderPurchaseSummary("");
   element("purchase-detail").open = false;
@@ -1057,8 +1021,7 @@ shareDialog.addEventListener("close", () => {
 element("close-sharing").addEventListener("click", () => shareDialog.close());
 element("edit-basket").addEventListener("click", () => {
   shareDialog.close();
-  singleProducts.mode(false);
-  chooseTab(element("tab-basket"));
+  openBasket();
   shoppingBasket.edit();
 });
 shareDialog.querySelector(".try-calculator").addEventListener("click", () => shareDialog.close());

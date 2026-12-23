@@ -157,18 +157,26 @@ test('simple calculator has one optional standard VAT field, with refinements af
   assert.doesNotMatch(form, /type="submit"|Rodyti rezultatus/);
 });
 
-test('one annual result and three tabs open directly on the selected content', () => {
+test('one annual result shows all three sections in order with only the shopping view switch', () => {
   const html = read('index.html');
   assert.equal(html.match(/id="total-amount"/g).length, 1);
   assert.match(html, /<title>KIEK MOKESČIŲ SUMOKI PER METUS\?<\/title>/);
   assert.doesNotMatch(html, /wage-equivalent|Tiek uždirbi į rankas|Tikslesnis apskaičiavimas/);
   assert.match(html, /id="finish-food"[^>]*>Baigta/);
-  assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);
-  assert.deepEqual([...html.matchAll(/id="panel-([a-z]+)" class="result-panel"/g)].map(m=>m[1]), ['sum','basket','areas']);
+  const oldTabs = /\b(?:tab-(?:sum|basket|areas)|result-switch|next-areas|chooseTab|selectResult)\b|\brole\s*=\s*['"]?tab(?:list|panel)?\b/;
+  for (const file of ['index.html', ...fs.readdirSync(root).filter(name => name.endsWith('.js'))]) {
+    assert.ok(!oldTabs.test(read(file)), file + ' still references result tabs');
+  }
+  const panels = [...html.matchAll(/<[^>]*\sid="panel-(sum|basket|areas)"[^>]*>/g)];
+  assert.deepEqual(panels.map(m => m[1]), ['sum','basket','areas']);
+  for (const [tag] of panels) {
+    assert.doesNotMatch(tag, /\shidden\b|\saria-hidden="true"|display:\s*none/);
+  }
   assert.match(html, /id="show-products"[^>]+aria-pressed="true">Prekių sąrašas/);
+  assert.match(html, /id="show-basket"[^>]+aria-pressed="false">Krepšelis/);
   assert.match(html, /Kam ir kiek išleidau per metus\?/);
   assert.doesNotMatch(html, /choice-example|choice-note|Kiek kainavo kiekvienas pirkinys/);
-  const order = ['single-products', 'expand-products', 'create-basket', 'basket-panel', 'next-areas', 'panel-areas'];
+  const order = ['panel-basket', 'single-products', 'expand-products', 'create-basket', 'basket-panel', 'panel-areas'];
   const positions = order.map(id => html.indexOf('id="' + id + '"'));
   assert.ok(positions.every((p,i) => p > (i ? positions[i-1] : 0)));
   assert.doesNotMatch(html, /Nustebink mane|value="individual"/);

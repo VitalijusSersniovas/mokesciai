@@ -25,7 +25,7 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
 }
 
 function resultShareLink(kind, data) {
-  if (kind === "link") return publicCalculatorUrl + "?v=20261223n";
+  if (kind === "link") return publicCalculatorUrl + "?v=20261223o";
   const base = productCardOrigin + "/v2/2026/";
   if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
   const token = data.basketUrl?.split("#v1.")[1];
@@ -530,7 +530,6 @@ function installProductSharing(canShare) {
     get("basket-panel").hidden = get("basket-intro").hidden = single;
     get("show-products").setAttribute("aria-pressed", String(single));
     get("show-basket").setAttribute("aria-pressed", String(!single));
-    get("share-toggle").hidden = !get("panel-basket").hidden && !single && !get("share-basket").disabled;
     render();
   }
   for(const [id,single] of [["show-basket",false],["show-products",true]]) {
@@ -555,7 +554,7 @@ function installProductSharing(canShare) {
       if (!chosen) return false;
       first = id;
       const hint = get("incoming-product");
-      hint.textContent = "Įrašyk savo pajamas. Skiltyje „Ką galėjau įsigyti?“ pirmiausia pamatysi palyginimą su preke „" + chosen.label + "“.";
+      hint.textContent = "Įrašyk savo pajamas. Prekių sąraše pirmiausia pamatysi palyginimą su preke „" + chosen.label + "“.";
       hint.hidden = false;
       mode(true);
       return true;
