@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = name => fs.readFileSync(path.join(__dirname, '..', 'docs', name + '.js'), 'utf8');
 const api = vm.runInNewContext([
   require('./fixtures/fuel-week.cjs')(), source('comparison'), source('basket'), source('sharing'), source('basket-link'),
-  '({pricedComparisons, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, basketShareText, fitBasket, sharedBasketUrl, readSharedBasket})',
+  '({pricedComparisons, purchaseBasket, basketThemes, basketProducts, basketSummary, basketLineCents, basketMaxQty, basketSuggestion, basketCustom, basketSnapshot, basketShareText, fitBasket, sharedBasketUrl, readSharedBasket})',
 ].join('\n'), {URL, btoa, atob, TextEncoder, TextDecoder, document:{querySelector(){return {href:'https://example.org/'}}}});
 const catalog = purchases => new Map(api.pricedComparisons(purchases).map(p=>[p.id,p]));
 const prices = catalog([{key:'diesel',quantity:50,unitCost:2}]);
@@ -15,7 +15,7 @@ const original = api.basketSuggestion(prices, budget.total, 'all', new Map());
 const clean = value => value.replace(/\s/gu,' ');
 
 test('all entries have stable ids and each lifestyle group points to a source-backed item', () => {
-  assert.equal(prices.size,35);
+  assert.equal(prices.size,47);
   assert.deepEqual([...prices.keys()], [...catalog([{key:'petrol',quantity:30,unitCost:1.75}]).keys()]);
   assert.equal(prices.get('tank').cents,10000);
   for (const [theme, plan] of Object.entries(api.basketThemes)) {
@@ -24,7 +24,7 @@ test('all entries have stable ids and each lifestyle group points to a source-ba
   }
   for(const p of catalog().values()){
     assert.ok(p.source.url.startsWith('https://') && p.source.date);
-    assert.ok(p.photo >= 0 && p.photo < 36);
+    assert.ok(p.photo >= 0 && p.photo < 48);
   }
 });
 
@@ -246,5 +246,41 @@ test('shared baskets made before the wording change and new ones have the same d
   assert.match(main,/<[^>]*id="skaiciuokle"/);
   for(const id of ['gas-method-rates','product-method-list','comparison-checked','tavo-skaiciavimas','biudzeto-metodika','apie-projekta']){
     assert.ok(main.indexOf('id="'+id+'"')>main.indexOf('id="metodika"'),id);
+  }
+});
+
+test('a purchase-only basket uses the annual tax difference and shares no income or original purchases', () => {
+  const personal = [
+    {price:600000,netPrice:495868}, {price:120000,netPrice:65958, key:'diesel',unitCost:2},
+  ];
+  const comparison = api.purchaseBasket(personal);
+  assert.equal(comparison.total,158174);
+  assert.equal(comparison.spent + comparison.left, comparison.total);
+  assert.equal(comparison.items.length,3);
+  assert.ok(comparison.left >= 0);
+  assert.ok(!comparison.includesEmployer);
+  const url = api.sharedBasketUrl('https://example.org/',comparison,2026,false,8,0);
+  const received = api.readSharedBasket(new URL(url).hash);
+  assert.equal(received.purchasesOnly,true);
+  assert.equal(received.basket.employer,'');
+  assert.deepEqual(received.basket,api.basketSnapshot(comparison));
+  const message = clean(api.basketShareText({...received,url}));
+  assert.match(message,/Pirkinių PVM ir akcizai per metus – 1 581,74 €/u);
+  assert.doesNotMatch(message,/darbdav|atlygin|dyzelin|GPM|VSD|PSD/iu);
+  assert.equal(api.sharedBasketUrl('https://example.org/',api.purchaseBasket(personal.map(({price,netPrice}) => ({price,netPrice}))),2026,false,8,0),url);
+  const withEmployer = api.basketSummary(budget,prices,original);
+  assert.equal(api.readSharedBasket(new URL(api.sharedBasketUrl('https://example.org/',withEmployer,2026,false,8,0)).hash), null);
+});
+
+test('missing and very small purchase amounts cannot produce a misleading comparison', () => {
+  for (const partial of [[],[{price:null,netPrice:null}],[{price:12100,netPrice:10000},{price:1200,netPrice:null}],[{price:1,netPrice:0}]]) {
+    assert.equal(api.purchaseBasket(partial),null);
+  }
+  for(const cents of [25,100,1000,12345,100000,1000000,5000000]) {
+    const b = api.purchaseBasket([{price:cents*2,netPrice:cents}]);
+    if (b) {
+      assert.ok(b.items.length > 0 && b.items.length <= 3);
+      assert.ok(b.left >= 0 && b.total === cents && b.left + b.spent === cents);
+    }
   }
 });

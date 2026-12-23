@@ -6,14 +6,19 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 ## Kaip skaityti rezultatą
 
+- Rezultatas atsinaujina keičiant įvestas sumas. Telefone metinė suma rodoma kartu su mygtuku „Rodyti rezultatus“. Trys kortelės leidžia peržiūrėti mokesčius, jų paskirstymą ir palyginimus. Atlyginimo atveju bendra suma palyginama su atlyginimu į rankas. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
+- Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
+
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Įprastus 21 % PVM pirkinius galima suvesti viena suma. Jeigu akcizinė prekė pateko į tą pačią sumą, pažymėk tai jos kortelėje. PVM nuo tos pačios išlaidos skaičiuojamas vieną kartą.
 - Prie kiekvieno pirkinio ir paslaugos rodome dvi metines sumas „Pilna kaina“ ir „Kaina be mokesčių“. Antrąją gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą. Bendros PVM ir akcizų sumos rodomos mokesčių suvestinėje.
 - Eilutėje „Iš viso per metus“ sudedame visų įvestų pirkinių ir paslaugų metines kainas centų tikslumu. Po abiem sumomis matomas jų skirtumas – metinis PVM ir akcizai. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
-- Režime „Kiek galėčiau įsigyti?“ kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą. Rodoma, kiek pilnų vienetų įmanoma įsigyti.
+- Pasirinkus „Po vieną prekę“ kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą. Rodoma, kiek pilnų vienetų įmanoma įsigyti.
 - Įrašui galima pažymėti 1–4 palyginimus. Paveikslėlis ir tekstas kuriami naršyklėje. Juose pateikiama metinė suma, pasirinkti kiekiai ir paaiškinimai. Pasirinkto kuro kiekis priklauso nuo įvestos litro kainos. Savo įrašą lankytojas skelbia pats.
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
+- Pasirinkus „Dalytis šiuo palyginimu“ po pirkinių sumomis, rodomas atskiras krepšelis vien už metinį PVM ir akcizus. Nuorodoje pateikiama ši suma ir iki trijų siūlomų pirkinių. Atlyginimo, darbdavio įmokos ir įvestų išlaidų sąrašo joje nėra.
+- Dalijimosi lange galima rinktis, kuo dalytis. Ataskaitos lange galima įtraukti ar praleisti kainų ir įstaigų palyginimus.
 
 ## Buitinės gamtinės dujos
 
@@ -23,9 +28,9 @@ Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js
 
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
-Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią.
+Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią. Kataloge yra 47 prekių ir paslaugų palyginimai. Dalis jų remiasi konkrečiais pasiūlymais ar pavyzdiniais skaičiavimais. Tarkime, maisto rinkinys apima šešis produktus 52 savaitėms, o šildymo sezono įvertis remiasi šešiomis vienodo dydžio sąskaitomis. Kainų šaltiniai ir prielaidos nurodyti metodikoje.
 
-Pasirinkus „Rinktis pačiam“, pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
+Pasirinkus „Keisti krepšelį“ ir pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
 
 Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Kad „Facebook“ įraše matytųsi visos prekės, prie jo reikia pridėti paveikslėlį arba visas korteles.
 

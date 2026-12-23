@@ -385,7 +385,7 @@ function purchaseTotalRow(items) {
       // Keep as many complete previous lines as fit above the editor and the next choices.
       if (choices) {
         const top = row.getBoundingClientRect().top;
-        const room = window.innerHeight - (choices.getBoundingClientRect().bottom - top) - 30;
+        const room = window.innerHeight - (choices.getBoundingClientRect().bottom - top) - (window.innerWidth <= 900 ? 108 : 30);
         let margin = 0;
         for (let prev = row.previousElementSibling; prev; prev = prev.previousElementSibling) {
           const distance = top - prev.getBoundingClientRect().top;
@@ -449,11 +449,15 @@ function purchaseTotalRow(items) {
       product.label.className = "sr-only";
       header.append(product.wrapper, remove);
       const fields = create("div", { className: "purchase-fields" });
-      const basis = makeSelect(id + "-basis", "Kaip skaičiuoti?", [
-        { value: "amount", text: "Pagal išlaidas" },
-        { value: "quantity", text: "Pagal kiekį" },
-      ]);
-      basis.wrapper.className += " purchase-basis";
+      const units = create("div", {className:"purchase-basis"});
+      units.setAttribute("role", "group");
+      units.setAttribute("aria-label", "Įvedimo būdas");
+      const spend = create("button", {id:id+"-by-amount", type:"button", textContent:"Išleidžiu €"});
+      const count = create("button", {id:id+"-by-quantity", type:"button"});
+      units.append(spend, count);
+      let basis;
+      const monthlyTaxes = create("p", {className:"monthly-taxes", hidden:true, id:id+"-taxes"});
+      monthlyTaxes.setAttribute("aria-live","polite");
       const quantity = makeInput(id + "-quantity", "");
       const price = makeInput(id + "-price", "Išlaidos per mėnesį", { currency: true });
       const quantityRefinement = makeInput(id + "-known-quantity", "");
@@ -468,24 +472,29 @@ function purchaseTotalRow(items) {
       const priceExampleAmount = create("strong", { id: id + "-price-example-amount" });
       priceExampleAmount.setAttribute("aria-live", "polite");
       const priceExampleBasis = create("span", { id: id + "-price-example-basis" });
-      priceExample.append(priceExampleAmount, priceExampleBasis);
+      const editPrice = create("button", {type:"button", textContent:"Keisti", className:"edit-price"});
+      editPrice.setAttribute("aria-label","Keisti vieneto kainą");
+      editPrice.addEventListener("click", () => {
+        refine.open = true;
+        unitPrice.input.focus();
+        unitPrice.input.select();
+      });
+      priceExample.append(priceExampleAmount, priceExampleBasis, editPrice);
       const strength = makeInput(id + "-strength", "Stiprumas (%)");
       const refine = create("details", { className: "field-details purchase-refine" });
       const refineTitle = create("summary");
       const refineIcon = create("span", { className: "details-icon", textContent: "+" });
       refineIcon.setAttribute("aria-hidden", "true");
-      const refineText = create("span", {textContent:"Patikslinti skaičiavimą"});
+      const refineText = create("span");
       refineTitle.append(refineIcon, refineText);
       const refineFields = create("div", { className: "purchase-fields" });
       refine.append(refineTitle, refineFields);
       for (const field of [quantity,price,servicePrice]) field.input.setAttribute("aria-describedby", priceExample.id);
 
-      let lastBasis;
       let conversion = null;
       function resetBasis() {
         conversion = null;
-        basis.input.value = ["alcohol", "tobacco"].includes(products[product.input.value]?.group) ? "quantity" : "amount";
-        lastBasis = basis.input.value;
+        basis = ["alcohol", "tobacco"].includes(products[product.input.value]?.group) ? "quantity" : "amount";
       }
 
       function updateVatOptions() {
@@ -562,7 +571,7 @@ function purchaseTotalRow(items) {
         if (!examples) return;
         const typed = parseInputNumber(unitPrice.input.value);
         const pricing = pricingFor(key, typed);
-        const byAmount = basis.input.value === "amount";
+        const byAmount = basis === "amount";
         quantity.input.placeholder = "Pvz., " + examples.quantity;
         price.input.placeholder = "Pvz., " + examples.spending;
         priceRefinement.input.placeholder = price.input.placeholder;
@@ -573,6 +582,7 @@ function purchaseTotalRow(items) {
         const input = byAmount ? price.input : quantity.input;
         const value = parseInputNumber(input.value);
         const entered = value > 0 && value <= 100_000_000;
+        priceExampleAmount.hidden = !entered;
         const effective = entered ? value : Number(byAmount ? examples.spending : examples.quantity);
         const units = byAmount ? effective / pricing.perUnit : effective;
         const cost = byAmount ? effective : effective * pricing.perUnit;
@@ -596,7 +606,10 @@ function purchaseTotalRow(items) {
         const rules = getRules();
         includedLabel.hidden = !key || !!service || key === "other";
         fields.hidden = !key;
-        refineText.textContent = "Patikslinti skaičiavimą";
+        priceExampleAmount.hidden = false;
+        editPrice.hidden = key !== "homeGas" && !getPriceExample(key, getYear());
+        monthlyTaxes.hidden = true;
+        refineText.textContent = "Patikslinti";
         refineFields.replaceChildren();
         if (!key || service) {
           fields.replaceChildren();
@@ -621,7 +634,7 @@ function purchaseTotalRow(items) {
         }
         const selected = products[key];
         const examples = purchaseExamples[key];
-        const byAmount = basis.input.value === "amount";
+        const byAmount = basis === "amount";
         quantity.label.textContent = (key === "gas" && rules.fuelPrices.gas ? "Litrai" : selected.unit) + " per mėnesį";
         quantityRefinement.label.textContent = quantity.label.textContent;
         unitPrice.label.textContent = "Kaina už " + productUnit(key, rules)[1] + " su PVM";
@@ -633,14 +646,19 @@ function purchaseTotalRow(items) {
         if (hasStrength) strength.input.placeholder = "Pvz., " + examples.strength;
         strength.input.required = hasStrength;
 
-        fields.replaceChildren(basis.wrapper, byAmount ? price.wrapper : quantity.wrapper);
-        if (!vatOnly) fields.append(unitPrice.wrapper);
+        count.textContent = productUnit(key, rules)[0] === "l" ? "Perku litrais" : "Perku pagal kiekį";
+        spend.setAttribute("aria-pressed", String(byAmount));
+        count.setAttribute("aria-pressed", String(!byAmount));
+        fields.replaceChildren(units, byAmount ? price.wrapper : quantity.wrapper);
+        const hasPrice = !vatOnly && !!getPriceExample(key, getYear());
+        if (!vatOnly && !hasPrice) fields.append(unitPrice.wrapper);
         if (vatOnly) fields.append(vatRate.wrapper);
         if (hasStrength) fields.append(strength.wrapper);
 
         refine.hidden = vatOnly && byAmount;
         refineFields.replaceChildren();
         if (!refine.hidden) {
+          if (hasPrice) refineFields.append(unitPrice.wrapper);
           refineFields.append(byAmount ? quantityRefinement.wrapper : vatOnly ? unitPrice.wrapper : priceRefinement.wrapper);
         }
       }
@@ -689,6 +707,10 @@ function purchaseTotalRow(items) {
           foldOthers(entry);
           row.open = true;
           editHeading();
+          if (entry.hasEntry()) {
+            try { entry.preview(entry.read()); }
+            catch (err) { if (!err.field) throw err; entry.preview(null); }
+          }
         },
         fold() {
           if (!row.open) return;
@@ -699,7 +721,13 @@ function purchaseTotalRow(items) {
           if (!row.open) return line;
           if (!product.wrapper.hidden) return product.input;
           if (services[preset]) return servicePrice.input;
-          return basis.input.value === "quantity" ? quantity.input : price.input;
+          return basis === "quantity" ? quantity.input : price.input;
+        },
+        preview(item) {
+          monthlyTaxes.hidden = !item || item.price == null || item.netPrice == null || !row.open;
+          if (monthlyTaxes.hidden) return;
+          const part = cents => money(Math.round(cents / purchaseMonthsPerYear));
+          monthlyTaxes.textContent = "Iš " + part(item.price) + " mokesčiams tenka ≈ " + part(item.price - item.netPrice);
         },
         // A category click or auto-filled unit price is not a purchase yet.
         hasEntry() {
@@ -748,7 +776,7 @@ function purchaseTotalRow(items) {
             return taxForPurchase(key, null, price, null, serviceVat ?? Number(vatRate.input.value), rules, null);
           }
           const definition = products[key];
-          const byAmount = basis.input.value === "amount";
+          const byAmount = basis === "amount";
           const quantityInput = byAmount ? quantityRefinement.input : quantity.input;
           const priceInput = byAmount ? price.input : priceRefinement.input;
           const isOther = key === "other";
@@ -812,10 +840,10 @@ function purchaseTotalRow(items) {
         resetBasis();
         if (getYear() === 2026 && ["beer", "beerReduced"].includes(product.input.value)) {
           strength.input.value = "5";
-          strength.label.textContent = "Stiprumas (%) · pavyzdys 5 %";
-        } else strength.label.textContent = "Stiprumas (%)";
+        }
         updateFields();
       });
+      strength.input.addEventListener("focus", () => strength.input.select());
       function refreshEditedPrice() { conversion = null; updatePurchaseExamples(); }
       for (const field of [servicePrice,gasFixed,gasQuantity]) field.input.addEventListener("input", refreshEditedPrice);
       gasPlan.input.addEventListener("change", () => {
@@ -853,12 +881,14 @@ function purchaseTotalRow(items) {
       });
       quantityRefinement.input.addEventListener("input", refreshEditedPrice);
       priceRefinement.input.addEventListener("input", refreshEditedPrice);
-      basis.input.addEventListener("change", () => {
-        const byAmount = basis.input.value === "amount";
+      function switchBasis(next) {
+        if (basis === next) return;
+        basis = next;
+        const byAmount = basis === "amount";
         const key = product.input.value;
         // Switching units must not resurrect stale input. Preserve an explicit pair
         // and remember the original precision across repeated switches.
-        if (lastBasis !== basis.input.value && key !== "other" && getYear() >= 2026) {
+        if (key !== "other" && getYear() >= 2026) {
           const pricing = pricingFor(key, parseInputNumber(unitPrice.input.value));
           const oldAmount = (byAmount ? priceRefinement : price).input.value.trim();
           const oldQty = (byAmount ? quantity : quantityRefinement).input.value.trim();
@@ -876,11 +906,14 @@ function purchaseTotalRow(items) {
           priceRefinement.input.value = !byAmount && conversion.both ? conversion.amount : "";
           quantityRefinement.input.value = byAmount && conversion.both ? conversion.qty : "";
         }
-        lastBasis = basis.input.value;
         const secondary = byAmount ? quantityRefinement : product.input.value === "other" ? unitPrice : priceRefinement;
         refine.open = !!secondary.input.value.trim();
         updateFields();
-      });
+        notify();
+        (byAmount ? price : quantity).input.focus({preventScroll:true});
+      }
+      spend.addEventListener("click", () => switchBasis("amount"));
+      count.addEventListener("click", () => switchBasis("quantity"));
       remove.addEventListener("click", () => {
         const index = rows.indexOf(entry);
         rows.splice(index, 1);
@@ -899,7 +932,7 @@ function purchaseTotalRow(items) {
         if (refine.querySelector?.('[aria-invalid="true"]')) refine.open = true;
         showRow(row);
       });
-      row.append(line, header, fields, priceExample, refine, includedLabel);
+      row.append(line, header, fields, priceExample, monthlyTaxes, refine, includedLabel);
       rows.push(entry);
       listElement.append(row);
       if (preset && (products[preset] || services[preset])) {
@@ -916,7 +949,17 @@ function purchaseTotalRow(items) {
       add: (key, source) => addPurchase(null, key, source),
       expand: row => rows.find(entry => entry.row === row)?.expand(),
       clear() { rows.length = 0; listElement.replaceChildren(); },
-      read: ({skipUnused = false} = {}) => rows.filter(row => !skipUnused || row.hasEntry()).map(row => row.read()),
+      read({skipUnused = false} = {}) {
+        const items = [];
+        for (const entry of rows) if (entry.row.open) entry.preview(null);
+        for (const entry of rows) {
+          if (skipUnused && !entry.hasEntry()) continue;
+          const item = entry.read();
+          entry.preview(item);
+          items.push(item);
+        }
+        return items;
+      },
       refresh: () => rows.forEach((row) => row.refresh()),
     };
   }

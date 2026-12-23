@@ -4,13 +4,13 @@
 // alternatives when the budget is small or the user requests a different mix.
 const basketThemes = {
   all: {laptop: 1, iphone: 2, scooter: 2, tank: 40, cinema: 25, washer: 1, boots: 2, pool: 8, bread: 4, milk: 4},
-  family: {laptop: 1, bike: 3, hotel: 14, zoo: 4, pizza: 12, phone: 2, scooter: 2, dolphins: 8, cinema: 12, pool: 12, boots: 4,
+  family: {turkey:1, foodYear:1, football:2, bike:3, hotel:14, wedding:1, egypt:1, dental:4, zoo:4, pizza:12, laptop:1, phone: 2, scooter: 2, dolphins: 8, cinema: 12, pool: 12, boots: 4,
     milk: 52, bread: 52, eggs: 26, butter: 12, potatoes: 40, pork: 15, dentist: 4, castle: 4, tank: 30},
-  leisure: {bike: 2, pizza: 24, zoo: 4, haircut: 12, cinema: 20, pool: 12, hotel: 7, dolphins: 4, castle: 4},
-  travel: {hotel: 28, ferry: 4, tank: 24, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2, zoo: 4, bike: 2},
-  home: {washer: 1, robot: 1, tv: 1, power: 2800, broadband: 12, coffee: 12, milk: 52, bread: 52, eggs: 26, butter: 24, potatoes: 50, pork: 24},
+  leisure: {gym:12, bike:2, pizza:24, dental:2, wedding:1, football:1, dentist:2, zoo: 4, haircut: 12, cinema: 20, pool: 12, hotel: 7, dolphins: 4, castle: 4},
+  travel: {egypt:1, turkey:1, hotel:28, ferry: 4, tank: 24, dolphins: 4, scooter: 2, bus: 3, castle: 4, pool: 4, boots: 2, zoo: 4, bike: 2},
+  home: {bathroom:1, heating:1, mortgage:12, foodYear:1, washer:1, robot:1, tv:1, power: 2800, broadband: 12, coffee: 12, milk: 52, bread: 52, eggs: 26, butter: 24, potatoes: 50, pork: 24},
   tech: {laptop: 1, iphone: 2, console: 1, tv: 1, robot: 1, scooter: 1, phone: 1, broadband: 12},
-  car: {tank: 48, tyres: 2, wash: 12, ferry: 4, diesel: 50, petrol: 50},
+  car: {usedCar:1, driving:1, tank:48, tyres: 2, wash: 12, ferry: 4, diesel: 50, petrol: 50},
 };
 
 // Fuel prices can have four fractional euro digits. Round only the line total.
@@ -89,6 +89,7 @@ function basketSuggestion(catalog, budget, theme, previous, random = null) {
     picked.set(p.id, qty);
     left = available - basketLineCents(p, qty);
   };
+  const unique = new Set(["usedCar","bathroom","wedding","driving","turkey","egypt","foodYear","heating"]);
   let fuel = false;
   for (const p of choices) {
     if (picked.size === 5 || !left) break;
@@ -98,7 +99,7 @@ function basketSuggestion(catalog, budget, theme, previous, random = null) {
   }
   const selected = [...picked.keys()].map(id => catalog.get(id));
   for (const p of selected) {
-    const usual = plan[p.id] || (p.whole ? 2 : 20);
+    const usual = unique.has(p.id) ? 1 : plan[p.id] || (p.whole ? 2 : 20);
     setQty(p, random ? 1 + Math.floor(random() * usual) : usual);
   }
   // Spend spare budget first on repeatable items like nights, fuel or electricity.
@@ -134,6 +135,25 @@ function basketUnitPrice(p) {
 
 function basketQty(p, qty) {
   return p.tank ? tankCount(qty) : quantityFormat.format(qty) + " " + p.unit;
+}
+
+// The private purchase-only comparison never uses salary, employer data,
+// shopping history or the visitor's own unit prices.
+function purchaseBasket(items) {
+  if (!items.length || items.some(item => item.price == null || item.netPrice == null)) return null;
+  const total = items.reduce((sum,item) => sum + item.price - item.netPrice, 0);
+  const catalog = new Map(referencePrices.map(p=>[p.id,p]));
+  const amounts = new Map();
+  let left = total;
+  for (const id of ["egypt","laptop","driving","bike","phone","dentist","gym","cinema","bread","potatoes","power"]) {
+    const p = catalog.get(id);
+    const qty = Math.min(basketMaxQty(p,left), amounts.size >= 2 || id === "power" ? Infinity : 1);
+    if (!qty) continue;
+    amounts.set(id,qty);
+    left -= basketLineCents(p,qty);
+    if (amounts.size === 3 || !left) break;
+  }
+  return amounts.size ? basketSummary({total},catalog,amounts) : null;
 }
 
 // Only the selected virtual goods and the required totals leave the calculator view.

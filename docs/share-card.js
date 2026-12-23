@@ -24,6 +24,9 @@
     "./media/palyginimai-technika.webp",
     "./media/palyginimai-keliones.webp",
     "./media/palyginimai-papildomi.webp",
+    "./media/palyginimai-seima.webp",
+    "./media/palyginimai-buitis.webp",
+    "./media/palyginimai-gyvenimas.webp",
   ];
 
   function roundedRect(context, x, y, width, height, radius) {
@@ -271,7 +274,7 @@
     ctx.fillStyle = "#367067";
     ctx.fillRect(x, 89, w, 2);
     const shift = basket.employer ? 0 : 25;
-    centered("Per metus sumokėti mokesčiai ir įmokos", 143 + shift, 37, colors.white);
+    centered(data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus" : "Per metus sumokėti mokesčiai ir įmokos", 143 + shift, 37, colors.white);
     centered(basket.total, 258 + shift, 132, mint, 800);
     if (basket.employer) {
       const split = "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer;

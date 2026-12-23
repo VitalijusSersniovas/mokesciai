@@ -72,7 +72,7 @@ function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "
     "Darbdavio įmoka – " + basket.employer,
   ] : [];
   return [
-    "Per metus sumokėti mokesčiai ir įmokos – " + basket.total + ".",
+    (data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus – " : "Per metus sumokėti mokesčiai ir įmokos – ") + basket.total + ".",
     "Už šią sumą " + phrase + " visa tai!",
     lines.join("\n"),
     ["Krepšelio vertė – " + basket.spent, "Dar liktų " + basket.left].join("\n"),
@@ -83,7 +83,7 @@ function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "
   ].filter(Boolean).join("\n\n");
 }
 
-function installResultCardSharing(readResult) {
+function installResultCardSharing(readResult, chooseShare) {
   const get = id => document.getElementById(id);
   const prepare = get("prepare-share-card");
   const basketButton = get("share-basket");
@@ -183,8 +183,10 @@ function installResultCardSharing(readResult) {
     status.textContent = "";
   }
 
-  async function createPreview(scroll) {
-    const data = readResult();
+  let kind;
+  async function createPreview(scroll, selection = kind) {
+    kind = selection;
+    const data = readResult(kind);
     if (!data) return;
     const basket = !!data.basket;
     if (!basket && !data.comparison?.items.length) return reset();
@@ -237,11 +239,17 @@ function installResultCardSharing(readResult) {
         ? "Pridėk visas korteles prie vieno įrašo." : "Prie įrašo pridėk paveikslėlį ir nukopijuotą tekstą.";
       get("share-privacy").textContent = basket ? "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas."
         : "Viešinsi pažymėtus palyginimus ir mokesčių sumą.";
-      get("edit-basket").hidden = !basket;
+      if (data.purchasesOnly) {
+        get("share-privacy").textContent = "Matysis tik metinis pirkinių PVM ir akcizai bei siūlomi pirkiniai.";
+        preview.alt = "Ką galėjau įsigyti vien už pirkinių PVM ir akcizus";
+      }
+      get("edit-basket").hidden = !basket || !!data.purchasesOnly;
       ready.hidden = false;
       if (scroll) {
-        get("share-card-heading").focus({preventScroll:true});
-        ready.scrollIntoView({block:"start"});
+        if (!chooseShare) {
+          get("share-card-heading").focus({preventScroll:true});
+          ready.scrollIntoView({block:"start"});
+        }
       } else {
         layout.focus({preventScroll:true});
       }
@@ -259,8 +267,8 @@ function installResultCardSharing(readResult) {
     }
   }
 
-  prepare.addEventListener("click", () => createPreview(true));
-  basketButton.addEventListener("click", () => createPreview(true));
+  prepare.addEventListener("click", () => chooseShare ? chooseShare("individual") : createPreview(true));
+  basketButton.addEventListener("click", () => chooseShare ? chooseShare("basket") : createPreview(true));
   layout.addEventListener("change", () => createPreview(false));
   get("share-previous").addEventListener("click", () => showPage(page-1));
   get("share-next").addEventListener("click", () => showPage(page+1));
@@ -300,5 +308,5 @@ function installResultCardSharing(readResult) {
     }
   });
 
-  return {reset};
+  return {reset, preview:selection=>createPreview(true,selection)};
 }

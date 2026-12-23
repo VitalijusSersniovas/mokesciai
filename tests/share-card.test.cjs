@@ -82,7 +82,7 @@ test('PNG card rejects incomplete comparison before requesting media', async () 
   const { makeCard, imageUrls } = setup();
   await assert.rejects(makeCard({ comparison: { ...comparison, items: [] } }), /trūksta/);
   await assert.rejects(makeCard({comparison: {...comparison, items: [...comparison.items, comparison.items[0]]}}), /iki 4/);
-  for (const photo of [undefined, -1, 36, '8']) {
+  for (const photo of [undefined, -1, 48, '8']) {
     const items = comparison.items.map((item, index) => index === 2 ? { ...item, photo } : item);
     await assert.rejects(makeCard({ comparison: { ...comparison, items } }), /iliustracijos/);
   }

@@ -18,6 +18,9 @@
     "./media/palyginimai-technika.webp",
     "./media/palyginimai-keliones.webp",
     "./media/palyginimai-papildomi.webp",
+    "./media/palyginimai-seima.webp",
+    "./media/palyginimai-buitis.webp",
+    "./media/palyginimai-gyvenimas.webp",
   ];
   const photoIndices = new Map([
     ["Bulvės", 0],
@@ -647,7 +650,7 @@
     return section;
   }
 
-  function open(data) {
+  function open(fullData, shareFromReport) {
     const { dialog, show } = makeDialog("Ataskaitos peržiūra");
     const { actions, status } = makeActions();
     const print = makeButton("Spausdinti arba išsaugoti PDF");
@@ -666,17 +669,17 @@
     copy.className = "tax-export-copy";
     const copyTitle = document.createElement("summary");
     copyTitle.textContent = "Ataskaitos tekstas kopijavimui";
-    const textField = selectableText(fullReportText(data), "Ataskaitos tekstas");
+    const textField = selectableText(fullReportText(fullData), "Ataskaitos tekstas");
     const copyButton = makeButton("Kopijuoti ataskaitos tekstą");
     copyButton.addEventListener("click", () => copyText(textField, status));
     copy.append(copyTitle, textField, copyButton);
 
     const preview = document.createElement("article");
     preview.className = "tax-report-document";
-    preview.innerHTML = reportContent(data);
+
     const printCopy = preview.cloneNode(false);
     printCopy.classList.add("tax-report-print-copy");
-    printCopy.innerHTML = reportContent(data);
+
 
     let file;
     let closed = false;
@@ -687,20 +690,50 @@
       document.body.classList.remove("tax-export-printing");
       file?.release();
     });
+    const sharing = shareFromReport ? makeButton("Dalytis") : reportSharing(fullData);
+    if (shareFromReport) sharing.addEventListener("click", () => {
+      dialog.addEventListener("close", shareFromReport, {once:true});
+      dialog.close();
+    });
     const footer = document.createElement("footer");
     footer.className = "tax-export-footer";
     footer.append(
       makeParagraph("Norėdamas išsaugoti PDF, spausdinimo lange pasirink PDF formatą."),
-      actions, status, reportSharing(data), copy,
+      actions, status, sharing, copy,
     );
+    const option = document.createElement("label");
+    option.className = "check-field";
+    const include = document.createElement("input");
+    include.type = "checkbox";
+    include.id = "full-report";
+    include.checked = true;
+    option.append(include, makeParagraph("Įtraukti kainų ir įstaigų palyginimus"));
+    if (fullData.comparison || fullData.institutions) dialog.append(option);
     dialog.append(preview, footer);
     document.body.append(printCopy);
     show();
     document.body.classList.add("tax-export-printing");
 
-    const indices = requestedPhotoIndices(data);
-    function prepareDownload(photos) {
-      if (closed) return;
+    let revision = 0;
+    async function refresh() {
+      const current = ++revision;
+      const data = include.checked ? fullData : {...fullData,comparison:null,institutions:null};
+      preview.innerHTML = reportContent(data);
+      printCopy.innerHTML = reportContent(data);
+      textField.value = fullReportText(data);
+      file?.release();
+      file = undefined;
+      const indices = requestedPhotoIndices(data);
+      if (indices.length) {
+        for (const link of [download,newTab]) {
+          link.removeAttribute("href");
+          link.setAttribute("aria-disabled","true");
+        }
+        print.disabled = true;
+        status.textContent = "Ruošiami ataskaitos vaizdai…";
+      }
+      const photos = indices.length ? await preparePhotos(indices) : new Map();
+      if (closed || current !== revision) return;
       printCopy.innerHTML = reportContent(data, photos);
       file = createReportFile(data, photos);
       download.href = file.url;
@@ -711,20 +744,13 @@
       print.disabled = false;
       status.textContent = photos.size < indices.length ? "Dalies iliustracijų nepavyko įkelti. Išsaugomoje ataskaitoje bus visi palyginimų skaičiai." : "";
     }
-
-    if (!indices.length) {
-      prepareDownload(new Map());
-      return;
-    }
-    download.setAttribute("aria-disabled", "true");
-    newTab.setAttribute("aria-disabled", "true");
-    print.disabled = true;
-    status.textContent = "Ruošiami ataskaitos vaizdai…";
-    preparePhotos(indices).then(prepareDownload);
+    include.addEventListener("change",refresh);
+    refresh();
   }
 
-  function openShare(data) {
-    const { dialog, show } = makeDialog("Dalytis suvestine");
+  function openShare(data, container) {
+    installDialogStyles();
+    const {dialog, show} = container ? {dialog:container,show:()=>{}} : makeDialog("Dalytis suvestine");
     const field = selectableText(summaryText(data), "Mokesčių suvestinės tekstas");
     const { actions, status } = makeActions();
     const copy = makeButton("Kopijuoti suvestinę");

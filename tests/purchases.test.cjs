@@ -116,8 +116,7 @@ function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
     input.dispatchEvent({ type: 'input' });
   };
   const chooseBasis = (value) => {
-    fill('basis', value);
-    field('basis').dispatchEvent({ type: 'change' });
+    field('by-' + value).dispatchEvent({ type: 'click' });
   };
   const choose = (name, value) => {
     field(name).value = value;
@@ -891,4 +890,21 @@ test('quantity alone gives a full estimated gas bill, charging the fixed fee onl
     assert.equal(item.estimatedTax,'vat');
     assert.match(gas.field('price-example-amount').textContent,/€/);
   }
+});
+
+test('purchase preview shows the monthly tax difference for both entry methods', () => {
+  const f = purchaseForm('diesel',2026);
+  const preview = f.field('taxes');
+  f.fill('price','100');
+  f.fill('unit-price','2');
+  const first = f.result();
+  assert.ok(!preview.hidden);
+  assert.match(preview.textContent, /100,00\s€.*45,04\s€/u);
+  f.chooseBasis('quantity');
+  f.fill('quantity','50');
+  assert.equal(f.result().netPrice,first.netPrice);
+  assert.match(preview.textContent, /100,00\s€.*45,04\s€/u);
+  f.fill('unit-price','2,10');
+  f.result();
+  assert.match(preview.textContent, /105,00\s€/u);
 });

@@ -19,6 +19,7 @@
       return;
     }
     const {basket} = data;
+    document.querySelector("h1").textContent = data.purchasesOnly ? "Vien už pirkinių mokesčius" : "Pasidalytas krepšelis";
     status.textContent = "Ruošiame krepšelį…";
     for (const item of basket.items) {
       const row = document.createElement("li");
@@ -26,7 +27,7 @@
       list.append(row);
     }
     get("received-totals").textContent = [
-      "Mokesčiai ir įmokos per metus – " + basket.total + ".",
+      (data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus – " : "Mokesčiai ir įmokos per metus – ") + basket.total + ".",
       basket.employer ? "Iš jų darbdavio įmoka – " + basket.employer + "." : "",
       "Krepšelio vertė – " + basket.spent + ". Liktų " + basket.left + ".", data.caveats,
     ].filter(Boolean).join(" ");

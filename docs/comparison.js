@@ -124,6 +124,39 @@ const referencePrices = [
     "„Punkt“", "https://punktvilnius.com/", "Kirpyklos kainoraštis", "2026-12-22"),
 ];
 
+// These are reproducible scenarios and individual offers, not national averages.
+const weeklyGroceries = {milk:2, bread:2, eggs:1, butter:1, potatoes:2, pork:1};
+const foodYear = Math.round(52 * referencePrices.reduce((sum,p) => sum + p.cents * (weeklyGroceries[p.id] || 0), 0));
+function scenario(id, photo, label, detail, type, cents, unit, name, url, kind = "Vienas kainos pavyzdys") {
+  return comparisonOffer(id, photo, label, detail, type, cents, unit, name, url, kind, "2026-12-23");
+}
+referencePrices.push(
+  scenario("foodYear",36,"6 produktų rinkinys metams","Kas savaitę 2 l pieno, 1 kg duonos, 10 kiaušinių, 200 g sviesto, 2 kg bulvių ir 1 kg kiaulienos","Maistas",foodYear,"rink.",
+    "VDA ir „Rimi“","https://dataportal.gov.lt/lt/datasets/sd005283","52 savaitės pagal šiame sąraše pateiktas kainas. Tai tik dalis maisto išlaidų."),
+  scenario("turkey",37,"Savaitė Turkijoje šeimai","2 suaugusieji ir vaikas, 7 naktys Alanijoje, iš Vilniaus","Kelionės",77200*3,"kel.",
+    "„Baltic Tours“","https://www.baltictours.lt/lt/viesbuciai/turkija/alanija/seven-seas-palmeras-bay-9301826/?a1=7&d=2027-07-19&k=3&n=7&ou=VNO&r=moksleiviu-rudens-atostogos","2027-07-19 išvykimo pavyzdys po 772 € asmeniui"),
+  scenario("egypt",38,"Savaitė Egipte šeimai","2 suaugusieji ir vaikas, 7 naktys Hurgadoje, iš Vilniaus","Kelionės",68700*3,"kel.",
+    "„Baltic Tours“","https://www.baltictours.lt/lt/viesbuciai/egiptas/hurgada/albatros-makadi-resort-10208343/?a1=7&d=2027-02-03&k=3&n=7&ou=VNO&r=moksleiviu-rudens-atostogos","2027-02-03 išvykimo pavyzdys po 687 € asmeniui"),
+  scenario("usedCar",39,"Naudotas „VW Golf“","2013 m., 1,6 l, dyzelinis, 274 tūkst. km","Automobilis",570000,"vnt.",
+    "„Autoplius“","https://autoplius.lt/skelbimai/volkswagen-golf-1-6-l-hecbekas-2013-dyzelinas-28363344.html","Vieno skelbimo kaina be registracijos mokesčių"),
+  scenario("mortgage",40,"Būsto paskolos įmoka","Mėnesio įmoka pagal 100 000 € paskolos 25 metams pavyzdį","Būstas",54791,"mėn.",
+    "SEB","https://www.seb.lt/privatiems/kreditai/busto-kreditas/bustui-pirkti-arba-statyti","Banko skaičiavimo pavyzdys, sąlygos individualios"),
+  scenario("bathroom",41,"Vonios remontas","4–6 m², kapitalinis remontas","Būstas",675000,"vnt.",
+    "„Statybų rangovas“","https://statyburangovas.lt/en/virtuves-ir-vonios-remonto-kainos/","Rangovo nurodyto 4 500–9 000 € intervalo vidurys"),
+  scenario("driving",42,"Vairavimo kursai","B kategorija, mokantis grupėje Vilniuje","Paslaugos",65000,"kurs.",
+    "„Autoklasė“","https://autoklase.lt/vairavimo-kursu-kainos/","Mokyklos kursų kaina be valstybinių egzaminų"),
+  scenario("football",43,"Vaiko futbolo būrelis metams","Metinis grupinių treniruočių planas „Bazinis“","Sportas",35000,"met.",
+    "„Gintaras Football Academy“","https://gfa.lt/pristatymas"),
+  scenario("heating",44,"Buto šildymo sezonas","60 m² neapšiltintas butas, 6 mėnesiai po 107 €","Būstas",6*10700,"sez.",
+    "Lietuvos šilumos tiekėjų asociacija","https://lsta.lt/aktualijos/lsta-pranesimas-sildymas-lapkriti-kainuos-apie-40-proc-daugiau-nei-pernai/","Modelis pagal 2026 m. lapkričio sąskaitą. Faktinė suma priklauso nuo orų ir namo."),
+  scenario("dental",45,"Danties kanalo valymas","1 kanalo valymas ir formavimas klinikos pacientui","Sveikata",4000,"vnt.",
+    "„Armedika“","https://armedikaklinika.lt/paslauga/endodontinis-gydymas/","Vienas gydymo etapas"),
+  scenario("wedding",46,"Vestuvių šventė","Šventės paketas su nakvyne","Šventės",590000,"šv.",
+    "„Pirkpard“","https://pirkpard.com/en/product/vestuves-lietuvoje-viskas-iskaiciuota-vendor-1841","Vienas paslaugų paketas, kaina priklauso nuo svečių skaičiaus"),
+  scenario("gym",47,"Sporto klubo narystė","Vienas mėnuo be automatinio pratęsimo","Sportas",2499,"mėn.",
+    "„Lemon Gym“","https://www.lemongym.lt/pradek-be-isipareigojimu-partneriai2/","Specialaus pasiūlymo pavyzdys")
+);
+
 // A user's priced litres take precedence in all views, including print and share.
 function pricedComparisons(purchases = []) {
   const withCost = purchases.filter(p => p.unitCost > 0 && p.quantity > 0 && p.estimatedTax !== "vat" && p.estimatedTax !== "excise");
@@ -143,7 +176,7 @@ function pricedComparisons(purchases = []) {
   const picks = ["iPhone 17","Apple MacBook Air","Skalbyklė","Pienas","Elektra"].map(label => items.find(i=>i.label === label));
   return [tank, ...picks, ...items.filter(item => !picks.includes(item))];
 }
-const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel", "extras"];
+const comparisonSheets = ["food", "services", "everyday", "household", "groceries", "leisure", "tech", "travel", "extras", "family", "living", "life"];
 
 const quantityFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
 const unitPriceFormat = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 4 });
@@ -284,22 +317,26 @@ function installPriceComparison(section, onSelectionChange) {
     const prices = pricedComparisons(sum.purchases);
     cards.forEach(({ check, photo, quantity, amountNote, label, detail, source, kind, trigger }, index) => {
       const price = prices[index];
-      label.textContent = price.label;
-      check.setAttribute("aria-label", "Įtraukti į įrašą · " + price.label);
-      detail.textContent = price.detail ?? price.type;
-      photo.dataset.sheet = comparisonSheets[Math.floor(price.photo / 4)];
-      photo.dataset.tile = String(price.photo % 4);
-      trigger.textContent = price.whole ? compactMoney(price.cents) : formatUnitPrice(price);
-      trigger.setAttribute("aria-label", price.label + " · " + trigger.textContent + " · kainos šaltinis");
-      kind.textContent = price.source.kind;
-      source.replaceChildren();
-      for (const [name, , url] of price.source.offers ?? [[price.source.name, 0, price.source.url]]) {
-        const link = document.createElement(url ? "a" : "span");
-        if (url) { link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; }
-        link.textContent = name;
-        source.append(link," ");
+      // Only a changed unit price needs new labels and source links.
+      if (cards[index].lastPrice !== price) {
+        cards[index].lastPrice = price;
+        label.textContent = price.label;
+        check.setAttribute("aria-label", "Įtraukti į įrašą · " + price.label);
+        detail.textContent = price.detail ?? price.type;
+        photo.dataset.sheet = comparisonSheets[Math.floor(price.photo / 4)];
+        photo.dataset.tile = String(price.photo % 4);
+        trigger.textContent = price.whole ? compactMoney(price.cents) : formatUnitPrice(price);
+        trigger.setAttribute("aria-label", price.label + " · " + trigger.textContent + " · kainos šaltinis");
+        kind.textContent = price.source.kind;
+        source.replaceChildren();
+        for (const [name, , url] of price.source.offers ?? [[price.source.name, 0, price.source.url]]) {
+          const link = document.createElement(url ? "a" : "span");
+          if (url) { link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; }
+          link.textContent = name;
+          source.append(link," ");
+        }
+        source.append("· " + price.source.date);
       }
-      source.append("· " + price.source.date);
       const result = comparePrice(total, price);
       check.hidden = !total || (price.whole && !result.quantity);
       if (check.hidden) selected.delete(index);

@@ -26,8 +26,8 @@ function readSharedBasket(hash) {
     const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
     if (!integer(year,2026,2099) || !integer(total,1,Number.MAX_SAFE_INTEGER)
         || (employer !== null && !integer(employer,0,total))
-        || !integer(example,0,1) || !integer(warnings,0,7) || !integer(voice,0,2)
-        || !Array.isArray(rows) || !rows.length || rows.length > 100) return null;
+        || !integer(example,0,1) || !integer(warnings,0,8) || !integer(voice,0,2)
+        || (warnings === 8 && employer !== null) || !Array.isArray(rows) || !rows.length || rows.length > 100) return null;
     const known = new Map(referencePrices.map(p=>[p.id,p]));
     const catalog = new Map(), quantities = new Map();
     for (const row of rows) {
@@ -56,13 +56,14 @@ function readSharedBasket(hash) {
     const summary = basketSummary({total,employer:employer ?? 0,includesEmployer:employer !== null},catalog,quantities);
     const basket = basketSnapshot(summary);
     if (!basket) return null;
-    return {basket,year,example:!!example,phrase:["galėjau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
+    return {basket,year,purchasesOnly:warnings === 8,example:!!example,phrase:["galėjau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
       caveats: basketWarnings(warnings)};
   } catch {
     return null;
   }
 }
 
+// Value 8 identifies a public purchase-tax comparison with no income data.
 function basketWarnings(flags) {
   return [
     flags & 1 ? "Darbdavio įmoka neįskaičiuota." : "",
