@@ -218,11 +218,10 @@ progress { width:100%; margin-top:10px; accent-color:var(--accent) }
 .comparison-source-note { font-size:.84rem }
 .funds-note { font-size:.96rem; font-weight:550; margin:14px 0 }
 .budget-list { margin:13px 0 }
-.budget-list>div { display:grid; gap:5px 12px; grid-template-columns:1fr auto; padding:8px 0; border:0; font-size:1rem; font-weight:550 }
-.budget-list span { grid-column:1/-1; height:10px; border-radius:10px; background:#ebeff4 }
+.budget-list>div { display:grid; gap:5px 12px; grid-template-columns:1fr fit-content(44%); padding:8px 0; border:0; font-size:1rem; font-weight:550 }
+.budget-list span { height:8px; border-radius:10px; background:#ebeff4 }
 .budget-list span::before { content:""; display:block; width:var(--size); border-radius:inherit; height:100%; background:var(--area) }
 
-.budget-list dd { font-size:1.09rem; font-weight:720 }
 .section-summary { font-size:clamp(1.09rem,2vw,1.38rem); letter-spacing:-.023em; color:var(--ink); min-height:44px }
 .section-summary::before { width:10px; height:10px; color:var(--accent) }
 #results-more>details.paper,.method { padding-block:14px }
@@ -319,7 +318,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .tax-list>div { gap:3px; font-size:.93rem }
   .tax-list dd { font-size:1.03rem }
   .tax-list small { font-size:.8rem }
-  .salary-line strong,.budget-list dd { flex:none; white-space:nowrap }
+  .salary-line strong { flex:none; white-space:nowrap }
   .salary-line,.annual-prices>div { flex-wrap:wrap }
   .tax-list dd { max-width:9.6rem }
   .budget-list>div { gap:5px 8px }
@@ -379,15 +378,23 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .purchase-tax-difference strong { white-space:nowrap }
 .report-actions { clear:both; border-top:1px solid var(--line); margin-top:12px; padding:15px 0 }
 .report-buttons .secondary-button { flex:1; padding-inline:9px; font-size:.93rem }
-.fund-split { display:grid; grid-template-columns:1fr 1fr; gap:9px }
-.fund-split div { display:flex; flex-direction:column; justify-content:space-between; padding:12px; color:var(--ink); background:var(--wash); font-weight:600; font-size:.9rem; border-radius:12px; line-height:1.27 }
-
-.fund-split strong { margin-top:8px; font-size:clamp(1.03rem,2vw,1.4rem); font-variant-numeric:tabular-nums }
-#allocation-insurance { margin:0 0 14px }
-#allocation-basis { font-size:.93rem; margin-top:12px }
-.budget-list dt { display:flex; align-items:center; gap:9px }
-.budget-list .line-icon { color:var(--area); width:21px; height:21px }
-.budget-list span { height:8px }
+#municipal-line, #state-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 14px; justify-content:space-between }
+#municipal-line { padding:4px 0 15px; border-bottom:1px solid var(--line); margin-bottom:13px }
+#state-line, #municipal-line h3 { font-size:1.04rem; font-weight:650 }
+#municipal-line strong, #state-line strong { color:var(--deep); font-size:1.23rem; font-weight:750; font-variant-numeric:tabular-nums }
+#municipal-note { flex-basis:100%; margin-top:1px }
+#allocation-basis { margin-top:5px }
+.budget-list dt { display:flex; align-items:center; gap:8px; line-height:1.3 }
+.budget-list .line-icon { color:var(--area); width:21px; height:21px; flex:none }
+.budget-list dd { display:contents }
+.budget-list b { align-self:center; font-size:1rem; text-align:right; font-weight:700; font-variant-numeric:tabular-nums }
+.area-scale { display:grid; grid-column:1/-1; grid-template-columns:1fr 4.25rem; align-items:center; gap:6px; line-height:1.1 }
+.area-scale small, .area-detail { font-weight:500; color:var(--muted); font-size:.84rem; font-variant-numeric:tabular-nums }
+.area-scale small { text-align:right }
+.area-detail { grid-column:1/-1; white-space:normal; line-height:1.35 }
+.report-issue { display:inline-block; padding:10px 0 5px; font-size:.91rem; font-weight:600 }
+.feedback-address { padding:14px 0; border-bottom:1px solid var(--line) }
+.feedback-address a { display:inline-block; font-weight:650 }
 #show-areas { width:100%; margin:0 0 12px }
 #panel-areas details:not(.contrib-fund) { border-top:1px solid var(--line); padding-block:6px }
 #panel-areas .section-summary { font-size:1.03rem }
@@ -446,7 +453,6 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 }
 @media (max-width:360px) {
   #results-more { padding-inline:10px }
-  .fund-split div { font-size:.82rem; padding:9px }
 }
 @media (max-width:500px) {
   .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }

@@ -18,7 +18,8 @@ const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWh
 const calculatedParts = {
   GPM: ["Pajamų mokestis", "#1766ab"],
   "Dividendų GPM": ["Pajamų mokestis", "#1766ab"],
-  "GPM ir kiti mokesčiai": ["Pagal įvestą sumą", "#1766ab"],
+  "GPM ir kiti mokesčiai": ["Pagal seną ataskaitą", "#1766ab"],
+  "Kiti mokesčiai": ["Valstybės biudžetui", "#8a5979"],
   PVM: ["Pirkinių kainose", "#d48713"],
   Akcizai: ["Degalams ir kitoms prekėms", "#d35245"],
   VSD: ["Socialinis draudimas", "#0c866c"],
@@ -278,6 +279,7 @@ function readIncome(year, mode = incomeMode.value) {
           cents: toCents(paidByEmployer), estimated: false, basis: "Pagal įvestą metinę darbdavio įmokų sumą.",
         },
         tax: toCents(readMoney("paid-tax")),
+        otherStateTax: toCents(readMoney("paid-other")),
         vsd: toCents(readMoney("paid-vsd")),
         psd: toCents(readMoney("paid-psd")),
         caption: "Faktinės pajamų mokesčių ir įmokų sumos",
@@ -296,15 +298,19 @@ let result = {
 function annualLines() {
   const lines = [];
   if (result.mode !== "none") {
+    const combined = result.mode === "paid" && !!result.fromReport;
     lines.push(
       {
-        label: result.mode === "paid" ? "GPM ir kiti mokesčiai" : result.mode === "dividends" ? "Dividendų GPM" : "GPM",
-        detail: result.mode === "paid" ? "Pagal įvestas sumas" : "Gyventojų pajamų mokestis",
+        label: combined ? "GPM ir kiti mokesčiai" : result.mode === "dividends" ? "Dividendų GPM" : "GPM",
+        detail: combined ? "Pagal seną ataskaitą" : "Gyventojų pajamų mokestis",
         cents: result.tax,
         group: "income",
-        gpm: result.mode !== "paid",
+        gpm: !combined,
       },
     );
+    if (result.otherStateTax) {
+      lines.push({ label: "Kiti mokesčiai", cents: result.otherStateTax, group: "income" });
+    }
     if (result.mode !== "dividends") {
       lines.push(
         { label: "VSD", detail: "Valstybinis socialinis draudimas", cents: result.vsd, group: "income" },
@@ -623,51 +629,77 @@ function lineIcon(path) {
 }
 
 const areaIcons = {
-  GF01:["M2 9l10-6 10 6zM5 12v5m5-5v5m4-5v5m5-5v5M3 21h18","#476381"],
-  GF02:["M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6","#91563a"],
-  GF03:["M12 3v18m-5 0h10M4 7l16-2M5 7l-3 8a4 4 0 0 0 6 0zm14-2-3 8a4 4 0 0 0 6 0zM2 15h6m8-2h6","#585d91"],
-  GF04:["M4 20v-6h4v6zM10 20V9h4v11zM16 20V4h4v16z","#ac6917"],
-  GF05:["M4 21l12-12M6 17c-4-6 0-11 5-12l10-2-2 10c-1 6-7 9-13 4z","#43814b"],
-  GF06:["M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7","#846245"],
-  GF07:["M3 12V6q0-3 3-3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3zM12 7v10M7 12h10","#b44260"],
-  GF08:["M8 16V5l12-2v12M8 9l12-2M8 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0","#8c5490"],
-  GF09:["M1 9l11-5 11 5-11 5zM6 12v5q6 5 12 0v-5M22 10v6","#087364"],
-  GF10:["M12 21 3.8 12.5C-2 5 7 0 12 7c5-7 14-2 8.2 5.5z","#3666ae"],
+  III:["M13 2L4 14h7l-1 8 10-13h-8z","#af6519"],
+  IV:["M3 19h18M3 6h18v10H3zM15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0","#476381"],
+  X:["M5 17V6q0-3 3-3h8q3 0 3 3v11H5zM5 10h14M8 14h1m6 0h1M7 17l-2 4m12-4 2 4M9 20h6","#267186"],
+  XIV:["M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20","#486e84"],
+  XV:["M12 22V10M12 12Q12 3 21 3q0 9-9 9M12 17Q2 17 2 7q10 0 10 10","#677b2f"],
+  I:["M2 9l10-6 10 6zM5 12v5m5-5v5m4-5v5m5-5v5M3 21h18","#476381"],
+  VI:["M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6","#91563a"],
+  XIII:["M12 3v18m-5 0h10M4 7l16-2M5 7l-3 8a4 4 0 0 0 6 0zm14-2-3 8a4 4 0 0 0 6 0zM2 15h6m8-2h6","#585d91"],
+  V:["M4 20v-6h4v6zM10 20V9h4v11zM16 20V4h4v16z","#ac6917"],
+  II:["M4 21l12-12M6 17c-4-6 0-11 5-12l10-2-2 10c-1 6-7 9-13 4z","#43814b"],
+  VII:["M12 2l9 4v5c0 6-5 9-9 11-4-2-9-5-9-11V6zM8 12l3 3 5-6","#846245"],
+  XI:["M3 12V6q0-3 3-3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3zM12 7v10M7 12h10","#b44260"],
+  VIII:["M8 16V5l12-2v12M8 9l12-2M8 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0","#8c5490"],
+  XII:["M1 9l11-5 11 5-11 5zM6 12v5q6 5 12 0v-5M22 10v6","#087364"],
+  IX:["M12 21 3.8 12.5C-2 5 7 0 12 7c5-7 14-2 8.2 5.5z","#3666ae"],
 };
 element("show-areas").addEventListener("click", event => {
   const button = event.currentTarget;
   const expanded = button.getAttribute("aria-expanded") !== "true";
   button.setAttribute("aria-expanded", String(expanded));
-  button.textContent = expanded ? "Rodyti 5 didžiausias sritis" : "Rodyti visas sritis";
+  button.textContent = expanded ? "Rodyti 5 didžiausias sritis" : "Rodyti visas " + currentBudget.areas.length + " sričių";
   Array.from(element("allocation-rows").children).slice(5).forEach(row => row.hidden = !expanded);
   if (!expanded && !personalResult.hidden) element("asmeninis-biudzetas").scrollIntoView({block:"start"});
 });
 
+function allocationReport(budget) {
+  if (budget.municipal === null) return {title: budget.title, rows: [["Paskirstymui reikia atskiros GPM sumos", "—"]]};
+  const rows = [
+    ["Visų savivaldybių biudžetams iš tavo GPM", money(budget.municipal)],
+    [budget.state ? "Valstybės biudžetui iš viso (žemiau – šios sumos dalys)" : "Valstybės biudžetui iš viso", money(budget.state)],
+  ];
+  if (budget.state) {
+    for (const area of budget.areas) {
+      const part = area.ministry == null ? "" : " (iš jų krašto apsaugai " + money(area.ministry) + ")";
+      rows.push([area.label + " · " + breakdownPercentage.format(area.share) + part, money(area.cents)]);
+    }
+  }
+  return {title: budget.title, stateSplit: true, rows};
+}
+
 function renderAllocation(totals) {
   const data = personalBudget(totals);
-  const funds = data.insuranceCents + data.employerCents;
-  element("fund-split").hidden = !data.taxes || !funds;
-  element("budget-taxes").textContent = money(data.taxes);
-  element("budget-contributions").textContent = money(funds);
-  element("fund-label").textContent = data.employerCents ? "Draudimo ir darbdavio įmokos" : "Draudimo įmokos";
-  element("allocation-basis").textContent = data.taxes
-    ? "Valstybės ir savivaldybių išlaidos pagal sritis"
-    : "Paskirstomų mokesčių pagal pateiktus duomenis nėra.";
+  const known = data.municipal !== null;
+  element("municipal-amount").textContent = known ? "≈ " + money(data.municipal) : "—";
+  element("municipal-note").textContent = !known ? data.method : totals.gpm
+    ? "Tai apie " + breakdownPercentage.format(data.municipalShare) + " tavo metinio gyventojų pajamų mokesčio (" + money(totals.gpm) + ")."
+    : "Pagal įvestus duomenis gyventojų pajamų mokesčio (GPM) nėra.";
+  element("state-line").hidden = !known;
+  element("state-amount").textContent = known ? "≈ " + money(data.state) : "";
+  element("allocation-basis").hidden = !data.state;
+  element("allocation-basis").textContent = "Kaip valstybė paskirstytų šią sumą?";
   element("allocation-totals").textContent = [data.basis, data.insurance].filter(Boolean).join(" ");
   element("allocation-method").textContent = data.method;
   element("allocation-source").href = data.url;
   element("municipal-source").href = data.municipalUrl;
-  element("budget-branches").textContent = "Valstybės dalis – " + money(data.state) + ", savivaldybių – " + money(data.municipal) + ".";
+  element("budget-branches").textContent = known
+    ? "Valstybės dalis – " + money(data.state) + ", savivaldybių – " + money(data.municipal) + "." : "";
+  element("municipal-comparison").textContent = totals.gpm && taxYear !== currentBudget.year
+    ? "Palyginimui, pagal " + taxYear + " m. tvarką iš tos pačios GPM sumos savivaldybėms tektų "
+      + money(buildGpmBreakdown(totals.gpm, taxYear).rows[0].cents) + "." : "";
   const rates = defenceFundRates[currentBudget.year];
   const fundSources = [];
   if (totals.gpm) fundSources.push(rates.gpmRate / 10 + " % GPM");
   if (totals.excise) fundSources.push((rates.exciseRate / 10).toLocaleString("lt-LT") + " % akcizų");
-  element("defence-amount").textContent = "Gynybos fondo dalis (" + fundSources.join(" ir ") + ") sudarytų apie " + money(data.defence) + ". Ši suma jau įskaičiuota. Fondo pajamos ir visos gynybos išlaidos skiriasi.";
-  element("defence-amount").hidden = !(totals.gpm || totals.excise);
-  const max = data.areas[0].cents;
+  element("defence-amount").hidden = !known || !fundSources.length;
+  element("defence-amount").textContent = known && fundSources.length
+    ? "Iš tavo mokesčių Gynybos fondui tektų apie " + money(data.defence) + " (" + fundSources.join(" ir ") + "). Ši suma jau įskaičiuota į valstybės dalį." : "";
+  const max = data.areas[0].share;
   const list = element("allocation-rows");
-  list.hidden = !max;
-  element("show-areas").hidden = !max || data.areas.length <= 5;
+  list.hidden = !data.state;
+  element("show-areas").hidden = !data.state || data.areas.length <= 5;
   list.replaceChildren(...data.areas.map((area, index) => {
     const row = document.createElement("div");
     const label = document.createElement("dt");
@@ -676,13 +708,24 @@ function renderAllocation(totals) {
     row.hidden = index >= 5 && element("show-areas").getAttribute("aria-expanded") !== "true";
     label.append(lineIcon(icon), area.label);
     const value = document.createElement("dd");
-    value.textContent = roundedMoney(area.cents);
-    value.title = money(area.cents);
-    value.setAttribute("aria-label", value.title);
+    const share = document.createElement("small");
+    share.textContent = breakdownPercentage.format(area.share);
+    const amount = document.createElement("b");
+    amount.textContent = money(area.cents);
+    const scale = document.createElement("div");
+    scale.className = "area-scale";
     const rail = document.createElement("span");
     rail.setAttribute("aria-hidden", "true");
-    rail.style.setProperty("--size", (max ? 100 * area.cents / max : 0) + "%");
-    row.append(label, value, rail);
+    rail.style.setProperty("--size", (100 * area.share / max) + "%");
+    scale.append(rail, share);
+    value.append(amount, scale);
+    if (area.ministry != null) {
+      const detail = document.createElement("small");
+      detail.className = "area-detail";
+      detail.textContent = "Iš jų krašto apsaugai – " + money(area.ministry);
+      value.append(detail);
+    }
+    row.append(label, value);
     return row;
   }));
 }
@@ -776,7 +819,7 @@ function reportData(includePurchases) {
     annualHeading: annualHeading(),
     total: money(total),
     includesEmployer: result.employer?.cents != null,
-    budget: budget ? { title: budget.title, rows: budget.areas.map(area => [area.label, money(area.cents)]) } : null,
+    budget: budget ? allocationReport(budget) : null,
     comparison: includePurchases ? priceReportRows(total, result.comparisonFuel ?? result.purchases, cardScope()) : null,
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
@@ -909,7 +952,7 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
       hideResult();
       return false;
     }
-    if (mode === "paid" && !["paid-tax", "paid-vsd", "paid-psd", "paid-employer"].some(id => element(id).value.trim())) {
+    if (mode === "paid" && !["paid-tax", "paid-other", "paid-vsd", "paid-psd", "paid-employer"].some(id => element(id).value.trim())) {
       showError(element("paid-tax"), "Įrašyk bent vieną faktiškai sumokėtą sumą.");
     }
     if (mode === "pension" && !element("pension-income").value.trim() && !purchases.length) {

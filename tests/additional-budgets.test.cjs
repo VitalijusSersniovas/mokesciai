@@ -53,3 +53,75 @@ test('2026 VSD uses contribution rates and estimated PSD allocation uses the pub
   assert.equal(reference.reference, true);
   assert.match(reference.sourceName, /2026 m\. VSDF planas/);
 });
+
+const script = read('calculator.js');
+const slice = (from, to) => script.slice(script.indexOf(from),script.indexOf(to,script.indexOf(from)));
+const transfers = vm.runInNewContext([
+  read('tax-model.js'), read('spending-data.js'),
+  slice('function annualLines()', 'function renderRows'),
+  slice('function annualTotals()', 'function breakdownRowDetail'),
+  slice('function allocationReport(', 'function renderAllocation('),
+  'let result; ({ personalBudget, allocationReport, currentBudget, manual: x=>{result=x; return annualTotals();} })',
+].join('\n'));
+
+test('2027 state chapters follow the revised annex plus the two voted increases', () => {
+  const values = [373657,695999,624213,2801576,511659,4952393,921847+35100,491610+8500,7613124,1271947,1985517,4005912,399838,163677,1132261];
+  assert.deepEqual(Array.from(transfers.currentBudget.areas, row=>row[2]),values);
+  assert.equal(values.reduce((a,b)=>a+b),27945230+35100+8500);
+  assert.equal(transfers.currentBudget.defenceMinistry+69983+23125+32030+595,values[5]);
+  assert.match(read('index.html'),/4 priedas · valstybės išlaidos/);
+  assert.doesNotMatch(read('index.html'),/fund-split|budget-taxes|budget-contributions|projekto 3 priedas|visas dešimt/);
+  assert.ok(read('index.html').includes('id="municipal-amount"'));
+  for(const [url] of read('index.html').matchAll(/mailto:[^"]+/g)) {
+    assert.equal(new URL(url).pathname,'vitalijus.sersniovas@lrs.lt');
+    assert.deepEqual([...new URL(url).searchParams.keys()],['subject']);
+  }
+  assert.match(read('index.html'),/mailto:vitalijus\.sersniovas@lrs\.lt/);
+});
+
+test('the 1100 euro example separates municipal GPM, state chapters and contributions, also in export', () => {
+  const b = transfers.personalBudget({total:697587,employer:35088,vsd:248209,psd:138378,gpm:275912});
+  assert.equal(b.municipal,137036);
+  assert.equal(b.state,138876);
+  assert.equal(b.municipalShare,0.496664);
+  assert.deepEqual(Array.from(b.areas.slice(0,5), a=>[a.id,a.cents]),[['IX',37775],['VI',24573],['XII',19877],['IV',13901],['XI',9852]]);
+  assert.equal(b.areas[1].ministry,23949);
+  const {rows}=transfers.allocationReport(b);
+  assert.equal(rows.length,17);
+  assert.match(rows[0][1],/1\s370,36/);
+  assert.match(rows[1][1],/1\s388,76/);
+  assert.match(rows[2][0],/Socialinė apsauga.*27,20/);
+  assert.match(rows[3][0],/Valstybės saugumas ir gynyba.*17,69.*239,49/);
+  assert.match(rows[4][0],/Švietimas.*14,31/);
+});
+
+test('all supported income scenarios balance, including zero, cents, large amounts and consumption only', () => {
+  for (const gpm of [0,1,2,25,100,10000,415795,10_000_000_000]) {
+    for(const consumption of [0,1,27493,1550000]) {
+      const total = gpm+consumption+11111;
+      const b=transfers.personalBudget({total,vsd:6000,psd:4000,employer:1111,gpm,excise:Math.floor(consumption/2)});
+      assert.equal(b.municipal,Math.round(gpm*496664/1e6));
+      const split=buildGpmBreakdown(gpm,2027);
+      assert.equal(split.rows.reduce((sum,row)=>sum+row.cents,0),gpm);
+      assert.equal(split.rows[0].cents,b.municipal);
+      assert.equal(b.areas.reduce((s,a)=>s+a.cents,0)+b.municipal+11111,total);
+      assert.ok(b.areas[1].ministry<=b.areas[1].cents);
+      assert.ok(b.areas.every(a=>Math.abs(a.cents-b.state*a.share)<1));
+    }
+  }
+});
+
+test('manual other taxes never increase municipal GPM, old combined amounts stay unknown', () => {
+  const base={mode:'paid',tax:10000,vsd:2000,psd:500,purchases:[]};
+  const totals=transfers.manual({...base,otherStateTax:8000});
+  assert.equal(totals.gpm,10000);
+  assert.equal(totals.total,20500);
+  const b=transfers.personalBudget(totals);
+  assert.equal(b.municipal,4967);
+  assert.equal(b.state,13033);
+  const old=transfers.personalBudget(transfers.manual({...base,fromReport:true}));
+  assert.equal(old.municipal,null);
+  assert.equal(old.state,null);
+  assert.match(transfers.allocationReport(old).rows[0][0],/atskiros GPM/);
+  assert.equal(transfers.personalBudget(transfers.manual({mode:'none',purchases:[],vat:3000,hasExpenses:true})).municipal,0);
+});

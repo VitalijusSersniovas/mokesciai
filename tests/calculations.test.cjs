@@ -314,7 +314,7 @@ test('employer payments count once and stay outside distribution by government f
     assert.equal(plan.taxes, 434086);
     assert.equal(plan.insuranceCents, 386587);
     assert.equal(plan.employerCents, contribution);
-    assert.equal(plan.areas.reduce((sum, item) => sum + item.cents, 0) + plan.insuranceCents + contribution, total);
+    assert.equal(plan.areas.reduce((sum, item) => sum + item.cents, 0) + plan.municipal + plan.insuranceCents + contribution, total);
   }
 });
 

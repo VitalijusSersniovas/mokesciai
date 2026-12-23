@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
+const pdfSource = fs.readFileSync(path.join(__dirname, '..', 'docs', 'report-pdf.js'), 'utf8');
 const source = fs.readFileSync(path.join(__dirname, '..', 'docs', 'report.js'), 'utf8');
 const sharingSource = fs.readFileSync(path.join(__dirname, '..', 'docs', 'sharing.js'), 'utf8');
 
@@ -78,6 +79,10 @@ function setup(navigator = {}) {
       if (tag === 'canvas') {
         let crop;
         element.getContext = () => ({
+          clearRect() {},
+          fillText() {},
+          measureText(char) { return { width: char === ' ' ? 19 : 32 }; },
+          getImageData() { return { data: new Uint8ClampedArray(96 * 96 * 4).fill(255) }; },
           drawImage(image, x, y) { crop = Buffer.from(image.src + ' ' + x + ',' + y).toString('base64'); },
         });
         element.toDataURL = () => 'data:image/jpeg;base64,' + crop;
@@ -107,11 +112,11 @@ function setup(navigator = {}) {
   class FileUrl extends URL {
     static createObjectURL(file) {
       files.push(file);
-      return 'blob:test/report';
+      return file.type === 'application/pdf' ? 'blob:test/pdf' : 'blob:test/report';
     }
   }
-  vm.runInNewContext(sharingSource + '\n' + source, { document, window, navigator, URL: FileUrl, Blob, Event });
-  return { document, report: window.taxReport, files, images, printCalls: () => printCalls };
+  vm.runInNewContext(sharingSource + '\n' + pdfSource + '\n' + source, { document, window, navigator, URL: FileUrl, Blob, Event, atob, btoa });
+  return { document, window, report: window.taxReport, files, images, printCalls: () => printCalls };
 }
 
 const data = {
@@ -138,7 +143,7 @@ const data = {
   url: 'https://example.org/path?value=secret#private',
 };
 
-test('report dialog gives a direct HTML download and a separate print document', async () => {
+test('report dialog provides direct PDF and HTML downloads separately from print', async () => {
   const { document, report, files, images, printCalls } = setup();
   report.open({ ...data, comparison: { ...data.comparison, priceChecked: '2026-11-19' } });
   const dialog = document.body.find((element) => element.tag === 'dialog');
@@ -147,6 +152,10 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(dialog.find(element => element.textContent === 'Ataskaitos peržiūra'), undefined);
   assert.equal(dialog.find(element => element.id === 'full-report').checked, true);
   const download = dialog.find((element) => element.textContent === 'Atsisiųsti HTML');
+  const pdfDownload = dialog.find(element => element.textContent === 'Atsisiųsti PDF');
+  const pdfView = dialog.find(element => element.textContent === 'Atverti PDF');
+  assert.equal(pdfDownload.attributes.get('aria-disabled'), 'true');
+  assert.equal(pdfView.attributes.get('aria-disabled'), 'true');
   assert.equal(download.attributes.get('aria-disabled'), 'true');
   assert.equal(download.href, undefined);
   assert.equal(images.length, 2);
@@ -160,6 +169,25 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.equal(download.href, 'blob:test/report');
   assert.equal(download.download, 'mano-mokesciu-ataskaita-2025.html');
   const html = await files[0].text();
+  assert.equal(pdfDownload.href, 'blob:test/pdf');
+  assert.equal(pdfDownload.download, 'mano-mokesciu-ataskaita-2025.pdf');
+  assert.equal(pdfDownload.hidden, false);
+  assert.equal(pdfView.href, pdfDownload.href);
+  assert.equal(pdfView.target, '_blank');
+  await pdfDownload.click();
+  assert.match(dialog.find(el=>el.attributes.get('role')==='status').textContent,/Atverti PDF/);
+  await pdfView.click();
+  assert.match(dialog.find(el=>el.attributes.get('role')==='status').textContent,/Atsisiųsti PDF/);
+  assert.equal(printCalls(), 0);
+  assert.equal(files[1].type, 'application/pdf');
+  const pdf = Buffer.from(await files[1].arrayBuffer());
+  const embedded = html.match(/href="data:application\/pdf;base64,([^"]+)"/)[1];
+  assert.ok(pdf.equals(Buffer.from(embedded, 'base64')));
+  assert.match(html, /id="print">Spausdinti</);
+  assert.doesNotMatch(html, /Spausdinti arba išsaugoti PDF|<script\s+src=/);
+  assert.equal(pdf.toString('latin1').match(/\/Filter \/DCTDecode/g).length, 2);
+  assert.ok(pdf.includes('https://example.org/#metodika'));
+  assert.ok(!pdf.includes('value=secret') && !pdf.includes('javascript:alert'));
   assert.doesNotMatch(html, comparisonDates);
   assert.match(html, /Mokesčių ataskaita|mokesčių ataskaita/u);
   assert.match(html, /Kaip pasiskirstytų tavo metiniai mokesčiai/u);
@@ -178,13 +206,17 @@ test('report dialog gives a direct HTML download and a separate print document',
   assert.ok(comparisonAt < html.indexOf(data.budget.title));
   const footer = dialog.find((element) => element.className === 'tax-export-footer');
   assert.ok(dialog.children.indexOf(preview) < dialog.children.indexOf(footer));
+  const controls = dialog.find(el => el.classes.has("tax-print-options"));
+  assert.ok(dialog.children.indexOf(controls) < dialog.children.indexOf(preview));
+  assert.equal(controls.find(el => el.textContent === "Atsisiųsti PDF"), pdfDownload);
+  assert.ok(controls.find(el => el.textContent === "Spausdinti"));
   assert.equal(footer.find((element) => element.textContent === 'Atsisiųsti HTML'), download);
   assert.ok(footer.find((element) => element.textContent === 'Pasidalyti su draugu'));
   assert.ok(footer.find((element) => element.textContent === 'Ataskaitos tekstas kopijavimui'));
   assert.match(html, /Visi su tavimi susiję mokesčiai/u);
   assert.ok(html.indexOf('Visi su tavimi susiję mokesčiai') < html.indexOf('class="print-actions"'));
 
-  await dialog.find((element) => element.textContent === 'Spausdinti arba išsaugoti PDF').click();
+  await dialog.find((element) => element.textContent === 'Spausdinti').click();
   assert.equal(printCalls(), 1);
   assert.equal(document.body.classes.has('tax-export-printing'), true);
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
@@ -216,6 +248,7 @@ test('individual comparisons retain their share links and open sharing from the 
   report.open({ ...data, comparison: { ...data.comparison, items: [item] } }, null, id => shared.push(id));
   const dialog = document.body.find(element => element.tag === 'dialog');
   const preview = dialog.find(element => element.tag === 'article');
+  assert.ok(Buffer.from(await files[1].arrayBuffer()).includes(url));
   for (const markup of [preview.innerHTML, await files[0].text()]) {
     assert.ok(markup.includes('href="' + url + '"'));
     assert.match(markup, /class="report-product-link" data-product="milk"[^>]*>Dalytis/);
@@ -225,6 +258,81 @@ test('individual comparisons retain their share links and open sharing from the 
     target: { closest: selector => selector === '.report-product-link' ? { dataset: { product: item.id } } : null },
   });
   assert.deepEqual(shared, ['milk']);
+});
+
+test('printing may be blocked without preventing PDF downloads, including in the offline HTML', async () => {
+  const { document, window, report, files } = setup();
+  window.print = () => { throw Error('Blocked'); };
+  report.open({ ...data, comparison: null });
+  const dialog = document.body.find(el => el.tag === 'dialog');
+  await dialog.find(el => el.textContent === 'Spausdinti').click();
+  const status = dialog.find(el => el.attributes.get('role') === 'status');
+  assert.match(status.textContent, /Atverk PDF/);
+  assert.equal(dialog.find(el => el.textContent === 'Atsisiųsti PDF').href, 'blob:test/pdf');
+  const html = await files[0].text();
+  const nodes = {
+    print: {}, status: {}, download: {
+      getAttribute: () => html.match(/href="(data:application\/pdf;base64,[^"]+)"/)[1],
+      after(view) { nodes.view = view; },
+    },
+  };
+  const offline = { getElementById: id => nodes[id], createElement: () => ({}) };
+  const urls = { createObjectURL(blob) { assert.equal(blob.size, files[1].size); return 'blob:offline'; } };
+  vm.runInNewContext(html.match(/<script>([\s\S]+?)<\/script>/)[1], {
+    window, document: offline, URL: urls, Blob, atob,
+  });
+  assert.equal(nodes.download.href, 'blob:offline');
+  assert.equal(nodes.view.href, 'blob:offline');
+  nodes.print.onclick();
+  assert.match(nodes.status.textContent, /Atverk PDF/);
+});
+
+test('a PDF preparation error keeps print and HTML available', async () => {
+  const { document, window, report, files, printCalls } = setup();
+  window.taxReportPdf = () => { throw Error('Canvas blocked'); };
+  report.open({ ...data, comparison: null });
+  const dialog = document.body.find(el => el.tag === 'dialog');
+  assert.equal(dialog.find(el => el.textContent === 'Atsisiųsti PDF').hidden, true);
+  assert.equal(dialog.find(el => el.textContent === 'Atverti PDF').hidden, true);
+  assert.match(dialog.find(el => el.attributes.get('role') === 'status').textContent, /PDF paruošti nepavyko/);
+  assert.equal(files.length, 1);
+  assert.match(await files[0].text(), /id="print">Spausdinti</);
+  await dialog.find(el => el.textContent === 'Spausdinti').click();
+  assert.equal(printCalls(), 1);
+});
+
+test('a multipage PDF keeps Lithuanian text and every section, with the current comparison setting', async () => {
+  const { document, report, files } = setup();
+  const items = Array.from({length: 47}, (_, i) => ({...data.comparison.items[0], label: 'Prekė ' + (i + 1), photo: null}));
+  const mode = 'ĄČĘĖĮŠŲŪŽ ąčęėįšųūž €';
+  report.open({ ...data, mode, comparison: {items},
+    purchases: [{name: 'Sąskaitos', amounts: [['Kaina su mokesčiais', '121 €']]}],
+    institutions: {year:2027, rows:[{name:'LRT', annual:'27,57 €'}]},
+  });
+  const include = document.body.find(el => el.id === 'full-report');
+  include.checked = false;
+  await include.dispatchEvent({type:'change'});
+  const pdfs = files.filter(file => file.type === 'application/pdf');
+  assert.equal(pdfs.length, 2);
+  for (const [i, file] of pdfs.entries()) {
+    const pdf = Buffer.from(await file.arrayBuffer()).toString('latin1');
+    assert.ok(pdf.startsWith('%PDF-1.4'));
+    const xref = Number(pdf.match(/startxref\n(\d+)\n%%EOF\n$/)[1]);
+    assert.equal(pdf.slice(xref, xref + 4), 'xref');
+    const offsets = [...pdf.slice(xref).matchAll(/^(\d+) 00000 n /gm)];
+    offsets.forEach(([_, offset], index) => assert.ok(pdf.startsWith((index + 1) + ' 0 obj\n', Number(offset))));
+    const pages = Number(pdf.match(/\/Type \/Pages \/Count (\d+)/)[1]);
+    assert.ok(i === 0 ? pages >= 4 : pages === 1);
+    const maps = [...pdf.matchAll(/begincmap\n([\s\S]*?)endcmap/g)].map(([, body]) =>
+      new Map([...body.matchAll(/<(\w{2})> <(\w{4})>/g)].map(([, code, value]) => [code, String.fromCharCode(parseInt(value, 16))])));
+    const lines = [...pdf.matchAll(/\/([RB]) [^\n]+ Td <([0-9a-f]+)> Tj ET/g)].map(([, font, encoded]) =>
+      encoded.replace(/../g, code => maps[font === 'B' ? 1 : 0].get(code)));
+    for (const value of [mode, data.total, 'Sąskaitos', '121 €', data.budget.title, 'Gynyba', '8,23 €']) {
+      assert.ok(lines.includes(value), value);
+    }
+    assert.equal(lines.includes('LRT'), i === 0);
+    assert.deepEqual(lines.filter(line => line.startsWith('Prekė ')), i === 0 ? items.map(item => item.label) : []);
+  }
 });
 
 test('report remains downloadable when a sheet fails to load', async () => {
@@ -289,7 +397,7 @@ test('the same two annual prices appear in preview, download, print and text', a
     ],
   });
   const dialog = document.body.find((element) => element.tag === 'dialog');
-  await dialog.find((element) => element.textContent === 'Spausdinti arba išsaugoti PDF').click();
+  await dialog.find((element) => element.textContent === 'Spausdinti').click();
   const preview = dialog.find((element) => element.tag === 'article');
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
   for (const html of [preview.innerHTML, await files[0].text(), printCopy.innerHTML]) {
@@ -320,7 +428,7 @@ test('one annual total follows all purchases in preview, download, print and cop
   ];
   report.open({...data, comparison: null, purchases: items.map(purchaseResultRow), purchaseTotal: purchaseTotalRow(items)});
   const dialog = document.body.find(el => el.tag === 'dialog');
-  await dialog.find(el => el.textContent === 'Spausdinti arba išsaugoti PDF').click();
+  await dialog.find(el => el.textContent === 'Spausdinti').click();
   const preview = dialog.find(el => el.tag === 'article');
   const printCopy = document.body.find(el => el.classes.has('tax-report-print-copy'));
   const text = dialog.find(el => el.attributes.get('aria-label') === 'Ataskaitos tekstas').value;

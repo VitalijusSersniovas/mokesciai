@@ -56,7 +56,7 @@ test('estimated 2027 annual branch totals and personal allocation balance in cen
   const plan=api.currentBudget;
   assert.equal(plan.year,2027);
   assert.equal(plan.total,27988830);
-  assert.equal(plan.municipalTotal,7816993);
+  assert.equal(plan.areas.length,15);
   assert.equal(plan.adopted,'2026-12-22');
   assert.equal(plan.allocation,'estimated');
   assert.equal(api.validateBudget(plan),plan);
@@ -65,9 +65,9 @@ test('estimated 2027 annual branch totals and personal allocation balance in cen
   assert.equal(b.municipal,137036);
   assert.equal(b.taxes,434086);
   assert.equal(b.defence,8308);
-  assert.equal(b.areas.reduce((s,a)=>s+a.cents,0)+b.insuranceCents,820673);
-  assert.ok(b.areas.every((a,i)=>a.cents===a.state+a.municipal && (!i||a.cents<=b.areas[i-1].cents)));
-  for(const overrides of [{status:'draft'},{year:2028},{allocation:'official'},{annex:''},{adopted:''},{total:1},{municipalTotal:1},{areas:plan.areas.slice(1)}]) {
+  assert.equal(b.areas.reduce((s,a)=>s+a.cents,0)+b.municipal+b.insuranceCents,820673);
+  assert.ok(b.areas.every((a,i)=>a.cents>=0 && (!i||a.share<=b.areas[i-1].share)));
+  for(const overrides of [{status:'draft'},{year:2028},{allocation:'official'},{annex:''},{adopted:''},{total:1},{municipalUrl:''},{defenceMinistry:4952393},{areas:plan.areas.slice(1)}]) {
     assert.throws(()=>api.validateBudget({...plan,...overrides}));
   }
 });
@@ -101,16 +101,16 @@ test('2027 social funds are distinct and the earmarked part only appears once', 
   const b = api.personalBudget({total:838693,employer:34716,vsd:245537,psd:136889,gpm:258733,excise:37860});
   assert.equal(b.defence,8355);
   assert.equal(b.taxes,421551);
-  assert.equal(b.areas.reduce((s,r)=>s+r.cents,0)+b.insuranceCents+b.employerCents,838693);
-  assert.equal(b.areas.reduce((s,r)=>s+r.municipal,0),b.municipal);
-  assert.equal(b.areas.reduce((s,r)=>s+r.state,0),b.state);
-  assert.equal(b.areas[0].id,'GF09');
+  assert.equal(b.areas.reduce((s,r)=>s+r.cents,0)+b.municipal+b.insuranceCents+b.employerCents,838693);
+  assert.equal(b.areas.reduce((s,r)=>s+r.cents,0),b.state);
+  assert.deepEqual(Array.from(b.areas.slice(0,5),r=>r.id),['IX','VI','XII','IV','XI']);
   assert.match(b.method,/2026 m. gruodžio 22/);
   const weights = new Map(api.currentBudget.areas.map(([id,,amount])=>[id,amount]));
-  assert.equal(weights.get('GF05')+weights.get('GF06'),695999);
-  assert.equal(weights.get('GF02'),4826660);
-  assert.equal(weights.get('GF08'),500110);
-  assert.equal(weights.get('GF03'),1482518);
+  assert.equal(weights.get('II'),695999);
+  assert.equal(weights.get('VI'),4952393);
+  assert.equal(api.currentBudget.defenceMinistry,4826660);
+  assert.equal(weights.get('VIII'),500110);
+  assert.equal(weights.get('VII'),956947);
   assert.equal(api.institutionBudgetRows().filter(x=>x.estimated).length,3);
   assert.throws(()=>api.buildInsuranceBreakdown({year:2028}));
 });

@@ -8,16 +8,17 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 - Rezultatas atsinaujina automatiškai. Telefone metinę sumą matai iškart po pajamomis, kompiuteryje – virš mokesčių diagramos. Po suvestine matysi [prekių sąrašą](https://vitalijussersniovas.github.io/mokesciai/#po-viena), o po jo – mokesčių paskirstymą. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
 - Įrašyk, kiek atlyginimo per mėnesį gauni į rankas. Jei nori, pridėk pirkinių. Skiltyje „Daugiau pasirinkimų“ gali pasirinkti kitą pajamų rūšį, patikslinti NPD, pensijų kaupimą ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
-- Mokesčių paskirstymo dalyje iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
+- Mokesčių paskirstymo dalyje rodoma, kiek per metus iš GPM tektų visoms savivaldybėms kartu. Toliau pateiktos penkios didžiausios valstybės biudžeto sritys. Išskleidus matomos visos 15 sričių. Procentus skaičiuojame nuo visų valstybės asignavimų, juostų ilgius lyginame su didžiausia sritimi.
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Pasirinkęs „Maistas, buitis ir namų sąskaitos“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus gamtines dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
 - Benzinui, dyzelinui ir automobilių dujoms nurodyk mėnesio išlaidas, gėrimams ir tabakui – kiekį. Skilties „Ką perki?“ mygtukas patamsėja išskleidus eilutę. Prie įtrauktos kategorijos lieka varnelė. „Keisti“ atveria kainą ir, jei reikia, stiprumą. Rečiau perkamų gėrimų ieškok išsamiame sąraše. Kiekvienai rūšiai pateikiama orientacinė kaina su mokesčiais. Gali ją pakeisti savo kaina arba ištrynęs grįžti prie siūlomos kainos. „Baigta“ arba „Enter“ suskleidžia eilutę. Spustelėjus ją dar kartą galima keisti duomenis.
 - Skiltyje „Pirkiniai per metus“ rodomos sumos „Pilna pirkinių kaina“, „Kaina be mokesčių“ ir jų skirtumas „Mokesčiai už pirkinius per metus“. Pasirinkęs „Kam ir kiek išleidau per metus?“ pamatysi, kiek per metus išleidai kiekvienai įvestai pirkinių grupei. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
 - Išsamios ataskaitos priede kiekvienam palyginimui skiriama visa metinė suma. Degalų kiekį rodome litrais pagal įvestą arba siūlomą litro kainą.
-- GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
-- Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
+- Įvesdamas jau sumokėtus mokesčius, nurodyk GPM atskirai nuo kitų valstybės mokesčių. Savivaldybių dalį skaičiuojame tik nuo įprasto GPM. VSD, PSD ir darbdavio įmokų bei savivaldybėms tenkančio GPM valstybės diagramoje nėra. Gynybos fondą įtraukiame vieną kartą. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
+- Pirmoje suvestinėje sumas apvaliname, išlaidų paskirstyme ir ataskaitoje paliekame centus. Šie įverčiai netinka mokesčių deklaracijai.
 - Pirkinių kainų pagrindimą, pardavėjų kainas, biudžeto priėmimo informaciją, įstaigų sumas ir skaičiavimo paaiškinimus rasi skiltyje „Kaip skaičiuojame?“. Ataskaitos ir jos teksto pabaigoje yra nuoroda į šią skiltį.
-- Ataskaitos lange galima įtraukti ar praleisti kainų ir įstaigų palyginimus.
+- Ataskaitos lange galima įtraukti ar praleisti kainų ir įstaigų palyginimus. Pasirink „Atsisiųsti PDF“ arba „Atverti PDF“. Dokumentas sukuriamas tavo įrenginyje. „Spausdinti“ atidaro naršyklės spausdinimo langą, jei naršyklė jį palaiko.
+- Nuoroda pastaboms atidaro el. pašto programą. Į laišką neįtraukiamos skaičiuoklėje įvestos sumos.
 
 ## Buitinės gamtinės dujos
 
@@ -69,7 +70,7 @@ Skaičiuojamas penkių paskelbtų dienų benzino, dyzelino ir SND vidurkių arit
 | Duomenys | Ką atnaujinti |
 | --- | --- |
 | Prekių kainos | `docs/comparison.js` ir `docs/purchases.js`. Patikrinti rūšį, vienetą, pakuotę, kainą su PVM, datą ir nuorodą. Jei tai vieno tiekėjo kaina, taip ją ir žymėti. |
-| Valstybės ir savivaldybių išlaidos | `docs/spending-data.js`. Naujiems metams parengti atskirą objektą su abiem šaltiniais ir vienodo laikotarpio dešimties funkcijų lentelėmis tūkstančiais eurų. Patikrinti, kad abiejų lentelių sumos sutampa su atitinkamais biudžetais. |
+| Valstybės išlaidų sritys | `docs/spending-data.js`. Naudoti tų metų valstybės asignavimus pagal sritis tūkstančiais eurų. Patikrinti, kad sričių suma sutampa su bendra suma. Savivaldybių asignavimų į šią lentelę netraukti. |
 | GPM ir Gynybos fondas | `docs/spending-data.js`. Patikrinti abiejų dalių dydžius, nuo kokios bazės jie skaičiuojami, paaiškinimą ir teisės akto nuorodą. |
 | LRT ir kitos įstaigos | `docs/spending-data.js`. Patikrinti metinį asignavimą, jo šaltinio puslapį, gyventojų skaičių ir datą. Atnaujinti gyventojų šaltinio nuorodą `docs/index.html`. |
 | VSD ir PSD | `docs/insurance-spending.js`. Patikrinti darbuotojo įmokų tarifus, VSDF ir PSDF lenteles bei šaltinius. |
@@ -79,7 +80,9 @@ Skaičiuojamas penkių paskelbtų dienų benzino, dyzelino ir SND vidurkių arit
 
 Pajamoms, socialinio draudimo įmokoms, PVM ir akcizams taikomi `calculationYear` nurodyti metai. Paskirstymui naudojami `currentBudget.year` nurodyti metai. Asmeninės VSD sumos skaidomos pagal 2026 m. įmokų tarifus, o bendri VSDF ir PSDF palyginimai remiasi 2027 m. planu. 2027 m. lengvata už vaikus 2026 m. pajamoms netaikoma.
 
-[Seimas biudžetą priėmė gruodžio 22 d.](https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/). Skaičiuoklėje `status: "approved"` žymi priėmimą, o `allocation: "estimated"` – mūsų apytikslį 2027 m. paskirstymą. 15 sričių [patobulinto projekto 3 priede](https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=19) sudaro 27 945 230 tūkst. €. Pridėta 35 100 ir 8 500 tūkst. € pagal priėmimo dieną paskelbtus pakeitimus. 27 988 830 tūkst. € yra modelio kontrolinė suma. Savivaldybių proporcijas skaičiuojame pagal [2027 m. stulpelį](https://finmin.lrv.lt/public/canonical/1797848500/28463/2026-12-21_%2Bsaviv_pagal_funkcijas.pdf). Įstaigų palyginimams naudojami 3 priedo dydžiai ir atskirai pažymėti policijos, ugniagesių ir BPC įverčiai.
+[Seimas biudžetą priėmė gruodžio 22 d.](https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/). Skaičiuoklėje `status: "approved"` žymi priėmimą, o `allocation: "estimated"` – mūsų apytikslį 2027 m. paskirstymą. 15 sričių [patobulinto projekto 4 priede](https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=19) sudaro 27 945 230 tūkst. €. Pridėta 35 100 ir 8 500 tūkst. € pagal priėmimo dieną paskelbtus pakeitimus. 27 988 830 tūkst. € yra modelio kontrolinė suma. VI skyriuje 4 952 393 tūkst. € apima KAM 4 826 660 tūkst. € ir kitas saugumo įstaigas. KAM sumoje jau yra Gynybos fondas. Įstaigoms naudojami 4 priedo dydžiai ir atskirai pažymėti policijos, ugniagesių ir BPC įverčiai.
+
+[2027 m. savivaldybėms](https://finmin.lrv.lt/public/canonical/1792577007/28153/SB_2027%20m.%20projektas.pdf#page=1) tenka 50,68 % po 2 % atskaitymo Gynybos fondui, iš viso 49,6664 % įprasto GPM. Įprastam 2026 m. GPM atitinkamai taikoma 50,44 % likučio. Fiksuoto GPM už verslo liudijimą šis modelis neapima.
 
 Kai bus paskelbtos galutinės finansavimo lentelės pagal funkcijas, pakeiskite įverčius, sumų patikras, šaltinius bei tekstą `#biudzeto-grupavimas`. Patikrinkite PSDF paskirstymą, individualius institucijų asignavimus ir VERT tarifus.
 

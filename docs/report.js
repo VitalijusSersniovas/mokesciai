@@ -78,10 +78,14 @@
     return `<span class="tax-report-photo"><img${css} src="${escapeHtml(src)}" alt=""></span>`;
   }
 
+  function productUrl(item) {
+    return /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/(?:v2\/)?2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
+  }
+
   function comparisonCard(item, photos, index) {
     const label = productName(item);
     const alternative = index && !item.quantity.startsWith("0 ") ? '<span class="choice-or">arba </span>' : "";
-    const url = /^https:\/\/mokesciu-kortele\.artfulhippo5\.chatgpt\.site\/(?:v2\/)?2026\/x?[atpbd]\/[a-zA-Z0-9-]+\/\d+(?:\/\d+)?$/.test(item.url) ? item.url : "";
+    const url = productUrl(item);
     const action = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="report-product-link" data-product="${escapeHtml(item.id)}" aria-label="Dalytis · ${escapeHtml(label)} · ${escapeHtml(item.quantity)}">Dalytis</a>` : "";
     return `<li>
       ${comparisonPhoto(item, photos)}
@@ -217,7 +221,7 @@
       ${reportPurchaseDetails(data.purchases, data.purchaseTotal)}
       ${comparisonSection}
       ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
-        <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
+        <table class="${data.budget.stateSplit ? 'tax-report-budget' : ''}"><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${reportInstitutionBudgets(data.institutions)}
       ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Kaip skaičiuojame?</a></p>` : ""}`;
   }
@@ -304,6 +308,7 @@
 
 
 
+    .tax-report-budget tr:nth-child(-n+2) { background: #eef4fb; }
     .tax-report-row-description { display: block; margin-top: 2px; color: #435467; font-size: .78rem; font-weight: 400; }
     .tax-report-document .tax-report-institutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; list-style: none; padding: 0; margin-top: 10px; font-size: .85rem; }
     .tax-report-institutions li { display: grid; align-content: start; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid #dce2ea; border-radius: 8px; break-inside: avoid; }
@@ -329,7 +334,46 @@
     }
   `;
 
-  function reportHtml(data, photos) {
+  function reportPdf(data, photos) {
+    const products = (data.comparison?.items ?? []).map((item, index) => ({
+      name: productName(item),
+      photo: photos.get(comparisonPhotoIndex(item)),
+      quantity: (index && !item.quantity.startsWith("0 ") ? "arba " : "") + item.quantity,
+      price: item.price,
+      url: productUrl(item),
+    }));
+    return window.taxReportPdf({
+      title: data.year + " m. mokesčių ataskaita",
+      notice: preliminaryNotice,
+      mode: data.mode,
+      caveat: resultCaveat(data),
+      annualTitle: annualTaxHeading(data),
+      total: data.total,
+      rows: data.rows,
+      purchases: (data.purchases ?? []).concat(data.purchaseTotal ?? []),
+      productTitle: choicesHeading(data), products,
+      budget: data.budget,
+      institutionTitle: institutionHeading(data.institutions),
+      institutions: data.institutions?.rows ?? [],
+      method: methodUrl(data),
+    });
+  }
+
+  // This handler is also embedded in the saved, standalone HTML report.
+  function printReport(status, hasPdf) {
+    status.textContent = hasPdf
+      ? "Jei spausdinimo langas neatsivėrė, atverk PDF ir spausdink iš jo."
+      : "Jei langas neatsivėrė, naršyklės meniu pasirink „Spausdinti“.";
+    try {
+      window.print();
+    } catch {
+      status.textContent = hasPdf
+        ? "Naršyklė neleidžia spausdinti. Atverk PDF ir spausdink iš jo."
+        : "Ataskaitą atverk kitoje naršyklėje ir jos meniu pasirink „Spausdinti“.";
+    }
+  }
+
+  function reportHtml(data, photos, pdf, filename) {
     return `<!doctype html>
 <html lang="lt">
 <head>
@@ -342,8 +386,9 @@
     html { color-scheme: light; background: #f5f6f8; }
     body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
     main { max-width: 760px; padding: clamp(18px, 5vw, 42px); border: 1px solid #dce2ea; border-radius: 16px; margin: 18px auto; }
-    .print-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
-    button { background: #27496c; border: 0; border-radius: 8px; color: #fff; cursor: pointer; padding: 9px 12px; font: 700 .82rem system-ui, sans-serif; }
+    .print-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+    .print-actions p { width: 100%; font-size: .9rem; }
+    .print-actions a, button { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; background: #27496c; border: 0; border-radius: 8px; color: #fff; cursor: pointer; padding: 9px 12px; font: 700 .82rem system-ui, sans-serif; }
     button:focus-visible { outline: 3px solid #295984; outline-offset: 3px; }
     ${contentStyles}
     @media (max-width: 800px) { main { margin: 10px; } }
@@ -353,7 +398,28 @@
 <body>
   <main class="tax-report-document">
     ${reportContent(data, photos)}
-    <div class="print-actions"><button type="button" onclick="window.print()">Spausdinti arba išsaugoti PDF</button></div>
+    <div class="print-actions">
+      ${pdf ? `<a id="download" href="data:application/pdf;base64,${pdf}" download="${filename}.pdf">Atsisiųsti PDF</a>` : ""}
+      <button type="button" id="print">Spausdinti</button>
+      <p id="status" role="status"></p>
+    </div>
+    <script>
+      ${printReport.toString()}
+      const download = document.getElementById("download");
+      document.getElementById("print").onclick = () => printReport(document.getElementById("status"), !!download);
+      if (download && URL.createObjectURL) {
+        const bytes = atob(download.getAttribute("href").split(",")[1]);
+        const data = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
+        download.href = URL.createObjectURL(new Blob([data], {type:"application/pdf"}));
+        const view = document.createElement("a");
+        view.textContent = "Atverti PDF";
+        view.href = download.href;
+        view.target = "_blank";
+        view.rel = "noopener noreferrer";
+        download.after(view);
+      }
+    </script>
   </main>
 </body>
 </html>`;
@@ -399,15 +465,29 @@
   }
 
   function createReportFile(data, photos) {
-    const html = reportHtml(data, photos);
+    const filename = `mano-mokesciu-ataskaita-${Number.isInteger(data.year) ? data.year : "metine"}`;
+    let pdf = "", pdfBlob;
+    try {
+      const binary = reportPdf(data, photos);
+      pdf = btoa(binary);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+      pdfBlob = new Blob([bytes], { type: "application/pdf" });
+    } catch {
+      // Restricted canvas access must not prevent printing or saving HTML.
+    }
+    const html = reportHtml(data, photos, pdf, filename);
     const file = new Blob([html], { type: "text/html;charset=utf-8" });
-    const filename = `mano-mokesciu-ataskaita-${Number.isInteger(data.year) ? data.year : "metine"}.html`;
-    const objectUrl = typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null;
+    const objectUrl = URL.createObjectURL?.(file);
+    const pdfUrl = pdfBlob && URL.createObjectURL?.(pdfBlob);
     return {
-      filename,
       url: objectUrl ?? "data:text/html;charset=utf-8," + encodeURIComponent(html),
+      pdfUrl: pdfUrl ?? (pdf ? "data:application/pdf;base64," + pdf : ""),
+      filename,
       release() {
-        if (objectUrl) window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        for (const url of [objectUrl, pdfUrl]) {
+          if (url) window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        }
       },
     };
   }
@@ -428,6 +508,14 @@
       .tax-export-header button { margin-left:auto; }
       .tax-export-actions { margin-block: 12px; }
       .tax-export-actions .secondary-button, .tax-export-header .secondary-button { text-decoration: none; display: inline-grid; align-items: center; min-height: 40px; }
+      .tax-export-actions a[hidden] { display: none; }
+      .tax-export-actions.tax-print-options > .secondary-button { min-height: 44px; padding: 8px 10px; font-size: .91rem; }
+      .tax-export-actions.tax-print-options > .pdf-alternative { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 3px 6px; font-size: .89rem; font-weight: 600; }
+      .tax-export-actions.tax-print-options > .pdf-alternative[hidden] { display: none; }
+      @media (max-width: 470px) {
+        .tax-print-options > .secondary-button { flex: 1 1 auto; }
+        .tax-export-actions.tax-print-options { gap: 2px 6px; }
+      }
       .tax-export-actions a[aria-disabled="true"], .tax-export-actions button:disabled { opacity: .6; cursor: wait; }
       .tax-export-primary { background: #27496c !important; border-color: #27496c !important; color: #fff !important; }
       .tax-export-primary:hover { background: #1d395a !important; }
@@ -622,8 +710,15 @@
     option.append(include, makeParagraph("Įtraukti kainų ir įstaigų palyginimus"));
     const { dialog, show } = makeDialog("Išsami mokesčių ataskaita", fullData.comparison || fullData.institutions ? option : null);
     const { actions, status } = makeActions();
-    const print = makeButton("Spausdinti arba išsaugoti PDF");
-    print.classList.add("tax-export-primary");
+    const pdfDownload = document.createElement("a");
+    pdfDownload.className = "secondary-button tax-export-primary";
+    pdfDownload.textContent = "Atsisiųsti PDF";
+    const pdfView = document.createElement("a");
+    pdfView.className = "pdf-alternative";
+    pdfView.textContent = "Atverti PDF";
+    pdfView.target = "_blank";
+    pdfView.rel = "noopener noreferrer";
+    const print = makeButton("Spausdinti");
     const download = document.createElement("a");
     download.className = "secondary-button";
     download.textContent = "Atsisiųsti HTML";
@@ -631,8 +726,14 @@
     newTab.className = "secondary-button";
     newTab.target = "_blank";
     newTab.rel = "noopener noreferrer";
-    newTab.textContent = "Atidaryti naujame skirtuke";
-    actions.append(print, download, newTab);
+    newTab.textContent = "Atverti HTML";
+    actions.classList.add("tax-print-options");
+    actions.append(pdfDownload, print, pdfView);
+    const htmlActions = document.createElement("div");
+    htmlActions.className = "tax-export-actions";
+    htmlActions.append(download, newTab);
+    const copyStatus = makeParagraph("", "tax-export-status");
+    copyStatus.setAttribute("role", "status");
 
     const copy = document.createElement("details");
     copy.className = "tax-export-copy";
@@ -640,8 +741,8 @@
     copyTitle.textContent = "Ataskaitos tekstas kopijavimui";
     const textField = selectableText(fullReportText(fullData), "Ataskaitos tekstas");
     const copyButton = makeButton("Kopijuoti ataskaitos tekstą");
-    copyButton.addEventListener("click", () => copyText(textField, status));
-    copy.append(copyTitle, textField, copyButton);
+    copyButton.addEventListener("click", () => copyText(textField, copyStatus));
+    copy.append(copyTitle, textField, copyButton, copyStatus);
 
     const preview = document.createElement("article");
     preview.className = "tax-report-document";
@@ -668,7 +769,13 @@
 
     let file;
     let closed = false;
-    print.addEventListener("click", () => window.print());
+    pdfDownload.addEventListener("click", () => {
+      if (file?.pdfUrl) status.textContent = "Jei failas neatsisiuntė, pasirink „Atverti PDF“ ir išsaugok jį naršyklės meniu.";
+    });
+    pdfView.addEventListener("click", () => {
+      if (file?.pdfUrl) status.textContent = "Jei PDF neatsivėrė, pasirink „Atsisiųsti PDF“.";
+    });
+    print.addEventListener("click", () => printReport(status, !!file?.pdfUrl));
     dialog.addEventListener("close", () => {
       closed = true;
       printCopy.remove();
@@ -682,11 +789,8 @@
     });
     const footer = document.createElement("footer");
     footer.className = "tax-export-footer";
-    footer.append(
-      makeParagraph("Norėdamas išsaugoti PDF, spausdinimo lange pasirink PDF formatą."),
-      actions, status, sharing, copy,
-    );
-    dialog.append(preview, footer);
+    footer.append(htmlActions, sharing, copy);
+    dialog.append(actions, status, preview, footer);
     document.body.append(printCopy);
     show();
     document.body.classList.add("tax-export-printing");
@@ -703,7 +807,7 @@
       file = undefined;
       const indices = requestedPhotoIndices(data);
       if (indices.length) {
-        for (const link of [download,newTab]) {
+        for (const link of [pdfDownload, pdfView, download, newTab]) {
           link.removeAttribute("href");
           link.setAttribute("aria-disabled","true");
         }
@@ -715,12 +819,22 @@
       printCopy.innerHTML = reportContent(data, photos);
       file = createReportFile(data, photos);
       download.href = file.url;
-      download.download = file.filename;
+      download.download = file.filename + ".html";
+      pdfDownload.download = file.filename + ".pdf";
+      for (const link of [pdfDownload, pdfView]) {
+        link.hidden = !file.pdfUrl;
+        if (file.pdfUrl) link.href = file.pdfUrl;
+        else link.removeAttribute("href");
+        link.removeAttribute("aria-disabled");
+      }
       newTab.href = file.url;
       download.removeAttribute("aria-disabled");
       newTab.removeAttribute("aria-disabled");
       print.disabled = false;
-      status.textContent = photos.size < indices.length ? "Dalies iliustracijų nepavyko įkelti. Išsaugomoje ataskaitoje bus visi palyginimų skaičiai." : "";
+      status.textContent = [
+        !file.pdfUrl && "PDF paruošti nepavyko. Pasirink „Spausdinti“ arba atsisiųsk HTML ataskaitą.",
+        photos.size < indices.length && "Dalies iliustracijų nepavyko įkelti. Išsaugomoje ataskaitoje bus visi palyginimų skaičiai.",
+      ].filter(Boolean).join(" ");
     }
     include.addEventListener("change",refresh);
     refresh();
