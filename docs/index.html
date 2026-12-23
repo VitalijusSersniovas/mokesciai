@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223r">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223s">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,16 +21,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223r">
-  <script src="./tax-model.js?v=20261223r" defer></script>
-  <script src="./spending-data.js?v=20261223r" defer></script>
-  <script src="./insurance-spending.js?v=20261223r" defer></script>
-  <script src="./purchases.js?v=20261223r" defer></script>
-  <script src="./report-pdf.js?v=20261223r" defer></script>
-  <script src="./report.js?v=20261223r" defer></script>
-  <script src="./comparison.js?v=20261223r" defer></script>
-  <script src="./sharing.js?v=20261223r" defer></script>
-  <script src="./calculator.js?v=20261223r" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223s">
+  <script src="./tax-model.js?v=20261223s" defer></script>
+  <script src="./spending-data.js?v=20261223s" defer></script>
+  <script src="./insurance-spending.js?v=20261223s" defer></script>
+  <script src="./purchases.js?v=20261223s" defer></script>
+  <script src="./report-pdf.js?v=20261223s" defer></script>
+  <script src="./report.js?v=20261223s" defer></script>
+  <script src="./comparison.js?v=20261223s" defer></script>
+  <script src="./sharing.js?v=20261223s" defer></script>
+  <script src="./calculator.js?v=20261223s" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -65,6 +65,7 @@
               <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
               <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" placeholder="Įrašyk sumą" aria-describedby="sample-wage"><span aria-hidden="true">€</span></div>
               <p class="field-help" id="sample-wage">Tai pavyzdys. Įrašyk savo atlyginimą.</p>
+              <button type="button" class="text-btn" id="return-to-municipality" hidden>Grįžti prie savivaldybės</button>
             </div>
           </div>
 
@@ -326,26 +327,44 @@
           <div id="panel-areas" class="result-panel">
             <section id="asmeninis-biudzetas">
               <div class="section-top"><h2>Kaip pasiskirstytų tavo mokesčiai pagal 2027 m. planą?</h2></div>
-              <div id="municipal-line">
-                <h3>Visoms savivaldybėms per metus</h3>
-                <strong id="municipal-amount"></strong>
-                <p id="municipal-note" class="description"></p>
-                <div id="municipality-field" class="field">
-                  <label for="municipality">Kiek tektų tavo savivaldybei?</label>
-                  <select id="municipality" autocomplete="off" aria-controls="municipality-result">
-                    <option value="">Pasirink savivaldybę</option>
-                  </select>
-                  <div id="municipality-result" aria-live="polite" aria-atomic="true" hidden>
-                    <p class="municipality-total"><span>Iš jų pagal 2027 m. planą</span><strong id="local-amount"></strong></p>
-                    <p id="local-context" class="description"></p>
-                    <p id="local-comparison" class="description"></p>
+              <div id="municipal-line" tabindex="-1">
+                <p id="allocation-error" class="stale-message" hidden></p>
+                <div id="allocation-current">
+                  <div id="municipal-example" hidden>
+                    <span>Pavyzdys · 1 100 € į rankas per mėnesį</span>
+                    <button class="text-btn" type="button" id="edit-sample-wage">Įrašyk savo atlyginimą</button>
                   </div>
+                  <div id="municipal-overview">
+                    <h3>Visoms savivaldybėms per metus</h3>
+                    <strong id="municipal-amount"></strong>
+                    <p id="municipal-note" class="description"></p>
+                    <div id="municipality-field" class="field" hidden>
+                      <label for="municipality">Kiek tektų tavo savivaldybei?</label>
+                      <select id="municipality" autocomplete="off" aria-controls="municipality-result">
+                        <option value="">Pasirink savivaldybę</option>
+                      </select>
+                      <div id="municipality-result" hidden>
+                        <div aria-live="polite" aria-atomic="true">
+                          <p class="municipality-total"><span id="local-name"></span><strong id="local-amount"></strong></p>
+                          <p id="local-context" class="description"></p>
+                        </div>
+                        <p class="description">VMI paskirsto bendras GPM įplaukas. Tikslios vieno žmogaus sumos atsekti negalima.</p>
+                        <details id="local-details">
+                          <summary>Kaip gavome šią sumą?</summary>
+                          <dl id="local-steps"></dl>
+                          <p id="local-comparison" class="description"></p>
+                          <p class="description">Pasirinkimas leidžia palyginti savivaldybes. Jis neparodo, kaip jų pajamos keistųsi deklaravus gyvenamąją vietą.</p>
+                          <a href="#savivaldybiu-metodika">Skaičiavimo taisyklės ir šaltiniai</a>
+                        </details>
+                      </div>
+                    </div>
+                  </div>
+                  <h3 id="state-line">Valstybės biudžetui per metus <strong id="state-amount"></strong></h3>
+                  <p id="allocation-basis" class="description"></p>
+                  <dl class="budget-list" id="allocation-rows"></dl>
+                  <button type="button" id="show-areas" class="secondary-button" aria-controls="allocation-rows" aria-expanded="false">Rodyti visas 15 sričių</button>
                 </div>
               </div>
-              <h3 id="state-line">Valstybės biudžetui per metus <strong id="state-amount"></strong></h3>
-              <p id="allocation-basis" class="description"></p>
-              <dl class="budget-list" id="allocation-rows"></dl>
-              <button type="button" id="show-areas" class="secondary-button" aria-controls="allocation-rows" aria-expanded="false">Rodyti visas 15 sričių</button>
             </section>
             <details class="spending" id="contributions">
               <summary class="section-summary">Kur keliauja pajamų mokestis ir draudimo įmokos?</summary>
@@ -609,7 +628,7 @@
             <p>VMI paskirsto bendras visų savivaldybių GPM įplaukas. Kiekvienai savivaldybei tenkanti dalis nurodyta atitinkamų metų biudžeto įstatymo 5 priedo paskutiniame stulpelyje. Skaičiuoklėje šią proporciją pritaikome tavo GPM daliai, kuri tektų visoms savivaldybėms kartu.</p>
             <p>Pavyzdžiui, pagal 2027 m. planą Utenos rajonui tenka 1,2539 % savivaldybėms skirto GPM. Iš kiekvieno 1 000 € tavo GPM visoms savivaldybėms tektų apie 496,66 €, o Utenos rajonui iš šios sumos – apie 6,23 €.</p>
             <p>Abu metus lyginame naudodami tą pačią įvestą GPM sumą. 2026 m. savivaldybėms skiriama 50,44 % po 2 % atskaitymo Gynybos fondui likusio GPM, 2027 m. plane – 50,68 %. Iki centų apvaliname tik galutinį rezultatą.</p>
-            <p>Šis palyginimas neparodo, kiek pasikeistų savivaldybės pajamos, jei joje deklaruotum gyvenamąją vietą. Pasirinkta savivaldybė matoma tavo išsamioje ataskaitoje. Į viešą dalijimosi nuorodą jos neįtraukiame.</p>
+            <p>Šis palyginimas neparodo, kiek pasikeistų savivaldybės pajamos, jei joje deklaruotum gyvenamąją vietą. Pajamoms prognozuoti naudojama savivaldybės teritorijoje surenkamo GPM dalis yra atskiras rodiklis. Pasirinkta savivaldybė matoma tavo išsamioje ataskaitoje. Į viešą dalijimosi nuorodą jos neįtraukiame.</p>
             <div class="source-links">
               <a href="https://www.e-tar.lt/rs/legalact/dcff3500df1711f08918e1adc7c5b1ec/">2026 m. biudžeto įstatymas · 3 straipsnis ir 5 priedas</a>
               <a href="https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=24">2027 m. patobulintas projektas · 5 priedas</a>

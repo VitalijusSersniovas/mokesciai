@@ -175,5 +175,40 @@ test('a municipality selection is an optional personal report note, never added 
   assert.match(selected.rows[0][2], /Utenos rajono savivaldybei.*17,18.*17,48/);
   selected.rows[0].pop();
   assert.deepEqual(selected,original);
-  assert.equal(towns.localComparison({...totals,gpm:0},name).amount.includes('0,00'),true);
+  assert.equal(towns.localComparison({...totals,gpm:0},name),null);
+  assert.match(local.label, /Utenos rajono savivaldybei per metus/);
+  assert.match(local.context, /1\s370,36/);
+  assert.deepEqual(Array.from(local.steps, ([label, value]) => value.replace(/\s/g,'')),
+    ['2759,12€','2703,94€','1370,36€','17,18€']);
+  assert.match(local.steps[1][0],/2 %/);
+  assert.match(local.steps[2][0],/50,68 %/);
+  assert.match(local.steps[3][0],/1,2539/);
+});
+
+test('GPM left blank, explicitly zero and combined in an old report stay distinct', () => {
+  const name = 'Utenos rajono';
+  const base = {mode:'paid', tax:0, vsd:0, psd:25_000, otherStateTax:20_000, purchases:[]};
+  const empty = transfers.manual({...base,gpmOmitted:true});
+  const zero = transfers.manual(base);
+  const old = transfers.manual({...base,fromReport:true});
+  assert.equal(empty.gpm,null);
+  assert.equal(zero.gpm,0);
+  assert.equal(old.gpm,null);
+  for (const data of [empty,zero,old]) assert.equal(towns.localComparison(data,name),null);
+  const budget = transfers.personalBudget(empty);
+  assert.equal(budget.state,20_000);
+  assert.match(transfers.allocationReport(budget).rows[0][2], /GPM suma neįvesta/);
+  assert.match(transfers.allocationReport(transfers.personalBudget(zero)).rows[0][1],/0,00/);
+  assert.equal(transfers.personalBudget(old).municipal,null);
+});
+
+test('each local calculation ends at the correct amount and uses only GPM', () => {
+  for (const name of towns.municipalityRates.keys()) {
+    const totals = {gpm:275912,vsd:1200,psd:500,employer:750,excise:32100,total:315462};
+    const local = towns.localComparison(totals, name);
+    assert.ok(local.label.startsWith(name));
+    assert.equal(local.amount, '≈ ' + local.steps.at(-1)[1]);
+    assert.deepEqual(local, towns.localComparison({gpm:totals.gpm},name));
+    assert.equal(towns.localComparison({gpm:null},name),null);
+  }
 });

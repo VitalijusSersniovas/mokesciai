@@ -233,7 +233,7 @@ function personalBudget(totals, plan = currentBudget) {
   const taxes = totals.total - insurance - employer;
   // Old shared reports can contain one combined income tax line. Never
   // reinterpret it as all GPM or all central government revenue.
-  const unknownGpm = totals.gpm == null && totals.manual;
+  const unknownGpm = totals.gpm == null && totals.manual && !totals.gpmOmitted;
   const split = buildGpmBreakdown(totals.gpm ?? 0, plan.year);
   const municipal = unknownGpm ? null : split.rows[0].cents;
   const state = unknownGpm ? null : taxes - municipal;
@@ -253,7 +253,7 @@ function personalBudget(totals, plan = currentBudget) {
     : (plan.year === 2027 ? "2027 m. išlaidų dalis apskaičiavome pagal patobulintą projektą ir 2026 m. gruodžio 22 d. priimtas pataisas." : plan.period + ".")
       + " Valstybės biudžeto proporcijas taikome tik sumai, kuri lieka atskyrus savivaldybių dalį ir įmokas.";
   return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal,
-    municipalShare: split.rows[0].share, insuranceCents: insurance, employerCents: employer, defence, areas,
+    gpmOmitted: !!totals.gpmOmitted, municipalShare: split.rows[0].share, insuranceCents: insurance, employerCents: employer, defence, areas,
     title: "Kaip pasiskirstytų tavo mokesčiai pagal " + plan.year + " m. planą?",
     basis: "Mokesčiai be draudimo ir darbdavio įmokų – " + money(taxes) + ".",
     insurance: [

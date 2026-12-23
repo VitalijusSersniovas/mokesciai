@@ -149,6 +149,7 @@ function renderIncomeMode() {
     element(mode + "-panel").hidden = incomeMode.value !== mode;
   });
   element("wage-settings").hidden = incomeMode.value !== "wages";
+  if (incomeMode.value !== "wages") element("return-to-municipality").hidden = true;
   element("self-actual-panel").hidden = element("self-expense-mode").value !== "actual";
 }
 
@@ -196,6 +197,13 @@ function showInvalidCalculation({field, message}) {
   link.addEventListener("click", event => { event.preventDefault(); revealField(field); });
   staleResult.replaceChildren((name ? name + ". " : "") + message + " Rodoma ankstesnė suma. ", link);
   staleResult.hidden = false;
+  const fix = document.createElement("a");
+  fix.href = link.href;
+  fix.textContent = "Pataisyti duomenis";
+  fix.addEventListener("click", event => { event.preventDefault(); revealField(field); });
+  element("allocation-current").hidden = true;
+  element("allocation-error").replaceChildren("Kad pamatytum paskirstymą, pataisyk pažymėtą lauką. ", fix);
+  element("allocation-error").hidden = false;
   reportHelp.textContent = "Prieš peržiūrą pataisyk pažymėtą lauką.";
 }
 
@@ -278,6 +286,7 @@ function readIncome(year, mode = incomeMode.value) {
         employer: paidByEmployer === null ? undefined : {
           cents: toCents(paidByEmployer), estimated: false, basis: "Pagal įvestą metinę darbdavio įmokų sumą.",
         },
+        gpmOmitted: !element("paid-tax").value.trim(),
         tax: toCents(readMoney("paid-tax")),
         otherStateTax: toCents(readMoney("paid-other")),
         vsd: toCents(readMoney("paid-vsd")),
@@ -299,7 +308,7 @@ function annualLines() {
   const lines = [];
   if (result.mode !== "none") {
     const combined = result.mode === "paid" && !!result.fromReport;
-    lines.push(
+    if (!result.gpmOmitted) lines.push(
       {
         label: combined ? "GPM ir kiti mokesčiai" : result.mode === "dividends" ? "Dividendų GPM" : "GPM",
         detail: combined ? "Pagal seną ataskaitą" : "Gyventojų pajamų mokestis",
@@ -467,7 +476,8 @@ function annualTotals() {
   const psd = lines.find((line) => line.label === "PSD")?.cents ?? 0;
   const excise = lines.find(line => line.label === "Akcizai")?.cents ?? 0;
   const employer = lines.find(line => line.group === "employer")?.cents ?? 0;
-  return { lines, total, gpm, vsd, psd, excise, employer, manual: result.mode === "paid" };
+  return { lines, total, gpm, vsd, psd, excise, employer, manual: result.mode === "paid",
+    gpmOmitted: !!result.gpmOmitted || result.mode === "none" };
 }
 
 const breakdownPercentage = new Intl.NumberFormat("lt-LT", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -481,7 +491,8 @@ function renderIncomeBreakdown({ total, gpm, vsd, psd }) {
   const reference = funds[0].reference;
   const incomeTax = buildGpmBreakdown(reference ? null : gpm, currentBudget.year);
   if (!reference && gpm === null) {
-    incomeTax.note = "GPM įvestas kartu su kitais mokesčiais. Čia pateikiamos bendros GPM proporcijos. " + incomeTax.note;
+    incomeTax.note = (result.gpmOmitted ? "GPM suma neįvesta. " : "GPM įvestas kartu su kitais mokesčiais. ")
+      + "Čia pateikiamos bendros GPM proporcijos. " + incomeTax.note;
   }
   const intro = element("contrib-intro");
   const basisButton = element("insurance-basis");
@@ -664,37 +675,78 @@ for (const name of [...municipalityRates.keys()].sort(new Intl.Collator("lt-LT")
 }
 
 function localComparison(totals, name) {
-  // A combined GPM line in an older report cannot be apportioned reliably.
-  if (!name || (totals.manual && totals.gpm == null)) return null;
-  const planned = municipalityEstimate(totals.gpm ?? 0, name, currentBudget.year);
+  if (!name || !(totals.gpm > 0) || totals.gpmOmitted) return null;
+  const planned = municipalityEstimate(totals.gpm, name, currentBudget.year);
   if (!planned) return null;
-  const earlier = taxYear === currentBudget.year ? null : municipalityEstimate(totals.gpm ?? 0, name, taxYear);
+  const earlier = taxYear === planned.year ? null : municipalityEstimate(totals.gpm, name, taxYear);
   const percent = municipalPercent.format(planned.share);
+  const split = buildGpmBreakdown(totals.gpm, planned.year);
+  const pool = money(split.rows[0].cents);
+  const fund = split.rows[2];
+  const rate = (municipalGpmRates[planned.year] / 10000).toLocaleString("lt-LT") + " %";
   return {
+    label: name + " savivaldybei per metus",
     amount: "≈ " + money(planned.cents),
-    context: "Šiai savivaldybei numatyta " + percent + " visoms savivaldybėms skirto GPM. Tai apytikslė dalis, nes VMI paskirsto bendras įplaukas.",
+    context: "Pagal " + planned.year + " m. planą tai sudaro " + percent + " visoms savivaldybėms skirtos sumos (" + pool + ").",
+    steps: [
+      ["Metinis GPM", money(totals.gpm)],
+      ...(fund ? [["Atskyrus " + (fund.share * 100).toLocaleString("lt-LT") + " % Gynybos fondui lieka", money(totals.gpm - fund.cents)]] : []),
+      ["Visoms savivaldybėms (" + rate + " likučio)", pool],
+      [name + " savivaldybei (" + percent + " šios sumos)", money(planned.cents)],
+    ],
     comparison: earlier ? "Pagal " + earlier.year + " m. tvarką iš to paties GPM tektų apie " + money(earlier.cents) + "." : "",
     report: "Iš jų " + name + " savivaldybei pagal " + planned.year + " m. planą tektų apie "
       + money(planned.cents) + " (" + percent + " visų savivaldybių dalies)."
       + (earlier ? " Pagal " + earlier.year + " m. tvarką – apie " + money(earlier.cents) + "." : "")
-      + " Tai bendrų įplaukų proporcija.",
+      + " Tai apytikslė suma. VMI paskirsto bendras GPM įplaukas.",
   };
 }
 
 function renderMunicipality(totals) {
   const local = localComparison(totals, municipalitySelect.value);
-  element("municipality-field").hidden = totals.manual && totals.gpm == null;
+  element("municipality-field").hidden = !(totals.gpm > 0) || !!totals.gpmOmitted;
   element("municipality-result").hidden = !local;
+  element("local-name").textContent = local?.label ?? "";
   element("local-amount").textContent = local?.amount ?? "";
   element("local-context").textContent = local?.context ?? "";
   element("local-comparison").textContent = local?.comparison ?? "";
+  const steps = element("local-steps");
+  steps.replaceChildren();
+  if (!local) {
+    element("local-details").open = false;
+    return;
+  }
+  for (const [label, value] of local.steps) {
+    const term = document.createElement("dt");
+    const amount = document.createElement("dd");
+    term.textContent = label;
+    amount.textContent = value;
+    steps.append(term, amount);
+  }
 }
-municipalitySelect.addEventListener("change", () => renderMunicipality(annualTotals()));
+municipalitySelect.addEventListener("change", () => {
+  if (staleResult.hidden) renderMunicipality(annualTotals());
+});
+
+const backToMunicipality = element("return-to-municipality");
+element("edit-sample-wage").addEventListener("click", () => {
+  backToMunicipality.hidden = false;
+  revealField(wageInput);
+  wageInput.select();
+});
+backToMunicipality.addEventListener("click", () => {
+  if ((personalResult.hidden || !staleResult.hidden) && !calculateResult()) return;
+  backToMunicipality.hidden = true;
+  const block = element("municipal-line");
+  block.focus({preventScroll:true});
+  block.scrollIntoView({block:"start"});
+});
 
 function allocationReport(budget, local = null) {
   if (budget.municipal === null) return {title: budget.title, rows: [["Paskirstymui reikia atskiros GPM sumos", "—"]]};
   const rows = [
-    ["Visų savivaldybių biudžetams iš tavo GPM", money(budget.municipal)],
+    budget.gpmOmitted ? ["Visų savivaldybių biudžetams", "—", "GPM suma neįvesta."]
+      : ["Visų savivaldybių biudžetams iš tavo GPM", money(budget.municipal)],
     [budget.state ? "Valstybės biudžetui iš viso (žemiau – šios sumos dalys)" : "Valstybės biudžetui iš viso", money(budget.state)],
   ];
   if (local) rows[0].push(local.report);
@@ -709,11 +761,16 @@ function allocationReport(budget, local = null) {
 
 function renderAllocation(totals) {
   const data = personalBudget(totals);
+  element("allocation-error").hidden = true;
+  element("allocation-error").replaceChildren();
+  element("allocation-current").hidden = false;
+  element("municipal-example").hidden = !result.example || !!result.fromReport;
   const known = data.municipal !== null;
-  element("municipal-amount").textContent = known ? "≈ " + money(data.municipal) : "—";
-  element("municipal-note").textContent = !known ? data.method : totals.gpm
-    ? "Tai apie " + breakdownPercentage.format(data.municipalShare) + " tavo metinio gyventojų pajamų mokesčio (" + money(totals.gpm) + ")."
-    : "Pagal įvestus duomenis gyventojų pajamų mokesčio (GPM) nėra.";
+  element("municipal-amount").textContent = known && !data.gpmOmitted ? "≈ " + money(data.municipal) : "—";
+  element("municipal-note").textContent = !known ? data.method
+    : data.gpmOmitted ? "Savivaldybių daliai apskaičiuoti reikia atlyginimo arba gyventojų pajamų mokesčio (GPM) sumos."
+    : totals.gpm ? "Tai apie " + breakdownPercentage.format(data.municipalShare) + " metinio gyventojų pajamų mokesčio (" + money(totals.gpm) + ")."
+    : "Gyventojų pajamų mokestis (GPM) yra 0 €, todėl savivaldybėms iš jo nieko netektų.";
   renderMunicipality(totals);
   element("state-line").hidden = !known;
   element("state-amount").textContent = known ? "≈ " + money(data.state) : "";
@@ -723,7 +780,7 @@ function renderAllocation(totals) {
   element("allocation-method").textContent = data.method;
   element("allocation-source").href = data.url;
   element("municipal-source").href = data.municipalUrl;
-  element("budget-branches").textContent = known
+  element("budget-branches").textContent = known && !data.gpmOmitted
     ? "Valstybės dalis – " + money(data.state) + ", savivaldybių – " + money(data.municipal) + "." : "";
   element("municipal-comparison").textContent = totals.gpm && taxYear !== currentBudget.year
     ? "Palyginimui, pagal " + taxYear + " m. tvarką iš tos pačios GPM sumos savivaldybėms tektų "
@@ -938,6 +995,7 @@ function hideResult() {
 element("clear-values").addEventListener("click", () => {
   clearErrors();
   form.reset();
+  backToMunicipality.hidden = true;
   municipalitySelect.value = "";
   renderMunicipality({gpm:0});
   hideResult();
@@ -1080,7 +1138,7 @@ applyHomeMode();
 renderInstitutions();
 renderCatalogSources(element("catalog-sources"));
 window.renderPurchaseMethods(taxYear, element("product-method-list"), element("gas-method-rates"));
-for (const link of document.querySelectorAll('a[href="#metodika"], a[href="#tavo-skaiciavimas"]')) {
+for (const link of document.querySelectorAll('a[href="#metodika"], a[href="#tavo-skaiciavimas"], a[href="#savivaldybiu-metodika"]')) {
   link.addEventListener("click", () => expandFieldDetails(element(link.hash.slice(1))));
 }
 calculateResult();
