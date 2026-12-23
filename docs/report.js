@@ -229,7 +229,7 @@
       ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
         <table><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
       ${reportInstitutionBudgets(data.institutions)}
-      ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Metodika ir šaltiniai</a></p>` : ""}`;
+      ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Kaip skaičiuojame?</a></p>` : ""}`;
   }
 
   const contentStyles = `
@@ -413,7 +413,7 @@
       data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value]) => name + " · " + value)) : "",
       paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
-      methodology ? "Metodika ir šaltiniai · " + methodology : "",
+      methodology ? "Kaip skaičiuojame? · " + methodology : "",
     ].filter(Boolean).join("\n\n");
   }
 

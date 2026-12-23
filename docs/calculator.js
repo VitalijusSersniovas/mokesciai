@@ -4,7 +4,7 @@ const element = (id) => document.getElementById(id);
 const form = element("tax-form");
 const errorMessage = element("form-error");
 const incomeMode = element("income-mode");
-const wageBasis = element("wage-basis");
+const wageBasis = form.elements.namedItem("wage-basis");
 const wageInput = element("wages");
 const wageNpd = element("wage-npd");
 const reportHelp = element("report-help");
@@ -136,6 +136,18 @@ function readMonths(id, required = false) {
 
 const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), element("add-purchase"), readField, showError, false, () => taxYear);
 const personalResult = element("personal-result");
+const narrowScreen = window.matchMedia("screen and (max-width: 900px)");
+
+// Keep a single result, including the warning for an incomplete edit.
+function placeAnnualTotal(printing = false) {
+  const mobile = !printing && narrowScreen.matches && !form.hidden && !personalResult.hidden;
+  const host = mobile ? element("mobile-total") : personalResult;
+  const card = element("tax-total-card");
+  if (card.parentElement !== host) host.prepend(card, staleResult);
+}
+narrowScreen.addEventListener("change", () => placeAnnualTotal());
+window.addEventListener("beforeprint", () => placeAnnualTotal(true));
+window.addEventListener("afterprint", () => placeAnnualTotal());
 
 function renderIncomeMode() {
   element("child-relief").hidden = !incomeTaxRules(taxYear).monthlyChildAllowance || !["wages", "self"].includes(incomeMode.value);
@@ -151,11 +163,7 @@ function changeWageBasis() {
   wageEntryBasis = wageBasis.value;
   wageInput.value = wageInputs[wageEntryBasis];
   const net = wageEntryBasis === "net";
-  element("wages-label").textContent = net ? "Atlyginimas į rankas per mėnesį" : "Atlyginimas ant popieriaus per mėnesį";
   element("wage-npd-field").hidden = !net;
-  element("wage-help").textContent = net
-    ? "Įvesk įprasto mėnesio sumą po mokesčių."
-    : "Įvesk vidutinį mėnesio atlyginimą su premijomis.";
 }
 
 function clearReportError() {
@@ -755,7 +763,7 @@ function renderAllocation(totals) {
 
 function annualHeading() {
   if (result.mode === "none" || (result.mode === "pension" && result.hasExpenses)) return "Mokesčiai už pirkinius per metus";
-  return "Visi su tavimi susiję mokesčiai";
+  return result.employer?.cents != null ? "Mokesčiai per metus su darbdavio įmoka" : "Mokesčiai per metus";
 }
 
 function cardScope() {
@@ -767,6 +775,7 @@ function cardScope() {
 
 let announcementTimer;
 function renderResult() {
+  placeAnnualTotal();
   const totals = annualTotals();
   const { lines, total, gpm, vsd, psd } = totals;
   const caveats = purchaseCaveats();
@@ -891,7 +900,13 @@ new MutationObserver(showCategories).observe(purchaseList, {childList:true, attr
 purchaseList.addEventListener("input", showCategories);
 showCategories();
 const splitHome = element("split-home");
+function foodCategoryName() {
+  return splitHome.checked ? "Maistas ir buitis" : "Maistas, buitis ir namų sąskaitos";
+}
 function applyHomeMode() {
+  element("food-label").textContent = element("food-entry").querySelector(".purchase-name").textContent = foodCategoryName();
+  element("remove-food").setAttribute("aria-label", splitHome.checked
+    ? "Pašalinti išlaidas maistui ir buičiai" : "Pašalinti išlaidas maistui, buičiai ir namų sąskaitoms");
   element("home-field").hidden = !splitHome.checked;
   element("vat-help").textContent = splitHome.checked
     ? "Be namų sąskaitų ir atskirai įvestų pirkinių."
@@ -910,13 +925,20 @@ splitHome.addEventListener("change", () => {
   }
   applyHomeMode();
 });
-element("clear-values").addEventListener("click", () => {
-  clearErrors();
-  form.reset();
+function hideResult() {
   element("child-result").hidden = true;
   element("result-announcement").textContent = "";
   staleResult.hidden = true;
-  for (const input of form.querySelectorAll("input:not([type=checkbox])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
+  resultCardSharing.reset();
+  element("results-more").hidden = personalResult.hidden = true;
+  for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
+  placeAnnualTotal();
+}
+element("clear-values").addEventListener("click", () => {
+  clearErrors();
+  form.reset();
+  hideResult();
+  for (const input of form.querySelectorAll("input:not([type=checkbox]):not([type=radio])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
   shoppingBasket.clear();
   singleProducts.clear();
@@ -927,9 +949,6 @@ element("clear-values").addEventListener("click", () => {
   changeWageBasis();
   applyHomeMode();
   renderIncomeMode();
-  resultCardSharing.reset();
-  element("results-more").hidden = personalResult.hidden = true;
-  for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
   selectResult(element("tab-sum"));
   result = { mode: "none", purchases: [], purchaseTotal: null, year: taxYear, hasExpenses: false, example: false, vat: 0 };
   renderPurchaseSummary("");
@@ -940,11 +959,11 @@ element("clear-values").addEventListener("click", () => {
 });
 // The selected amount is above the optional settings, sometimes several screens away.
 function showIncomeInput() {
-  const field = element(incomeMode.value + "-panel").querySelector("input");
+  const field = element(incomeMode.value + "-panel").querySelector("input:not([type=radio])");
   if (field.getBoundingClientRect().top < 40) field.scrollIntoView({block:"center"});
 }
 incomeMode.addEventListener("change", () => { renderIncomeMode(); showIncomeInput(); });
-wageBasis.addEventListener("change", () => { changeWageBasis(); showIncomeInput(); });
+element("wage-basis").addEventListener("change", changeWageBasis);
 element("self-expense-mode").addEventListener("change", renderIncomeMode);
 form.addEventListener("input", updateFromForm);
 form.addEventListener("change", updateFromForm);
@@ -963,7 +982,7 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
     const purchases = purchaseEditor.read({skipUnused:true, daily});
     // The food amount excludes purchases entered in their own rows.
     const groups = [
-      [splitHome.checked ? "Maisto ir buitinės prekės" : "Maisto, buitinės prekės ir namų sąskaitos", daily, 21],
+      [foodCategoryName(), daily, 21],
       ["Namų sąskaitos", splitHome.checked ? toCents(readMoney("vat-home") * purchaseMonthsPerYear) : 0, 21],
       ...[12, 5].map(rate => ["Pirkiniai su " + rate + " % PVM", toCents(readMoney("vat-" + rate) * purchaseMonthsPerYear), rate]),
     ];
@@ -973,6 +992,10 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
       purchases.push({ name, price, vat, excise: 0, vatOnly: true, netPrice: price - vat });
     }
     const mode = incomeMode.value === "wages" && !wageInput.value.trim() && purchases.length ? "none" : incomeMode.value;
+    if (silent && mode === "wages" && !wageInput.value.trim()) {
+      hideResult();
+      return false;
+    }
     if (mode === "paid" && !["paid-tax", "paid-vsd", "paid-psd", "paid-employer"].some(id => element(id).value.trim())) {
       showError(element("paid-tax"), "Įrašyk bent vieną faktiškai sumokėtą sumą.");
     }
@@ -1088,6 +1111,7 @@ for (const link of document.querySelectorAll('a[href="#krepselis"], a[href="#asm
   });
 }
 renderIncomeMode();
+applyHomeMode();
 renderInstitutions();
 renderCatalogSources(element("catalog-sources"));
 window.renderPurchaseMethods(taxYear, element("product-method-list"), element("gas-method-rates"));

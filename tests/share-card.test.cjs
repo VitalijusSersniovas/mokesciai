@@ -241,7 +241,7 @@ test('link, summary and basket use separate addresses without the income field',
   const get=vm.runInNewContext(script+'\nresultShareLink',{productCardOrigin:'https://kortele.test',
     document:{querySelector(){return {href:'https://calc.test/'}}}});
   const model={scope:"d",income:662499,employer:35088,buying:157673,salary:"secret",basketUrl:"https://calc.test/krepselis.html#v1.TEST"};
-  assert.equal(get("link",model),"https://calc.test/?v=20261223l");
+  assert.equal(get("link",model),"https://calc.test/?v=20261223m");
   assert.equal(get("summary",model),"https://kortele.test/v2/2026/d/suvestine/662499/35088/157673");
   assert.equal(get("basket",model),"https://kortele.test/v2/2026/krepselis/TEST");
   assert.equal(get("basket",{...model,basketUrl:model.basketUrl+'a'.repeat(1800)}),"");

@@ -60,6 +60,18 @@ button:disabled { opacity:.62; cursor:default }
 .money-field input { padding-right:34px; font-size:1.12rem; font-weight:650; font-variant-numeric:tabular-nums }
 .money-field .unit-months input,.unit-months input { padding-right:55px }
 #wages,#vat-standard { font-size:1.25rem }
+#wage-basis {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); clear:both;
+  background:var(--tint); padding:4px; gap:4px; margin-bottom:9px; border-radius:12px
+}
+#wage-basis label { position:relative }
+#wage-basis input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
+#wage-basis span {
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  font-size:.94rem; font-weight:650; color:var(--deep); border-radius:9px; min-height:44px; padding:4px
+}
+#wage-basis input:checked + span { background:var(--accent); color:white }
+#wage-basis input:focus-visible + span { outline:3px solid var(--accent); outline-offset:2px }
 .money-field input::placeholder { color:#657585; font-size:1rem; font-weight:400 }
 .money-field input:focus,select:focus { border-color:var(--accent) }
 .field-help,.privacy,.description,.comparison-source-note,.comparison-header p,.contrib-note,.contrib-intro,.institution-budget-total,.share-card-ready span,.public-share-copy p,.method-card p,.method>p,#budget-branches,#defence-amount {
@@ -117,6 +129,7 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
 }
 .purchase-row:not([open])>.purchase-line:hover { background:var(--tint) }
 .purchase-row:not([open]) .purchase-name { overflow:hidden; text-overflow:ellipsis }
+#food-entry .purchase-name { white-space:normal; line-height:1.3; text-wrap:balance }
 .purchase-quantity { color:var(--muted); font-weight:500; text-align:right }
 .purchase-cost { color:var(--accent); font-weight:750; text-align:right }
 .purchase-row:not([open])>.purchase-line.needs-fix { box-shadow:inset 0 0 0 1px var(--danger); background:#fff2f3 }
@@ -529,3 +542,11 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .total-top { flex-direction:column; align-items:flex-start; gap:4px }
   .total-top .result-period-label { order:-1; padding:2px 6px }
 }
+
+#mobile-total:empty { display:none }
+#mobile-total .total-card { margin-top:14px; padding:14px; background:var(--tint); border-radius:13px }
+#mobile-total .total-top { flex-direction:row; align-items:center; gap:6px }
+#mobile-total .total-top h2 { font-size:1rem; text-wrap:pretty }
+#mobile-total .result-period-label { order:0; padding:3px 6px; background:white }
+#mobile-total .total-amount { margin:6px 0; color:var(--deep); font-size:clamp(2rem,10vw,2.7rem) }
+#mobile-total #result-caption { font-size:.9rem; gap:2px 6px }

@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223l">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261223m">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,20 +21,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223l">
-  <link rel="stylesheet" href="./basket.css?v=20261223l">
-  <script src="./tax-model.js?v=20261223l" defer></script>
-  <script src="./spending-data.js?v=20261223l" defer></script>
-  <script src="./insurance-spending.js?v=20261223l" defer></script>
-  <script src="./purchases.js?v=20261223l" defer></script>
-  <script src="./report.js?v=20261223l" defer></script>
-  <script src="./comparison.js?v=20261223l" defer></script>
-  <script src="./basket.js?v=20261223l" defer></script>
-  <script src="./basket-link.js?v=20261223l" defer></script>
-  <script src="./basket-ui.js?v=20261223l" defer></script>
-  <script src="./share-card.js?v=20261223l" defer></script>
-  <script src="./sharing.js?v=20261223l" defer></script>
-  <script src="./calculator.js?v=20261223l" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223m">
+  <link rel="stylesheet" href="./basket.css?v=20261223m">
+  <script src="./tax-model.js?v=20261223m" defer></script>
+  <script src="./spending-data.js?v=20261223m" defer></script>
+  <script src="./insurance-spending.js?v=20261223m" defer></script>
+  <script src="./purchases.js?v=20261223m" defer></script>
+  <script src="./report.js?v=20261223m" defer></script>
+  <script src="./comparison.js?v=20261223m" defer></script>
+  <script src="./basket.js?v=20261223m" defer></script>
+  <script src="./basket-link.js?v=20261223m" defer></script>
+  <script src="./basket-ui.js?v=20261223m" defer></script>
+  <script src="./share-card.js?v=20261223m" defer></script>
+  <script src="./sharing.js?v=20261223m" defer></script>
+  <script src="./calculator.js?v=20261223m" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -44,7 +44,7 @@
         <span class="brand-icon" aria-hidden="true">€</span> Mokesčių skaičiuoklė
       </a>
       <nav aria-label="Puslapio meniu">
-        <a href="#krepselis">Krepšelis</a><a href="#asmeninis-biudzetas">Paskirstymas</a><a href="#metodika">Metodika</a>
+        <a href="#krepselis">Krepšelis</a><a href="#asmeninis-biudzetas">Paskirstymas</a><a href="#metodika">Kaip skaičiuojame?</a>
       </nav>
     </div>
   </header>
@@ -66,7 +66,11 @@
           <p class="field-help" id="incoming-product" hidden></p>
           <div id="wages-panel">
             <div class="field">
-              <label for="wages" id="wages-label">Atlyginimas į rankas per mėnesį</label>
+              <label for="wages" id="wages-label">Atlyginimas per mėnesį</label>
+              <div id="wage-basis" role="radiogroup" aria-label="Kokią atlyginimo sumą įrašysi?">
+                <label><input type="radio" name="wage-basis" value="net" checked><span>Į rankas</span></label>
+                <label><input type="radio" name="wage-basis" value="gross"><span>Ant popieriaus</span></label>
+              </div>
               <div class="money-field"><input id="wages" inputmode="decimal" autocomplete="off" value="1100" placeholder="Įrašyk sumą" aria-describedby="sample-wage"><span aria-hidden="true">€</span></div>
               <p class="field-help" id="sample-wage">Tai pavyzdys. Įrašyk savo atlyginimą.</p>
             </div>
@@ -147,14 +151,15 @@
           </div>
         </section>
 
+        <div id="mobile-total"></div>
         <section class="input-card purchase-panel" id="pirkiniai" aria-label="Tavo mėnesio išlaidos">
           <div id="purchase-list">
             <details class="purchase-row" id="food-entry" data-category="food" hidden>
               <summary class="purchase-line">
-                <span class="purchase-name">Maisto ir buitinės prekės</span>
+                <span class="purchase-name">Maistas, buitis ir namų sąskaitos</span>
                 <strong class="purchase-cost" id="food-cost"></strong>
               </summary>
-              <button type="button" class="remove-purchase" id="remove-food" aria-label="Pašalinti maisto ir buitines prekes">Pašalinti</button>
+              <button type="button" class="remove-purchase" id="remove-food" aria-label="Pašalinti išlaidas maistui, buičiai ir namų sąskaitoms">Pašalinti</button>
               <div class="purchase-fields quick-amount">
               <div class="field">
                 <label for="vat-standard">Išlaidos per mėnesį</label>
@@ -170,7 +175,7 @@
             <small>Nebūtina</small>
           </div>
           <div class="category-grid">
-            <button type="button" class="category" data-add="food" aria-controls="food-entry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-2.5 11h-15zM6 9l4-6m8 6-4-6M9 13v3m6-3v3"/></svg>Maisto ir buitinės prekės</button>
+            <button type="button" class="category" data-add="food" aria-controls="food-entry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h20l-2.5 11h-15zM6 9l4-6m8 6-4-6M9 13v3m6-3v3"/></svg><span id="food-label">Maistas, buitis ir namų sąskaitos</span></button>
             <button type="button" class="category" data-add="petrol" aria-label="Pridėti · Benzinas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h12M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17M5 10h8m0 3h2a2 2 0 0 1 2 2v2a2 2 0 1 0 4 0V9l-4-4m1 1v4h3"/></svg>Benzinas</button>
             <button type="button" class="category" data-add="diesel" aria-label="Pridėti · Dyzelinas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h12M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17M5 10h8M9 13v5h.7a2.5 2.5 0 0 0 0-5zm0 3h2a2 2 0 0 1 2 2v2a2 2 0 1 0 4 0V9l-4-4m1 1v4h3"/></svg>Dyzelinas</button>
             <button type="button" class="category" data-add="gas" aria-label="Pridėti · Automobilių dujos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l2-5h12l2 5M3 17h18v-5l-1-2H4l-1 2zM5 17v3h2v-3m10 0v3h2v-3M6 13h2m8 0h2M4 10 2 9m18 1 2-1"/></svg>Automobilių dujos</button>
@@ -181,7 +186,7 @@
         </section>
 
         <details id="advanced-settings">
-          <summary>Išsamus apskaičiavimas</summary>
+          <summary>Daugiau pasirinkimų</summary>
           <div class="advanced-content">
             <div class="field income-choice">
               <label for="income-mode">Pajamų rūšis</label>
@@ -194,13 +199,6 @@
               </select>
             </div>
             <details class="field-details" id="wage-settings"><summary>Patikslinti atlyginimą</summary>
-              <div class="field wage-basis-field">
-                <label for="wage-basis">Kokią atlyginimo sumą žinai?</label>
-                <select id="wage-basis">
-                  <option value="net" selected>Į rankas</option>
-                  <option value="gross">Ant popieriaus</option>
-                </select>
-              </div>
               <div class="field block-field" id="wage-npd-field">
                 <label for="wage-npd">Ar darbdavys taikė NPD?</label>
                 <select id="wage-npd">
@@ -425,7 +423,7 @@
               <button type="button" id="show-areas" class="secondary-button" aria-controls="allocation-rows" aria-expanded="false">Rodyti visas sritis</button>
             </section>
             <details class="spending" id="contributions">
-              <summary class="section-summary">Kaip paskirstomi GPM, VSD ir PSD?</summary>
+              <summary class="section-summary">Kur keliauja pajamų mokestis ir draudimo įmokos?</summary>
               <div class="contributions">
                 <h3 id="contrib-heading">GPM, VSD ir PSD dalis bendroje sumoje</h3>
                 <div class="contrib-list">
@@ -617,7 +615,7 @@
       </details>
     </dialog>
     <details class="method" id="metodika">
-      <summary class="section-summary">Metodika ir šaltiniai</summary>
+      <summary class="section-summary">Kaip skaičiuojame?</summary>
       <p class="model-basis"><strong>Preliminarus rezultatas. Skaičiuoklę dar tobuliname.</strong> Mokesčius ir įmokas skaičiuojame pagal 2026 m. tarifus. Paskirstymą grindžiame <a href="https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/">2026 m. gruodžio 22 d. Seimo priimtu 2027–2029 m. biudžetu</a>. Pagal 2027 m. planą parodome, kaip pasiskirstytų tokia pati suma. Faktinis 2026 m. lėšų panaudojimas gali skirtis. Duomenis tikrinome <time datetime="2026-12-23">2026 m. gruodžio 23 d.</time></p>
       <div class="method-grid">
         <details class="method-card current-calculation" id="tavo-skaiciavimas">
@@ -647,7 +645,7 @@
           <p>VSD ir PSD įmokas įvertiname pagal atlyginimą ant popieriaus. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
           <p>Į bendrą metinę sumą įtraukiame ir darbdavio už tave mokamą įmoką. Iš atlyginimo į rankas jos neatimame. Jei įmokai apskaičiuoti trūksta duomenų, ją gali įrašyti iš algalapio. Mėnesio sumą apvaliname iki centų ir dauginame iš 12. Abu siūlomi tarifai apima 1,31 % nedarbo draudimui ir 0,14 % nelaimingų atsitikimų draudimui. Į 1,77 % tarifą įeina ir po 0,16 % Garantiniam bei Ilgalaikio darbo išmokų fondams. Jei sutartis terminuota, taikoma kita rizikos grupė ar lengvata, įrašyk sumą iš algalapio.</p>
           <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines metines sumas.</p>
-          <p class="field-help" id="wage-help">Įrašyk, kiek kas mėnesį gauni į sąskaitą. Pradinę 1 100 € sumą gali pakeisti.</p>
+          <p class="field-help" id="wage-help">Pasirink „Į rankas“, jei įrašai sumą po mokesčių, arba „Ant popieriaus“, jei įrašai sumą prieš mokesčius.</p>
           <p class="field-help" id="wage-npd-help">Jei nežinai, skaičiuojame su įprastai taikomu metiniu NPD. Jei NPD keitėsi, tikslesniam įverčiui naudok algalapyje nurodytą sumą ant popieriaus.</p>
           <p class="field-help" id="disability-help">Įvesk mėnesius, už kuriuos priklausė didesnis NPD dėl negalios. Teisė paprastai pradedama taikyti nuo kito mėnesio. Abiejų kategorijų suma iki 12 mėnesių.</p>
           <p class="field-help" id="employer-help">Jei įrašysi darbdavio įmoką („Sodrai įm.“), naudosime šią sumą. Jei ji kinta, įrašyk mėnesio vidurkį.</p>
@@ -680,9 +678,9 @@
         </details>
         <details class="method-card" id="pirkiniu-metodika">
           <summary>PVM ir akcizai</summary>
-          <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar atskirai nurodytų pirkinių. Pavyzdžiui, jei iš 500 € išlaidų 100 € skiri degalams, prie maisto ir buitinių prekių įrašyk 400 €, o prie degalų – 100 €. Gamtines dujas įvesk atskirai.</p>
+          <p>Skiltyje „Maistas, buitis ir namų sąskaitos“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Daugiau pasirinkimų“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar atskirai nurodytų pirkinių. Pavyzdžiui, jei iš 500 € išlaidų 100 € skiri degalams, prie maisto ir buitinių prekių įrašyk 400 €, o prie degalų – 100 €. Gamtines dujas įvesk atskirai.</p>
           <p>Ženklu ≈ pažymime apytikslę sumą, kai pritaikome orientacinę kainą, vidutinį tarifą arba perskaičiuojame kiekį pagal apytikslį tankį.</p>
-          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Gryna pirkinių kaina be mokesčių“.</p>
+          <p>Iš sumokėtos kainos atimame PVM ir akcizą, jei jis taikomas. Likutį rodome eilutėje „Kaina be mokesčių“.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Degalų kiekį apskaičiuojame mėnesio išlaidas padaliję iš litro kainos. Gėrimų ir tabako išlaidas gauname kiekį padauginę iš vieneto kainos. Siūlomą kainą gali pakeisti. Pavyzdinis kiekis ar išlaidų suma į skaičiavimą nepatenka. Paspaudus „Baigta“, eilutė susiskleidžia. Norėdamas pataisyti duomenis, spustelėk ją dar kartą.</p>
@@ -719,7 +717,7 @@
           <p>Visiems degalams, gėrimams ir tabako gaminiams siūlome preliminarią kainą su mokesčiais. Įrašius savo kainą skaičiuojame pagal ją. Kiekio ir išlaidų pavyzdžiai rezultatui įtakos neturi.</p>
           <p>Degalams naudojame 2026 m. sausio–lapkričio kainas. Benzino ir dyzelino vidurkius paskelbė Lietuvos energetikos agentūra. Automobilių dujoms skaičiuojame 11 mėnesinių kainų vidurkį. Gruodis dar nepasibaigęs.</p>
           <p>Kitų prekių kainos yra pavyzdžiai. Rūkomojo tabako pakuotės kainą apskaičiavome prie 2025 m. kainos pridėję 2026 m. akcizo padidėjimą ir jo PVM.</p>
-          <p>Alui siūlome 5 %, stipriesiems gėrimams – 40 % stiprumą. Jį ir kainą gali pataisyti paspaudęs „Keisti“. „Sidras“ apima ir vyną iki 8,5 % imtinai, „Vynas“ – stipresnį nei 8,5 %. Vermutą, portveiną ir alų su lengvatiniu akcizu rasi skiltyje „Išsamus apskaičiavimas“.</p>
+          <p>Alui siūlome 5 %, stipriesiems gėrimams – 40 % stiprumą. Jį ir kainą gali pataisyti paspaudęs „Keisti“. „Sidras“ apima ir vyną iki 8,5 % imtinai, „Vynas“ – stipresnį nei 8,5 %. Vermutą, portveiną ir alų su lengvatiniu akcizu rasi skiltyje „Daugiau pasirinkimų“.</p>
           <p>Skaičiuojant pagal pakuotę, kainą dalijame iš joje esančių vienetų skaičiaus, tūrio ar svorio. Tarpiniams skaičiavimams naudojame nesuapvalintą vieneto kainą.</p>
           <p>Automobilių dujų litrus perskaičiuojame taikydami 0,53 kg/l tankį. Cigarečių akcizo vertybinę dalį preliminariai įvertiname pagal pirkimo kainą. Įstatyme naudojama didžiausia mažmeninė kaina.</p>
           <p>Gaiviuosius gėrimus skirstome pagal pridėtinį cukrų ir saldiklius. Šios grupės netinka sultims be priedų, pieno gėrimams ir koncentratams.</p>

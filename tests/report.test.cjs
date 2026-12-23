@@ -306,7 +306,7 @@ test('one annual total follows all purchases in preview, download, print and cop
   for (const output of [preview.innerHTML, await files[0].text(), printCopy.innerHTML, text]) {
     assert.equal(output.split('Iš viso per metus').length, 2);
     const visible = output.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
-    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Pilna pirkinių kaina (?:· )?10 200,00 € Gryna pirkinių kaina be mokesčių (?:· )?≈ 7 022,24 € Mokesčiai už pirkinius per metus (?:· )?≈ 3 177,76 €/u);
+    assert.match(visible, /Bešvinis benzinas.*Pirkiniai ir namų sąskaitos.*Iš viso per metus Pilna pirkinių kaina (?:· )?10 200,00 € Kaina be mokesčių (?:· )?≈ 7 022,24 € Mokesčiai už pirkinius per metus (?:· )?≈ 3 177,76 €/u);
     assert.equal(visible.split("Mokesčiai už pirkinius per metus").length, 2);
   }
 });
@@ -322,7 +322,7 @@ test('preview, print, HTML and copy show the current budget without rendering ob
   const text = dialog.find(element => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   for (const output of [preview.innerHTML, printCopy.innerHTML, text, await files[0].text()]) {
     assert.doesNotMatch(output, /2026 m. sausis–rugsėjis|Biudžeto priėmimas|Atlyginimas į rankas per metus|13 200 €|Paskirstoma mokesčių suma|Draudimo įmokos|Apie skaičiavimą/u);
-    assert.match(output, /Metodika ir šaltiniai/u);
+    assert.match(output, /Kaip skaičiuojame\?/u);
     assert.match(output, /8,23 €/u);
     assert.doesNotMatch(output, /Senas papunktis|2024 m\.|Išlaidų papunkčiai/u);
   }

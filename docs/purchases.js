@@ -36,7 +36,7 @@ function purchaseTotalRow(items) {
     name: "Iš viso per metus",
     amounts: [
       ["Pilna pirkinių kaina", purchaseAmount(paid, items.some(estimatedPrice))],
-      ["Gryna pirkinių kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
+      ["Kaina be mokesčių", purchaseAmount(net, items.some(estimatedNetPrice))],
     ],
     taxes: paid === null || net === null ? null : purchaseAmount(paid - net, items.some(estimatedNetPrice)),
     note: paid === null ? "Bendrai sumai apskaičiuoti trūksta bent vieno pirkinio kainos."
@@ -287,7 +287,7 @@ function purchaseTotalRow(items) {
   const productHelp = {
     diesel: "Šis tarifas skirtas įprastam kelių dyzelinui.",
     gas: "Suskystintų dujų akcizas nustatomas pagal svorį. Įvesk kiekį kilogramais.",
-    beer: "Stiprumą rasi ant etiketės. Jei alui taikomas sumažintas akcizas, skiltyje „Išsamus apskaičiavimas“ spausk „Visi pirkiniai“ ir pasirink alų su sumažintu tarifu.",
+    beer: "Stiprumą rasi ant etiketės. Jei alui taikomas sumažintas akcizas, skiltyje „Daugiau pasirinkimų“ spausk „Visi pirkiniai“ ir pasirink alų su sumažintu tarifu.",
     beerReduced: "Rinkis, jei žinai, kad šiai partijai taikomas sumažintas akcizas.",
     lightWine: "Natūralios fermentacijos gėrimai nuo daugiau kaip 1,2 % iki 8,5 % imtinai, pavyzdžiui, sidras.",
     wine: "Įprastas nefortifikuotas vynas arba kitas natūralios fermentacijos gėrimas.",

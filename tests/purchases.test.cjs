@@ -143,7 +143,7 @@ test('simple calculator has one optional standard VAT field, with refinements af
   const html = read('index.html');
   const form = html.slice(html.indexOf('<form id="tax-form"'), html.indexOf('</form>'));
   const [main, advanced] = form.split('<details id="advanced-settings">');
-  assert.match(advanced, /<summary>Išsamus apskaičiavimas<\/summary>/);
+  assert.match(advanced, /<summary>Daugiau pasirinkimų<\/summary>/);
   for (const id of ['wage-settings','child-relief','income-mode','expense-settings','vat-home','vat-12','vat-5']) {
     assert.ok(advanced.includes('id="' + id + '"'), id);
     assert.ok(!main.includes('id="' + id + '"'), id);
@@ -153,7 +153,7 @@ test('simple calculator has one optional standard VAT field, with refinements af
     ['food','petrol','diesel','gas','beer','cigarettes','']);
   assert.ok(advanced.includes('data-add="homeGas"'));
   assert.equal(form.match(/id="vat-standard"/g).length, 1);
-  assert.match(main, /<details [^>]+id="food-entry" data-category="food" hidden>[\s\S]*Maisto ir buitinės prekės[\s\S]*id="vat-standard"/);
+  assert.match(main, /<details [^>]+id="food-entry" data-category="food" hidden>[\s\S]*Maistas, buitis ir namų sąskaitos[\s\S]*id="vat-standard"/);
   assert.doesNotMatch(form, /type="submit"|Rodyti rezultatus/);
 });
 
