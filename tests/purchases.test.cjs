@@ -1077,3 +1077,32 @@ test('every 2027 excise product has a working editable price, even when only the
     assert.equal(f.result().netPrice,row.netPrice,key);
   }
 });
+
+test('development notice occurs once, inside the methodology rather than the result card', () => {
+  const page = read('index.html');
+  const notice = 'Preliminarus rezultatas. Skaičiuoklę dar tobuliname.';
+  const method = page.indexOf('<details class="method" id="metodika">');
+  assert.ok(method > 0);
+  assert.equal(page.split(notice).length,2);
+  assert.ok(page.indexOf(notice) > method && page.indexOf(notice) < page.indexOf('id="tavo-skaiciavimas"'));
+});
+
+test('one 10 ml bottle per month uses a single VAT-inclusive price and an excise per millilitre', () => {
+  const f = purchaseForm('liquid',2027);
+  const label = f.field('unit-price').parentElement.parentElement.children[0];
+  assert.equal(label.textContent,'1 ml kaina (įvertis)');
+  f.fill('quantity','10');
+  const item = f.result();
+  assert.equal(item.monthly.price,51);
+  assert.equal(item.estimatedTax,'vat');
+  assert.deepEqual([item.price,item.excise,item.vat,item.netPrice],[61200,46920,10621,3659]);
+  const note = f.methods().replace(/\s/gu,' ');
+  assert.match(note,/prognoze.*10 ml buteliukas.*51,00 € \(5,10 €\/ml\).*1,56 € iki 3,91 €.*39,10 € akcizo ir 8,85 € PVM.*3,05 €/);
+  f.fill('unit-price','5,50');
+  assert.equal(label.textContent,'1 ml kaina');
+  assert.equal(f.result().monthly.price,55);
+  assert.equal(f.result().excise,item.excise);
+  f.fill('unit-price','');
+  assert.equal(label.textContent,'1 ml kaina (įvertis)');
+  assert.equal(f.result().price,item.price);
+});

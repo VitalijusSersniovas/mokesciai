@@ -170,8 +170,8 @@ function purchaseTotalRow(items) {
     spirits: projectedExample("spirits", 40), cigarettes: projectedExample("cigarettes"),
     heated: projectedExample("heated"), tobacco: projectedExample("tobacco", 1, 2025),
     // The published estimate already includes the 2027 excise duty and VAT.
-    liquid: { price: 51, size: 10, unit: "ml", description: "10 ml buteliukas. 2027 m. kainos prognozė su mokesčiais",
-      source: {name: "LRT · Nacionalinės elektroninių cigarečių asociacijos įvertis", url: "https://www.lrt.lt/naujienos/verslas/4/3125117/finansu-viceministras-didesniais-akcizais-norima-atpratinti-zmones-nuo-zalingu-iprociu"} },
+    liquid: { price: 51, size: 10, unit: "ml",
+      source: {name: "LRT · Nacionalinės elektroninių cigarečių asociacijos prognozė", url: "https://www.lrt.lt/naujienos/verslas/4/3125117/finansu-viceministras-didesniais-akcizais-norima-atpratinti-zmones-nuo-zalingu-iprociu"} },
   };
 
   // The reduced rate concerns the tax, it does not determine the shelf price.
@@ -710,6 +710,10 @@ function purchaseTotalRow(items) {
         const key = product.value;
         if (key === "homeGas" && getRules().excise.homeGas) return gasPreview();
         const benchmark = getPriceExample(key, getYear());
+        if (key === "liquid") {
+          const estimated = benchmark && (usingSuggestedPrice || !unitPrice.input.value.trim());
+          unitPrice.label.textContent = estimated ? "1 ml kaina (įvertis)" : "1 ml kaina";
+        }
         unitPrice.input.placeholder = benchmark
           ? (key === "tobacco" ? exampleNumber : suggestedPrice).format(benchmark.price / benchmark.size)
           : "";
@@ -1038,6 +1042,25 @@ function purchaseTotalRow(items) {
       row.append(create("strong", {textContent:label + ". "}));
       if (sample) {
         seen.add(sample);
+        if (key === "liquid" && year === 2027) {
+          // The forecast is a VAT-inclusive retail example for one bottle.
+          // Use the same excise rate and VAT extraction as the purchase form.
+          row.id = "skyscio-kaina";
+          const rate = purchaseRules[year].excise.liquid;
+          const duty = toCents(rate * sample.size);
+          const vat = vatInPrice(sample.price, 21);
+          const net = toCents(sample.price) - duty - vat;
+          row.append("Remiamės ", create("a", {textContent:"LRT paskelbta Nacionalinės elektroninių cigarečių asociacijos prognoze", href:sample.source.url}),
+            ". 2027 m. " + sample.size + " ml buteliukas kainuotų apie " + money(toCents(sample.price)) +
+            " (" + money(toCents(sample.price / sample.size)) + "/ml). Pardavimo kaina gali skirtis. ",
+            "Nuo 2027 m. sausio 1 d. ",
+            create("a", {textContent:"akcizas", href:"https://www.vmi.lt/evmi/web/guest/akcizu-pakeitimai-nuo-2027-m"}),
+            " už 1 ml didėja nuo " + money(toCents(purchaseRules[year - 1].excise.liquid)) + " iki " + money(toCents(rate)) +
+            ". Į šio buteliuko kainą įeina " + money(duty) + " akcizo ir " + money(vat) +
+            " PVM. Kaina be šių mokesčių – " + money(net) + ".");
+          productList.append(row);
+          continue;
+        }
         if (sample.description) row.append(sample.description + ". ");
         if (sample.basePrice) row.append(sample.baseYear + " m. " + money(toCents(sample.basePrice)) + " → " + year + " m. ");
         const samplePrice = product.group === "fuel" ? suggestedPrice.format(sample.price) + " €" : money(toCents(sample.price));

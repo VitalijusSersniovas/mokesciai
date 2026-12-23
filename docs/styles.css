@@ -160,7 +160,6 @@ details[open]>summary::before { transform:rotate(45deg); margin-bottom:5px }
 .total-amount { margin:9px 0 7px; font-size:clamp(2.6rem,4.5vw,3.6rem); font-weight:750; line-height:1.07; letter-spacing:-.038em; font-variant-numeric:tabular-nums }
 #result-caption { color:var(--muted); font-size:.98rem }
 #daily-amount { white-space:nowrap; color:var(--ink); font-variant-numeric:tabular-nums }
-.notice { margin-top:9px; color:var(--muted); font-size:.875rem }
 .chart-row { display:grid; grid-template-columns:minmax(0,30%) minmax(0,1fr); align-items:center; gap:5% }
 .ring { width:100%; aspect-ratio:1; border-radius:50%; display:grid; place-items:center }
 .ring span { width:74%; aspect-ratio:1; background:white }
@@ -339,7 +338,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .report-buttons a { margin-left:0 }
   .report-buttons,.public-share-actions { gap:8px }
   .report-buttons .secondary-button,.public-share-actions .secondary-button { flex:1 1 144px }
-  .privacy,.field-help,.contrib-note,.notice { font-size:.875rem }
+  .privacy,.field-help,.contrib-note { font-size:.875rem }
 }
 @media (max-width:359px) {
   .purchase-row:not([open])>.purchase-line {
@@ -363,7 +362,7 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   .site-header,.hero,footer,#tax-form,.report-actions,.method,button { display:none }
   .workspace { display:block }
   .paper,.total-card { color:black; background:white; box-shadow:none }
-  .notice,#result-caption,#daily-amount { color:var(--ink) }
+  #result-caption,#daily-amount { color:var(--ink) }
   .budget-list>div,#purchase-results>li { break-inside:avoid }
 }
 
