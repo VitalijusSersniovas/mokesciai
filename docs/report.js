@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const brand = "Kur nukeliauja tavo mokesčiai?";
+  const brand = "Tavo mokesčiai per metus";
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis. Skaičiuoklę dar tobuliname.";
   const annualTaxHeading = data => data.includesEmployer
     ? "Tavo ir darbdavio mokesčiai bei įmokos per metus"
@@ -402,7 +402,6 @@
       preliminaryNotice,
       `Metiniai mokesčiai ir įmokos · ${data.total}`,
       resultCaveat(data),
-      data.wageEquivalent ? "Bendra metinė mokesčių ir įmokų suma prilygsta " + data.wageEquivalent + " atlyginimo " + (data.wageBasis || "ant popieriaus") + "." : "",
       ...data.rows.map(([label, amount]) => `${label} · ${amount}`),
       data.yearContext,
     ].filter(Boolean).join("\n");
@@ -639,7 +638,7 @@
       linkActions.append(copyLink, ...calculatorSocialPlatforms.map((platform) => makeCalculatorSocialLink(url, platform)));
       section.append(makeParagraph("Nuoroda atveria skaičiuoklę."), linkActions, linkField);
     }
-    const summary = selectableText(summaryText({ ...data, wageEquivalent: undefined }), "Mokesčių suvestinė dalijimuisi");
+    const summary = selectableText(summaryText(data), "Mokesčių suvestinė dalijimuisi");
     summary.hidden = true;
     const copySummary = makeButton("Kopijuoti mokesčių suvestinę");
     copySummary.addEventListener("click", () => copyText(summary, status, "Mokesčių suvestinė nukopijuota."));

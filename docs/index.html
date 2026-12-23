@@ -4,42 +4,42 @@
   <meta charset="utf-8">
   <meta name="author" content="Vitalijus Šeršniovas">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Preliminariai apskaičiuok 2027 m. mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
+  <meta name="description" content="Sužinok, kiek mokesčių ir įmokų sumoki per metus, ką už šią sumą galėjai įsigyti ir kur nukeliauja pinigai. Preliminarus 2027 m. skaičiavimas.">
   <link rel="canonical" href="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="lt_LT">
-  <meta property="og:site_name" content="Kur nukeliauja tavo mokesčiai?">
-  <meta property="og:title" content="Kur nukeliauja tavo mokesčiai?">
-  <meta property="og:description" content="Preliminariai apskaičiuok 2027 m. mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
+  <meta property="og:site_name" content="Tavo mokesčiai per metus">
+  <meta property="og:title" content="Tavo mokesčiai per metus">
+  <meta property="og:description" content="Sužinok, kiek mokesčių ir įmokų sumoki per metus, ką už šią sumą galėjai įsigyti ir kur nukeliauja pinigai. Preliminarus 2027 m. skaičiavimas.">
   <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/">
-  <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v5.jpg">
+  <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v6.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Kur nukeliauja tavo mokesčiai? Metinių mokesčių skaičiuoklė.">
+  <meta property="og:image:alt" content="Tavo mokesčiai per metus. Kiek sumoku? Ką galėjau įsigyti? Kur nukeliauja?">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
-  <title>Kur nukeliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223c">
-  <link rel="stylesheet" href="./basket.css?v=20261223c">
-  <script src="./tax-model.js?v=20261223c" defer></script>
-  <script src="./spending-data.js?v=20261223c" defer></script>
-  <script src="./insurance-spending.js?v=20261223c" defer></script>
-  <script src="./purchases.js?v=20261223c" defer></script>
-  <script src="./report.js?v=20261223c" defer></script>
-  <script src="./comparison.js?v=20261223c" defer></script>
-  <script src="./basket.js?v=20261223c" defer></script>
-  <script src="./basket-link.js?v=20261223c" defer></script>
-  <script src="./basket-ui.js?v=20261223c" defer></script>
-  <script src="./share-card.js?v=20261223c" defer></script>
-  <script src="./sharing.js?v=20261223c" defer></script>
-  <script src="./calculator.js?v=20261223c" defer></script>
+  <title>Tavo mokesčiai per metus</title>
+  <link rel="stylesheet" href="./styles.css?v=20261223d">
+  <link rel="stylesheet" href="./basket.css?v=20261223d">
+  <script src="./tax-model.js?v=20261223d" defer></script>
+  <script src="./spending-data.js?v=20261223d" defer></script>
+  <script src="./insurance-spending.js?v=20261223d" defer></script>
+  <script src="./purchases.js?v=20261223d" defer></script>
+  <script src="./report.js?v=20261223d" defer></script>
+  <script src="./comparison.js?v=20261223d" defer></script>
+  <script src="./basket.js?v=20261223d" defer></script>
+  <script src="./basket-link.js?v=20261223d" defer></script>
+  <script src="./basket-ui.js?v=20261223d" defer></script>
+  <script src="./share-card.js?v=20261223d" defer></script>
+  <script src="./sharing.js?v=20261223d" defer></script>
+  <script src="./calculator.js?v=20261223d" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="#skaiciuokle" aria-label="Kur nukeliauja tavo mokesčiai? Į pradžią">
+      <a class="wordmark" href="#skaiciuokle" aria-label="Tavo mokesčiai per metus. Į pradžią">
         <span class="brand-icon" aria-hidden="true">€</span> Mokesčių skaičiuoklė
       </a>
       <nav aria-label="Puslapio meniu">
@@ -50,8 +50,8 @@
 
   <main class="shell">
     <section class="hero" aria-labelledby="main-title">
-      <h1 id="main-title">Kur nukeliauja <em>tavo mokesčiai?</em></h1>
-      <p>Įrašyk mėnesio pajamas ir išlaidas. Rezultatai atsinaujins iškart.</p>
+      <h1 id="main-title">Tavo mokesčiai <em>per metus</em></h1>
+      <p>Kiek sumoki, ką už tai galėjai įsigyti ir kur nukeliauja tavo pinigai?</p>
     </section>
     <div class="workspace" id="skaiciuokle">
       <form id="tax-form" class="paper" novalidate>
@@ -149,9 +149,10 @@
               <button type="button" class="remove-purchase" id="remove-food" aria-label="Pašalinti maisto ir buitines prekes">Pašalinti</button>
               <div class="field">
                 <label for="vat-standard">Išlaidos per mėnesį</label>
-                <div class="money-field"><input id="vat-standard" inputmode="decimal" autocomplete="off" placeholder="Pvz., 500" aria-describedby="vat-help"><span aria-hidden="true">€</span></div>
+                <div class="money-field"><input id="vat-standard" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Pvz., 500" aria-describedby="vat-help"><span aria-hidden="true">€</span></div>
               </div>
               <p class="field-help" id="vat-help">Gali įtraukti ir namų sąskaitas su 21 % PVM, išskyrus dujas.</p>
+              <div class="purchase-finish"><button id="finish-food" type="button" class="finish-purchase">Baigta</button></div>
             </details>
           </div>
           <div class="choice-label">
@@ -169,7 +170,7 @@
         </section>
 
         <details id="advanced-settings">
-          <summary>Tikslesnis apskaičiavimas</summary>
+          <summary>Išsamus apskaičiavimas</summary>
           <div class="advanced-content">
             <div class="field income-choice">
               <label for="income-mode">Pajamų rūšis</label>
@@ -279,7 +280,6 @@
         <div class="total-card" id="tax-total-card">
           <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai ir įmokos per metus</h2><span class="result-period-label" id="result-period-label">2027 m.</span></div>
           <div class="total-amount" id="total-amount">—</div>
-          <p id="wage-equivalent" hidden>Tiek uždirbi į rankas per <strong id="wage-equivalent-value"></strong></p>
           <p id="result-caption"><span id="daily-label"></span> <strong id="daily-amount"></strong></p>
           <p class="notice">Preliminarus rezultatas. Skaičiuoklę dar tobuliname.</p>
         </div>
@@ -574,7 +574,6 @@
           <h3>Įmokos</h3>
           <p>VSD ir PSD įmokas įvertiname pagal atlyginimą ant popieriaus. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
           <p>Į bendrą metinę sumą įtraukiame ir darbdavio už tave mokamą įmoką. Iš atlyginimo į rankas jos neatimame. Jei įmokai apskaičiuoti trūksta duomenų, ją gali įrašyti iš algalapio. Mėnesio sumą apvaliname iki centų ir dauginame iš 12. Abu siūlomi tarifai apima 1,31 % nedarbo draudimui ir 0,14 % nelaimingų atsitikimų draudimui. Į 1,77 % tarifą įeina ir po 0,16 % Garantiniam bei Ilgalaikio darbo išmokų fondams. Jei sutartis terminuota, taikoma kita rizikos grupė ar lengvata, įrašyk sumą iš algalapio.</p>
-          <p>Metų mokesčius ir įmokas dalijame iš mėnesio atlyginimo į rankas. Taip gauname, kiek mėnesių reikėtų dirbti, kad gautum tokią sumą.</p>
           <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines metines sumas.</p>
           <p class="field-help" id="wage-help">Įrašyk, kiek kas mėnesį gauni į sąskaitą. Pradinę 1 100 € sumą gali pakeisti.</p>
           <p class="field-help" id="wage-npd-help">Jei nežinai, skaičiuojame su įprastai taikomu metiniu NPD. Jei NPD keitėsi, tikslesniam įverčiui naudok algalapyje nurodytą sumą ant popieriaus.</p>
@@ -612,12 +611,12 @@
         </details>
         <details class="method-card" id="pirkiniu-metodika">
           <summary>PVM ir akcizai</summary>
-          <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Tikslesnis apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar dukart to paties pirkinio. Jei prekė jau pateko į bendrą 21 % PVM sumą, pažymėk tai jos kortelėje. Gamtines dujas įvesk atskirai.</p>
+          <p>Skiltyje „Maisto ir buitinės prekės“ viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM. Skiltyje „Išsamus apskaičiavimas“ gali atskirti namų sąskaitas, pridėti gamtines dujas ir įrašyti išlaidas su lengvatiniu PVM. Neįtrauk nuomos, paskolų, taros užstato ar dukart to paties pirkinio. Jei prekė jau pateko į bendrą 21 % PVM sumą, pažymėk tai jos kortelėje. Gamtines dujas įvesk atskirai.</p>
           <p>Ženklas ≈ reiškia apytikslę sumą. Kiekį arba kainą įvertiname tik tada, kai jų nenurodei.</p>
           <p>Kainą be mokesčių gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
           <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Degalams naudojame penkių paskelbtų dienų kainų vidurkį su akcizo pokyčiu. Jį gali pakeisti savo kaina. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
-          <p>Įvedus išlaidas ir vieneto kainą, kiekį apskaičiuojame dalydami. Įvedus kiekį ir vieneto kainą, išlaidas apskaičiuojame daugindami. Jei vieneto kainą palieki tuščią, naudojame prie prekės nurodytą kainos orientyrą, kai toks yra.</p>
+          <p>Degalų kiekį apskaičiuojame mėnesio išlaidas padaliję iš litro kainos. Gėrimų ir tabako išlaidas gauname kiekį padauginę iš vieneto kainos. Siūlomą kainą gali pakeisti. Pavyzdinis kiekis ar išlaidų suma į skaičiavimą nepatenka. Paspaudus „Baigta“, eilutė susiskleidžia. Norėdamas pataisyti duomenis, spustelėk ją dar kartą.</p>
           <p>2027 m. įprastas PVM yra 21 %. Lengvatinius 12 % ir 5 % tarifus rinkis pagal čekį. Nuo sausio 1 d. taikome naujus alkoholio ir tabako akcizus.</p>
           <p>Saldintų gėrimų akcizai didėja liepos 1 d. Pusę metų taikome 7,40 arba 21 €/hl, kitą pusę – 14 arba 40 €/hl. Perkant vienodai kas mėnesį vidurkis yra 0,107 arba 0,305 €/l. Mažesnis tarifas taikomas ir gėrimams su saldikliais, kai cukraus yra iki 2,5 g/100 ml.</p>
           <p>Pagal sausio 1 d. numatytus tarifus benzino akcizas yra 0,586 €/l, kelių dyzelino – 0,631 €/l, automobilių dujų – 0,4571 €/kg. Siūlymo mažinti dyzelino ir dujų CO₂ dedamosios augimą neįtraukėme, nes patikros dieną dar laukta galutinio balsavimo.</p>
@@ -724,7 +723,7 @@
         <p>Lietuvos Respublikos Seimo narys</p>
       </div>
     </div>
-    <div class="shell footer-inner"><span>Kur nukeliauja tavo mokesčiai?</span><span>Rezultatai preliminarūs</span></div></footer>
+    <div class="shell footer-inner"><span>Tavo mokesčiai per metus</span><span>Rezultatai preliminarūs</span></div></footer>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6defc5f9c0554448a1b8657f87553349"}'></script>
 </body>

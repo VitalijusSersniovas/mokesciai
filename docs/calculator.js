@@ -7,7 +7,6 @@ const incomeMode = element("income-mode");
 const wageBasis = element("wage-basis");
 const wageInput = element("wages");
 const wageNpd = element("wage-npd");
-const wageMonthsFormat = new Intl.NumberFormat("lt-LT", { maximumFractionDigits: 1 });
 const reportHelp = element("report-help");
 const reportError = element("report-error");
 const staleResult = element("stale-result");
@@ -191,7 +190,10 @@ function showBlockedAction(field, message, action) {
 
 function showInvalidCalculation({field, message}) {
   resultCardSharing.reset();
-  const product = field.closest(".purchase-row")?.querySelector(".purchase-head select")?.selectedOptions[0]?.textContent;
+  const row = field.closest(".purchase-row");
+  const product = row?.querySelector(".purchase-head select")?.selectedOptions[0]?.textContent
+    || row?.querySelector(".purchase-kind input:checked + span")?.firstChild?.textContent
+    || row?.querySelector(".purchase-name")?.textContent;
   const label = field.labels?.[0]?.textContent.trim();
   const name = [product, message.includes("„" + label + "“") ? "" : label].filter(Boolean).join(" · ");
   const link = document.createElement("a");
@@ -207,7 +209,7 @@ function showInvalidCalculation({field, message}) {
 // text-field blur would recreate the button a visitor is about to press.
 const lastText = new WeakMap();
 function updateFromForm({target, type}) {
-  const text = target.tagName === "INPUT" && target.type !== "checkbox";
+  const text = target.tagName === "INPUT" && !["checkbox", "radio"].includes(target.type);
   if (!text && type === "input") return;
   if (text && type === "change" && lastText.get(target) === target.value) return;
   if (text) lastText.set(target, target.value);
@@ -561,13 +563,6 @@ function wageEstimate() {
       ? " Įvertis remiasi tolygiu atlyginimu. Jei prašei darbdavio GPM tarifą taikyti pagal sukauptas pajamas, naudok sumą ant popieriaus." : "");
 }
 
-function wageEquivalent(total) {
-  const months = result.mode === "wages" ? wageTaxMonths(total, result.enteredNet ?? result.net) : null;
-  if (months === null) return null;
-  const value = months > 0 && months < 0.05 ? "Mažiau nei 0,1" : wageMonthsFormat.format(months);
-  return { months, label: value + " mėn." };
-}
-
 function employerContext() {
   if (!result.employer) return "";
   return result.employer.cents == null ? "Darbdavio įmoka neįskaičiuota." : "Darbdavio įmoka įskaičiuota į bendrą sumą.";
@@ -743,9 +738,6 @@ function renderResult() {
   renderChart(lines, total);
   renderAnnualIncome();
   renderAllocation(totals);
-  const equivalent = wageEquivalent(total);
-  element("wage-equivalent").hidden = equivalent === null;
-  if (equivalent) element("wage-equivalent-value").textContent = equivalent.label;
   const baseDetails = element("tax-bases");
   baseDetails.hidden = !result.bases?.length;
   renderRows(element("tax-base-rows"), (result.bases ?? []).map(([label, cents]) => ({ label, cents })));
@@ -817,8 +809,6 @@ function reportData(includePurchases) {
   return {
     year: result.year,
     yearContext: resultYearContext(),
-    wageEquivalent: includePurchases ? wageEquivalent(total)?.label : undefined,
-    wageBasis: "į rankas",
     example: !!result.example,
     mode: result.caption,
     total: money(total),

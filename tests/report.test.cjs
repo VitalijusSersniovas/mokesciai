@@ -365,7 +365,7 @@ test('summary stays manually selectable if clipboard and device sharing fail', a
   const field = dialog.find((element) => element.tag === 'textarea');
   assert.equal(field.readOnly, true);
   assert.doesNotMatch(field.value, /Pavyzdys pagal numatytąjį atlyginimą/u);
-  assert.match(field.value, /Bendra metinė mokesčių ir įmokų suma prilygsta 5,8 mėn. atlyginimo ant popieriaus/u);
+  assert.doesNotMatch(field.value, /prilygsta|5,8 mėn/u);
   assert.match(field.value, /GPM · 67,50 €\nVSD · 32,40 €\nPSD · 0,10 €/u);
   assert.match(field.value, /Preliminarus skaičiavimas pagal įvestus duomenis\./u);
   assert.doesNotMatch(field.value, /https?:\/\//u);

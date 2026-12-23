@@ -1,4 +1,4 @@
-# Kur nukeliauja tavo mokesčiai?
+# Tavo mokesčiai per metus
 
 [Atidaryti skaičiuoklę](https://vitalijussersniovas.github.io/mokesciai/)
 
@@ -7,11 +7,12 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 ## Kaip skaityti rezultatą
 
 - Rezultatas atsinaujina automatiškai. Metinė suma rodoma vieną kartą virš trijų skirtukų „Kiek sumoku?“, „Ką galėjau įsigyti?“ ir „Kur nukeliauja?“. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
-- Pagrindiniame vaizde įrašyk mėnesio atlyginimą į rankas ir pasirink pirkinius. Skiltyje „Tikslesnis apskaičiavimas“ gali pasirinkti kitą pajamų rūšį, įrašyti atlyginimą ant popieriaus, patikslinti NPD, pensijų kaupimą, GPM lengvatą už vaikus ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
+- Pagrindiniame vaizde įrašyk mėnesio atlyginimą į rankas ir pasirink pirkinius. Skiltyje „Išsamus apskaičiavimas“ gali pasirinkti kitą pajamų rūšį, įrašyti atlyginimą ant popieriaus, patikslinti NPD, pensijų kaupimą, GPM lengvatą už vaikus ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
 - Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Pasirinkęs „Maisto ir buitinės prekės“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Jeigu akcizinė prekė pateko į tą pačią sumą, pažymėk tai jos kortelėje. PVM nuo tos pačios išlaidos skaičiuojamas vieną kartą.
+- Degalams nurodyk mėnesio išlaidas, gėrimams ir tabakui – kiekį. Pasirink rūšį, prireikus pakeisk vieneto kainą. „Baigta“ arba „Enter“ suskleidžia eilutę. Spustelėjus ją dar kartą galima keisti duomenis.
 - Prie kiekvieno pirkinio ir paslaugos rodome dvi metines sumas „Pilna kaina“ ir „Kaina be mokesčių“. Antrąją gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą. Bendros PVM ir akcizų sumos rodomos mokesčių suvestinėje.
 - Eilutėje „Iš viso per metus“ sudedame visų įvestų pirkinių ir paslaugų metines kainas centų tikslumu. Po abiem sumomis matomas jų skirtumas – metinis PVM ir akcizai. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
 - Išsamios ataskaitos priede kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą.
