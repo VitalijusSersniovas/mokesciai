@@ -430,13 +430,21 @@ function purchaseTotalRow(items) {
     const getRules = () => purchaseRules[getYear()];
     const choices = listElement.parentElement?.querySelector(".category-grid");
 
+    // The 21% group has one input, shared with the home-bill split in the calculator.
+    // It folds like a product, but the calculator accounts for its VAT only once.
+    const food = listElement.querySelector?.("#food-entry");
+    const standard = food?.querySelector("#vat-standard");
+    const foodCost = food?.querySelector("#food-cost");
+    const foodLine = food?.querySelector("summary");
+
     function showRow(row) {
       // Keep as many complete previous lines as fit above the editor and the next choices.
       if (choices) {
         const top = row.getBoundingClientRect().top;
-        const room = window.innerHeight - (choices.getBoundingClientRect().bottom - top) - (window.innerWidth <= 900 ? 108 : 30);
+        const room = window.innerHeight - (choices.getBoundingClientRect().bottom - top) - 30;
         let margin = 0;
         for (let prev = row.previousElementSibling; prev; prev = prev.previousElementSibling) {
+          if (prev.hidden) continue;
           const distance = top - prev.getBoundingClientRect().top;
           if (distance > room) break;
           margin = distance;
@@ -451,9 +459,35 @@ function purchaseTotalRow(items) {
 
     function foldOthers(active) {
       for (const item of rows) if (item !== active) item.fold();
+      if (food && food !== active) food.open = false;
     }
 
+    function editFood(focus = false) {
+      foldOthers(food);
+      if (food.hidden) listElement.append(food);
+      food.hidden = false;
+      food.open = true;
+      if (focus) {
+        standard.focus({preventScroll:true});
+        showRow(food);
+      }
+    }
+
+    foodLine?.addEventListener("click", event => {
+      event.preventDefault();
+      if (food.open) food.open = false;
+      else editFood(true);
+    });
+    food?.querySelector("#remove-food").addEventListener("click", () => {
+      food.open = false;
+      food.hidden = true;
+      standard.value = "";
+      notify();
+      choices.querySelector('[data-add="food"]').focus();
+    });
+
     function addPurchase(event, preset, source = addButton) {
+      if (preset === "food") return editFood(true);
       event?.preventDefault();
       const id = (otherOnly ? "other-purchase-" : "purchase-") + nextId;
       const row = create("details", { className: "purchase-row" });
@@ -462,7 +496,7 @@ function purchaseTotalRow(items) {
       const product = makeProductSelect(id + "-product", preset);
       const included = create("input", { type: "checkbox", id: id + "-included" });
       const includedLabel = create("label", { className: "check-field" });
-      includedLabel.append(included, create("span", { textContent: "Šią sumą jau įskaičiavau į įprastas išlaidas" }));
+      includedLabel.append(included, create("span", { textContent: "Jau įtraukiau į maisto ir buitinių prekių sumą" }));
       const gasQuantity = makeInput(id + "-gas-quantity", "Faktinis kiekis per mėnesį");
       const gasFixed = makeInput(id + "-gas-fixed", "Pastovus mokestis per mėnesį", {currency:true});
       gasFixed.input.setAttribute("data-gas-fee", "");
@@ -653,7 +687,7 @@ function purchaseTotalRow(items) {
         const key = product.input.value;
         const service = services[key];
         const rules = getRules();
-        includedLabel.hidden = !key || !!service || key === "other";
+        entry.updateIncluded(!food || !!standard.value.trim());
         fields.hidden = !key;
         priceExampleAmount.hidden = false;
         editPrice.hidden = key !== "homeGas" && !getPriceExample(key, getYear());
@@ -777,6 +811,11 @@ function purchaseTotalRow(items) {
           if (monthlyTaxes.hidden) return;
           const part = cents => money(Math.round(cents / purchaseMonthsPerYear));
           monthlyTaxes.textContent = "Iš " + part(item.price) + " mokesčiams tenka ≈ " + part(item.price - item.netPrice);
+        },
+        updateIncluded(hasGroup) {
+          const key = product.input.value;
+          if (food?.hidden) included.checked = false;
+          includedLabel.hidden = (!hasGroup && !included.checked) || !key || !!services[key] || key === "other";
         },
         // A category click or auto-filled unit price is not a purchase yet.
         hasEntry() {
@@ -968,7 +1007,7 @@ function purchaseTotalRow(items) {
         rows.splice(index, 1);
         row.remove();
         notify();
-        const fallback = source.hidden ? listElement.parentElement.querySelector("[data-add]") : source;
+        const fallback = source.hidden || source.closest?.("details:not([open])") ? choices.querySelector("[data-add]") : source;
         (rows[index]?.focus ?? fallback).focus();
       });
       line.addEventListener("click", event => {
@@ -996,10 +1035,26 @@ function purchaseTotalRow(items) {
     addButton.addEventListener("click", addPurchase);
     return {
       add: (key, source) => addPurchase(null, key, source),
-      expand: row => rows.find(entry => entry.row === row)?.expand(),
-      clear() { rows.length = 0; listElement.replaceChildren(); },
-      read({skipUnused = false} = {}) {
+      expand: row => row === food ? editFood() : rows.find(entry => entry.row === row)?.expand(),
+      clear() {
+        rows.length = 0;
+        listElement.replaceChildren();
+        if (food) {
+          standard.value = "";
+          foodCost.textContent = "";
+          food.hidden = true;
+          food.open = false;
+          listElement.append(food);
+        }
+      },
+      read({skipUnused = false, daily} = {}) {
         const items = [];
+        if (food) {
+          const entered = !!standard.value.trim();
+          if (entered) food.hidden = false;
+          foodCost.textContent = entered ? money(daily / purchaseMonthsPerYear) : "Neįvesta";
+          for (const entry of rows) entry.updateIncluded(entered);
+        }
         for (const entry of rows) if (entry.row.open) entry.preview(null);
         for (const entry of rows) {
           if (skipUnused && !entry.hasEntry()) continue;

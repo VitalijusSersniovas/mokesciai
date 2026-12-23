@@ -59,22 +59,6 @@ function installBasket(invalidate) {
   let catalog = new Map(), totals = {total:0};
   let summary, customIndex = 0, expanded = false;
   const cards = new Map(), lines = new Map();
-  const active = () => !get("basket-panel").hidden;
-
-  function setMode(basket) {
-    invalidate();
-    get("basket-panel").hidden = !basket;
-    get("individual-panel").hidden = basket;
-    get("mode-basket").setAttribute("aria-pressed", String(basket));
-    get("mode-individual").setAttribute("aria-pressed", String(!basket));
-    get("basket-intro").textContent = basket
-      ? intro()
-      : "Kiekvienai prekei skiriama visa suma.";
-    get("comparison-total").textContent = basket ? money(totals.total) : roundedMoney(totals.total);
-    updateShareAction();
-  }
-  get("mode-basket").addEventListener("click", () => { if (!active()) setMode(true); });
-  get("mode-individual").addEventListener("click", () => { if (active()) setMode(false); });
 
   function showReceipt() {
     get("basket-title").focus({preventScroll:true});
@@ -98,7 +82,7 @@ function installBasket(invalidate) {
   });
 
   function updateShareAction() {
-    get("share-toggle").hidden = !get("panel-basket").hidden && active() && !get("share-basket").disabled;
+    get("share-toggle").hidden = !get("panel-basket").hidden && !get("share-basket").disabled;
   }
 
   function thumbnail(p) {
@@ -234,7 +218,7 @@ function installBasket(invalidate) {
     receipt.append(item);
     return {item, update(qty,cents) {
       controls.update();
-      formula.textContent = basketQty(p, qty) + " × " + basketUnitPrice(p);
+      formula.textContent = basketQty(p, qty) + (qty > 1 ? " × " + basketUnitPrice(p) : "");
       total.textContent = money(cents);
     }};
   }
@@ -242,7 +226,7 @@ function installBasket(invalidate) {
   function render() {
     summary = basketSummary(totals, catalog, amounts);
     const {spent, total, left, items} = summary;
-    if (active()) get("basket-intro").textContent = intro();
+    get("basket-intro").textContent = intro();
     get("basket-title").textContent = automatic ? "Siūlomas krepšelis" : "Mano krepšelis";
     get("basket-panel").classList.toggle("editing", editing);
     get("basket-manual").textContent = editing ? "Baigti keisti" : "Keisti krepšelį";
@@ -279,7 +263,7 @@ function installBasket(invalidate) {
     get("share-basket").disabled = !spent || over;
     updateShareAction();
     const canPick = basketProducts(catalog, theme).some(p => basketMaxQty(p, total) > 0);
-    get("basket-auto").disabled = get("basket-surprise").disabled = !canPick;
+    get("basket-auto").disabled = !canPick;
     get("basket-advice").textContent = !total ? "Pirmiausia įvesk pajamas arba išlaidas."
       : !canPick ? "Šios grupės prekėms sumos neužtenka. Pasirink kitą grupę arba pridėk savo pirkinį." : "";
   }
@@ -298,8 +282,8 @@ function installBasket(invalidate) {
   }
   let lastTheme = theme;
 
-  function suggest(random) {
-    const next = basketSuggestion(catalog, totals.total, theme, amounts, random);
+  function suggest() {
+    const next = basketSuggestion(catalog, totals.total, theme, amounts);
     if (!next.size) return;
     if (automatic && amounts.size === next.size && [...next].every(([id,qty]) => amounts.get(id) === qty)) {
       get("basket-advice").textContent = "Kitam deriniui sumos neužtenka. Pasirink kitą grupę.";
@@ -309,8 +293,7 @@ function installBasket(invalidate) {
     if (editing) setEditing(false);
     showReceipt();
   }
-  get("basket-auto").addEventListener("click", () => suggest(null));
-  get("basket-surprise").addEventListener("click", () => suggest(Math.random));
+  get("basket-auto").addEventListener("click", suggest);
   get("basket-fit").addEventListener("click", () => {
     replace(fitBasket(catalog, totals.total, amounts), false);
     if (amounts.size) showReceipt();
@@ -368,9 +351,7 @@ function installBasket(invalidate) {
   }
 
   return {
-    active,
-    show: () => { if (!active()) setMode(true); },
-    edit: () => { if (!active()) setMode(true); setEditing(true); showReceipt(); },
+    edit: () => { setEditing(true); showReceipt(); },
     snapshot: () => basketSnapshot(summary),
     link: (url, year, example, warnings, voice) => sharedBasketUrl(url, summary, year, example, warnings, voice),
     clear() {
@@ -394,7 +375,6 @@ function installBasket(invalidate) {
       expanded = false;
       customName.value = customPrice.value = "";
       get("basket-custom").open = false;
-      setMode(true);
     },
     update(next) {
       const lastBudget = totals.total;
@@ -412,7 +392,6 @@ function installBasket(invalidate) {
       receipt.replaceChildren();
       buildCatalog();
       render();
-      if (active()) get("comparison-total").textContent = money(totals.total);
     },
   };
 }

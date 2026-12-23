@@ -136,12 +136,82 @@ function purchaseForm(product = 'petrol', initialYear = 2025, preset) {
   return { list, editor, field, fill, choose, chooseBasis, setYear, result, methods, entered: () => editor.read({skipUnused:true}), summary: () => ctx.purchaseResultRow(result()) };
 }
 
+test('simple calculator has one optional standard VAT field, with refinements after the six choices', () => {
+  const html = read('index.html');
+  const form = html.slice(html.indexOf('<form id="tax-form"'), html.indexOf('</form>'));
+  const [main, advanced] = form.split('<details id="advanced-settings">');
+  assert.match(advanced, /<summary>Tikslesnis apskaičiavimas<\/summary>/);
+  for (const id of ['wage-settings','child-relief','income-mode','expense-settings','vat-home','vat-12','vat-5']) {
+    assert.ok(advanced.includes('id="' + id + '"'), id);
+    assert.ok(!main.includes('id="' + id + '"'), id);
+  }
+  assert.match(main, /id="wages"/);
+  assert.deepEqual([...main.matchAll(/data-add="([^"]*)"/g)].map(m=>m[1]),
+    ['food','petrol','diesel','beer','cigarettes','']);
+  assert.ok(advanced.includes('data-add="homeGas"'));
+  assert.equal(form.match(/id="vat-standard"/g).length, 1);
+  assert.match(main, /<details [^>]+id="food-entry" hidden>[\s\S]*Maisto ir buitinės prekės[\s\S]*id="vat-standard"/);
+  assert.doesNotMatch(form, /type="submit"|Rodyti rezultatus/);
+});
+
+test('one annual result and three tabs open directly on the selected content', () => {
+  const html = read('index.html');
+  assert.equal(html.match(/id="total-amount"/g).length, 1);
+  assert.deepEqual([...html.matchAll(/role="tab" id="tab-([a-z]+)"/g)].map(m=>m[1]), ['sum','basket','areas']);
+  assert.deepEqual([...html.matchAll(/id="panel-([a-z]+)" class="result-panel"/g)].map(m=>m[1]), ['sum','basket','areas']);
+  assert.doesNotMatch(html, /Po vieną prekę|Nustebink mane|value="individual"/);
+  for (const id of ['mode-individual','mode-basket','individual-panel','comparison-total','comparison-caption','basket-surprise','prepare-share-card','live-total']) {
+    for (const file of ['index.html','calculator.js','sharing.js','basket-ui.js','comparison.js']) {
+      assert.ok(!read(file).includes('"' + id + '"'), file + ': ' + id);
+    }
+  }
+  for (const id of ['basket-manual','basket-auto','basket-custom','share-basket','share-purchases']) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+});
+
+test('reopening the food group reuses the same amount and keeps it out of excise rows', () => {
+  const ctx = {
+    window: { matchMedia: () => ({ matches:true }) },
+    document: { createElement: tag => new TestElement(tag) },
+    Event: class { constructor(type) { this.type = type; } },
+  };
+  vm.runInNewContext(require('./fixtures/fuel-week.cjs')() + '\n' + read('purchases.js'), ctx);
+  const list = new TestElement('div'), add = new TestElement('button');
+  const food = new TestElement('details'), line = new TestElement('summary');
+  const amount = new TestElement('input'), cost = new TestElement('strong'), remove = new TestElement('button');
+  food.hidden = true;
+  food.querySelector = selector => ({summary:line, '#vat-standard':amount, '#food-cost':cost, '#remove-food':remove})[selector];
+  list.querySelector = selector => selector === '#food-entry' ? food : null;
+  const editor = ctx.window.createPurchaseEditor(list, add, () => null, assert.fail, false, () => 2027);
+  const readItems = daily => editor.read({skipUnused:true, daily});
+  editor.add('food');
+  amount.value = '500';
+  editor.add('food');
+  assert.equal(list.children.length, 1);
+  assert.ok(amount.focused);
+  assert.equal(readItems(600000).length, 0);
+  assert.equal(cost.textContent.replace(/\s/g, ' '), '500,00 €');
+  editor.add('diesel');
+  assert.ok(!food.open && list.children[1].open);
+  const included = list.find('purchase-1-included');
+  assert.ok(!included.parentElement.hidden);
+  line.dispatchEvent({type:'click',preventDefault() {}});
+  assert.ok(food.open && !list.children[1].open);
+  assert.equal(amount.value, '500');
+  editor.clear();
+  assert.ok(food.hidden && !food.open);
+  assert.equal(amount.value, '');
+  assert.equal(readItems(0).length, 0);
+});
+
 test('adding six purchases keeps earlier entries above the choices and only scrolls to the new row', () => {
   const html = read('index.html');
   const choices = html.indexOf('class="category-grid"');
   assert.ok(html.indexOf('id="purchase-list"') >= 0);
-  assert.ok(html.indexOf('id="purchase-list"') < html.indexOf('id="add-purchase"'));
-  assert.ok(html.indexOf('id="add-purchase"') < choices);
+  assert.ok(html.indexOf('id="purchase-list"') < choices);
+  assert.ok(choices < html.indexOf('id="advanced-settings"'));
+  assert.ok(html.indexOf('id="advanced-settings"') < html.indexOf('id="add-purchase"'));
   const form = purchaseForm('', 2026, 'diesel');
   const items = [
     ['diesel', 'price', '300'], ['beer', 'quantity', '10'], ['petrol', 'price', '75'],

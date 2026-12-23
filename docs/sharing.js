@@ -89,7 +89,6 @@ function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "
 
 function installResultCardSharing(readResult, chooseShare) {
   const get = id => document.getElementById(id);
-  const prepare = get("prepare-share-card");
   const basketButton = get("share-basket");
   const ready = get("share-card-ready");
   const download = get("share-card-download");
@@ -192,32 +191,27 @@ function installResultCardSharing(readResult, chooseShare) {
     kind = selection;
     const data = readResult(kind);
     if (!data) return;
-    const basket = !!data.basket;
-    if (!basket && !data.comparison?.items.length) return reset();
+    if (!data.basket) return reset();
     reset(!scroll);
     const phrase = "galėjau įsigyti";
-    const allItems = basket && layout.value !== "album";
-    get("basket-share-links").hidden = !basket;
-    get("share-image-choices").hidden = !basket || data.basket.items.length <= 5;
+    const allItems = layout.value !== "album";
+    get("basket-share-links").hidden = false;
+    get("share-image-choices").hidden = data.basket.items.length <= 5;
     const currentRevision = revision;
     const current = () => revision === currentRevision;
-    pendingButton = basket ? basketButton : prepare;
+    pendingButton = basketButton;
     pendingButton.disabled = true;
     status.textContent = "Ruošiamas įrašas…";
     try {
-      const images = basket ? await window.makeBasketCards({...data, phrase, allItems}, current)
-        : [await window.makeTaxShareCard({...data, phrase})];
+      const images = await window.makeBasketCards({...data, phrase, allItems}, current);
       if (!current()) return;
       pictures = images;
-      filename = basket ? "mano-krepselis" : "mano-mokesciu-rezultatas";
-      if (basket) {
-        prepared = {data,phrase};
-        updateLink();
-      } else caption.value = shareCardText(data, phrase);
+      filename = "mano-krepselis";
+      prepared = {data,phrase};
+      updateLink();
       copy.disabled = false;
       copyImage.hidden = typeof ClipboardItem !== "function" || !navigator.clipboard?.write;
-      preview.alt = basket ? "Mano krepšelis su kiekiais, kainomis ir metine mokesčių suma" :
-        "Įrašo paveikslėlis su metine suma ir pasirinktais palyginimais";
+      preview.alt = "Mano krepšelis su kiekiais, kainomis ir metine mokesčių suma";
       showPage(0);
       if (pictures.length > 1) {
         gallery.hidden = false;
@@ -241,13 +235,12 @@ function installResultCardSharing(readResult, chooseShare) {
       }
       get("share-card-how").textContent = pictures.length > 1
         ? "Pridėk visas korteles prie vieno įrašo." : "Prie įrašo pridėk paveikslėlį ir nukopijuotą tekstą.";
-      get("share-privacy").textContent = basket ? "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas."
-        : "Viešinsi pažymėtus palyginimus ir mokesčių sumą.";
+      get("share-privacy").textContent = "Viešinsi pirkinius ir mokesčių sumas. Atlyginimas nerodomas.";
       if (data.purchasesOnly) {
         get("share-privacy").textContent = "Matysis tik metinis pirkinių PVM ir akcizai bei siūlomi pirkiniai.";
         preview.alt = "Ką galėjau įsigyti vien už pirkinių PVM ir akcizus";
       }
-      get("edit-basket").hidden = !basket || !!data.purchasesOnly;
+      get("edit-basket").hidden = !!data.purchasesOnly;
       ready.hidden = false;
       if (scroll) {
         if (!chooseShare) {
@@ -271,7 +264,6 @@ function installResultCardSharing(readResult, chooseShare) {
     }
   }
 
-  prepare.addEventListener("click", () => chooseShare ? chooseShare("individual") : createPreview(true));
   basketButton.addEventListener("click", () => chooseShare ? chooseShare("basket") : createPreview(true));
   layout.addEventListener("change", () => createPreview(false));
   get("share-previous").addEventListener("click", () => showPage(page-1));

@@ -6,18 +6,18 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 ## Kaip skaityti rezultatą
 
-- Rezultatas atsinaujina keičiant įvestas sumas. Telefone metinė suma rodoma kartu su mygtuku „Rodyti rezultatus“. Trys kortelės leidžia peržiūrėti mokesčius, jų paskirstymą ir palyginimus. Atlyginimo atveju bendra suma palyginama su atlyginimu į rankas. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
+- Rezultatas atsinaujina automatiškai. Metinė suma rodoma vieną kartą virš trijų skirtukų „Kiek sumoku?“, „Ką galėjau įsigyti?“ ir „Kur nukeliauja?“. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
+- Pagrindiniame vaizde įrašyk mėnesio atlyginimą į rankas ir pasirink pirkinius. Skiltyje „Tikslesnis apskaičiavimas“ gali pasirinkti kitą pajamų rūšį, įrašyti atlyginimą ant popieriaus, patikslinti NPD, pensijų kaupimą, GPM lengvatą už vaikus ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
 - Skiltyje „Kur nukeliauja?“ iš pradžių rodomos penkios didžiausios sritys. Išskleidus matomos visos dešimt. Juostų ilgiai lyginami su didžiausia suma. Draudimo ir darbdavio įmokos pateikiamos atskirai.
 
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
-- Įprastus 21 % PVM pirkinius galima suvesti viena suma. Jeigu akcizinė prekė pateko į tą pačią sumą, pažymėk tai jos kortelėje. PVM nuo tos pačios išlaidos skaičiuojamas vieną kartą.
+- Pasirinkęs „Maisto ir buitinės prekės“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Jeigu akcizinė prekė pateko į tą pačią sumą, pažymėk tai jos kortelėje. PVM nuo tos pačios išlaidos skaičiuojamas vieną kartą.
 - Prie kiekvieno pirkinio ir paslaugos rodome dvi metines sumas „Pilna kaina“ ir „Kaina be mokesčių“. Antrąją gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą. Bendros PVM ir akcizų sumos rodomos mokesčių suvestinėje.
 - Eilutėje „Iš viso per metus“ sudedame visų įvestų pirkinių ir paslaugų metines kainas centų tikslumu. Po abiem sumomis matomas jų skirtumas – metinis PVM ir akcizai. Ženklas ≈ reiškia, kad bent viena tos sumos dalis apytikslė. Jei trūksta kainos, dalinės sumos kaip visos nerodome.
-- Pasirinkus „Po vieną prekę“ kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą. Rodoma, kiek pilnų vienetų įmanoma įsigyti.
-- Įrašui galima pažymėti 1–4 palyginimus. Paveikslėlis ir tekstas kuriami naršyklėje. Juose pateikiama metinė suma, pasirinkti kiekiai ir paaiškinimai. Pasirinkto kuro kiekis priklauso nuo įvestos litro kainos. Savo įrašą lankytojas skelbia pats.
+- Išsamios ataskaitos priede kiekvienam palyginimui skiriama visa metinė suma. Litrų kainą iš įvestų degalų perkeliame ir į 50 litrų bako palyginimą.
 - GPM dalis savivaldybėms paskirstoma pagal savivaldybių, likę mokesčiai pagal valstybės biudžeto planą. VSD, PSD ir darbdavio įmoka apskaitomi atskirai. Gynybos fondo suma yra papildomas paaiškinimas. Įstaigų palyginimai yra šalies vidurkiai vienam gyventojui.
 - Puslapyje rodoma suapvalinta suma. Ataskaitoje palikti centai. Šie įverčiai netinka mokesčių deklaracijai.
-- Pasirinkus „Dalytis šiuo palyginimu“ po pirkinių sumomis, rodomas atskiras krepšelis vien už metinį PVM ir akcizus. Nuorodoje pateikiama ši suma ir iki trijų siūlomų pirkinių. Atlyginimo, darbdavio įmokos ir įvestų išlaidų sąrašo joje nėra.
+- Po pirkinių sumomis išskleidus „Ką galėjau įsigyti vien už pirkinių mokesčius?“ rodomas atskiras krepšelis vien už metinį PVM ir akcizus. Juo galima dalytis. Nuorodoje pateikiama ši suma ir iki trijų siūlomų pirkinių. Atlyginimo, darbdavio įmokos ir įvestų išlaidų sąrašo joje nėra.
 - Dalijimosi lange galima rinktis, kuo dalytis. Ataskaitos lange galima įtraukti ar praleisti kainų ir įstaigų palyginimus.
 
 ## Buitinės gamtinės dujos
@@ -28,7 +28,7 @@ Keičiant tarifus, patikrink `gasPlans2027` ir `mwhPerCube` faile `docs/purchase
 
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
-Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią. Kataloge yra 47 prekių ir paslaugų palyginimai. Dalis jų remiasi konkrečiais pasiūlymais ar pavyzdiniais skaičiavimais. Tarkime, maisto rinkinys apima šešis produktus 52 savaitėms, o šildymo sezono įvertis remiasi šešiomis vienodo dydžio sąskaitomis. Kainų šaltiniai ir prielaidos nurodyti metodikoje.
+Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią. Kataloge yra 47 prekių ir paslaugų palyginimai. Dalis jų remiasi konkrečiais pasiūlymais ar pavyzdiniais skaičiavimais. Tarkime, maisto rinkinys apima šešis produktus 52 savaitėms, o šildymo sezono įvertis remiasi šešiomis vienodo dydžio sąskaitomis. Kainų šaltiniai ir prielaidos nurodyti metodikoje.
 
 Pasirinkus „Keisti krepšelį“ ir pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 382,81 €, likutis 4,12 €.
 
