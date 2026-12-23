@@ -8,7 +8,7 @@ const read = file => readFileSync(new URL('../docs/' + file, import.meta.url), '
 const model = read('tax-model.js');
 const prices = fuelRows(model);
 const code = [model,read('comparison.js'),read('spending-data.js'),read('insurance-spending.js')].join('\n');
-const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel})');
+const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,modelFuel,fuelFor2027})');
 
 test('published five-day prices are chronological and used for fuel cards and tanks', () => {
   const last = prices.at(-1)[0];
@@ -17,9 +17,12 @@ test('published five-day prices are chronological and used for fuel cards and ta
   assert.equal(api.currentFuel.date,last);
   const avg = i => Math.round(prices.reduce((s,d)=>s+d[i],0)/5);
   assert.equal(api.currentFuel.euroPerLitre.gas,avg(3)/1000);
-  assert.equal(api.referencePrices.find(p=>p.label==='Benzinas').cents,avg(1)/10);
-  assert.equal(api.referencePrices.find(p=>p.label==='Dyzelinas').cents,avg(2)/10);
-  assert.equal(api.pricedComparisons()[0].cents,avg(2)*5);
+  const adjusted=(column,difference)=>Math.round(prices.reduce((s,d)=>s+d[column]+
+    (d[0]<'2027-01-01' ? difference * 1.21 : 0),0)/5);
+  assert.equal(api.modelFuel.euroPerLitre.gas,adjusted(3,86.2*0.53)/1000);
+  assert.equal(api.referencePrices.find(p=>p.label==='Benzinas').cents,adjusted(1,24)/10);
+  assert.equal(api.referencePrices.find(p=>p.label==='Dyzelinas').cents,adjusted(2,77.4)/10);
+  assert.equal(api.pricedComparisons()[0].cents,adjusted(2,77.4)*5);
 });
 test('refresh reads the average for each fuel, rejects missing prices and foreign links', () => {
   const link='https://www.ena.lt/Naujiena/kdk-20261215/';
@@ -47,22 +50,26 @@ test('personal petrol tank uses a weighted price and the same 50 litres in the c
   assert.equal(items.find(i=>i.label==='Benzinas').cents,170);
   assert.equal(items[0].source.url,'');
 });
-test('official annual branch totals and personal allocation balance in cents', () => {
+test('estimated 2027 annual branch totals and personal allocation balance in cents', () => {
   const plan=api.currentBudget;
-  assert.equal(plan.year,2026);
+  assert.equal(plan.year,2027);
+  assert.equal(plan.total,27988830);
+  assert.equal(plan.municipalTotal,7816993);
+  assert.equal(plan.adopted,'2026-12-22');
+  assert.equal(plan.allocation,'estimated');
   assert.equal(api.validateBudget(plan),plan);
   const b=api.personalBudget({total:820673,vsd:248209,psd:138378,gpm:275912,excise:33216});
-  assert.equal(b.state,297699);
-  assert.equal(b.municipal,136387);
+  assert.equal(b.state,297050);
+  assert.equal(b.municipal,137036);
   assert.equal(b.taxes,434086);
-  assert.equal(b.defence,8175);
+  assert.equal(b.defence,8308);
   assert.equal(b.areas.reduce((s,a)=>s+a.cents,0)+b.insuranceCents,820673);
   assert.ok(b.areas.every((a,i)=>a.cents===a.state+a.municipal && (!i||a.cents<=b.areas[i-1].cents)));
-  for(const overrides of [{status:'draft'},{year:2027},{total:1},{municipalTotal:1},{areas:plan.areas.slice(1)}]) {
+  for(const overrides of [{status:'draft'},{year:2028},{allocation:'official'},{annex:''},{adopted:''},{total:1},{municipalTotal:1},{areas:plan.areas.slice(1)}]) {
     assert.throws(()=>api.validateBudget({...plan,...overrides}));
   }
 });
-test('2026 funds have separate plan proportions, while institutions are per-resident comparisons', () => {
+test('2026 funds retain historical plan proportions, 2027 institutions are per-resident comparisons', () => {
   const [v,p]=api.buildInsuranceBreakdown({mode:'wages',fixed:true,year:2026});
   assert.deepEqual(Array.from(v.rows, r=>r.cents),[7887,731,593,555,177,57]);
   assert.deepEqual(Array.from(p.rows, r=>r.cents),[7336,1989,560,115]);
@@ -70,5 +77,38 @@ test('2026 funds have separate plan proportions, while institutions are per-resi
   assert.equal(examples[0].name,'LRT');
   assert.match(examples[0].annual,/27,54/);
   assert.match(examples[1].name,/112/);
-  assert.ok(examples.every(r=>r.source.includes('2026') && /^https:/.test(r.url)));
+  assert.ok(examples.every(r=>r.source.includes('2027') && /^https:/.test(r.url)));
+});
+
+test('2027 fuel observations never get a second excise adjustment, even across New Year', () => {
+  const rows = [['2026-12-31', 1700, 2100, 1000, 'old'], ['2027-01-02', 1710, 2160, 1020, 'new']];
+  const mixed = api.fuelFor2027(rows);
+  assert.deepEqual({...mixed.euroPerLitre}, { petrol: 1.720, diesel: 2.177, gas: 1.038 });
+  const current = api.fuelFor2027(rows.slice(1));
+  assert.equal(current.projected, false);
+  assert.deepEqual({...current.euroPerLitre}, { petrol: 1.71, diesel: 2.16, gas: 1.02 });
+});
+
+test('2027 social funds are distinct and the earmarked part only appears once', () => {
+  const [v,p] = api.buildInsuranceBreakdown({mode:'wages',fixed:true,year:2027});
+  assert.deepEqual(Array.from(v.rows, r=>r.cents),[7875,691,618,591,169,56]);
+  assert.deepEqual(Array.from(p.rows, r=>r.cents),[7473,2001,409,117]);
+  assert.match(p.sourceName,/2027.*projekto/);
+  const [employee] = api.buildInsuranceBreakdown({mode:'self',vsd:1252,psd:698,year:2027});
+  assert.deepEqual(Array.from(employee.rows, r=>r.cents), [872,199,181]);
+  const b = api.personalBudget({total:838693,employer:34716,vsd:245537,psd:136889,gpm:258733,excise:37860});
+  assert.equal(b.defence,8355);
+  assert.equal(b.taxes,421551);
+  assert.equal(b.areas.reduce((s,r)=>s+r.cents,0)+b.insuranceCents+b.employerCents,838693);
+  assert.equal(b.areas.reduce((s,r)=>s+r.municipal,0),b.municipal);
+  assert.equal(b.areas.reduce((s,r)=>s+r.state,0),b.state);
+  assert.equal(b.areas[0].id,'GF09');
+  assert.match(b.method,/2026 m. gruodžio 22/);
+  const weights = new Map(api.currentBudget.areas.map(([id,,amount])=>[id,amount]));
+  assert.equal(weights.get('GF05')+weights.get('GF06'),695999);
+  assert.equal(weights.get('GF02'),4826660);
+  assert.equal(weights.get('GF08'),500110);
+  assert.equal(weights.get('GF03'),1482518);
+  assert.equal(api.institutionBudgetRows().filter(x=>x.estimated).length,3);
+  assert.throws(()=>api.buildInsuranceBreakdown({year:2028}));
 });

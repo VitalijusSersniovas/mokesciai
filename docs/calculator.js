@@ -13,7 +13,7 @@ const reportError = element("report-error");
 const staleResult = element("stale-result");
 const priceComparison = installPriceComparison(element("palyginimas"), () => resultCardSharing.reset());
 const shoppingBasket = installBasket(() => resultCardSharing.reset());
-const taxYear = 2026;
+const taxYear = currentBudget.year;
 const euroWhole = new Intl.NumberFormat("lt-LT", {style: "currency", currency: "EUR", maximumFractionDigits: 0});
 const roundedMoney = cents => (cents > 0 && cents < 100) ? money(cents) : euroWhole.format(cents / 100);
 const calculatedParts = {
@@ -136,6 +136,7 @@ const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), ele
 const personalResult = element("personal-result");
 
 function renderIncomeMode() {
+  element("child-relief").hidden = !["wages", "self"].includes(incomeMode.value);
   ["wages", "pension", "dividends", "self", "paid"].forEach((mode) => {
     element(mode + "-panel").hidden = incomeMode.value !== mode;
   });
@@ -213,6 +214,12 @@ function updateFromForm({target, type}) {
   calculateResult({ silent: true });
 }
 
+function readChildMonths() {
+  const children = readField(element("children-count"), { integer: true, max: 100 }) ?? 0;
+  const partial = readField(element("children-months"), { integer: true, max: 1200 }) ?? 0;
+  return children * 12 + partial;
+}
+
 function readIncome(year, mode = incomeMode.value) {
   switch (mode) {
     case "wages": {
@@ -233,11 +240,11 @@ function readIncome(year, mode = incomeMode.value) {
           "Kai taikomas didesnis NPD dėl negalios ir pajamos viršija " + money(toCents(threshold))
             + ", įvesk faktines sumas režime „Jau sumokėti mokesčiai“.");
       }
-      const amounts = wageTaxes(gross, 0, higher, lower, gross, pensionRate, true, year);
+      const amounts = wageTaxes(gross, 0, higher, lower, gross, pensionRate, true, year, readChildMonths());
       const monthlyEmployer = readField(element("employer-monthly"), { decimals: 2 });
       return {
         ...amounts,
-        employer: employerContribution2026(gross, element("employer-profile").value, monthlyEmployer),
+        employer: employerContribution(gross, element("employer-profile").value, monthlyEmployer, year),
         fromNet: isNet,
         enteredNet: isNet ? toCents(annual) : null,
         npd,
@@ -262,7 +269,7 @@ function readIncome(year, mode = incomeMode.value) {
       const months = readMonths("self-psd-months", true);
       const carriedLoss = readMoney("self-loss");
       return {
-        ...selfEmploymentTaxes(income, expenses, months, element("self-vsd-exempt").checked, carriedLoss, year),
+        ...selfEmploymentTaxes(income, expenses, months, element("self-vsd-exempt").checked, carriedLoss, year, readChildMonths()),
         gross: toCents(income),
         caption: "Individuali veikla pagal pažymą · metinė prievolė",
       };
@@ -520,7 +527,7 @@ function renderIncomeBreakdown({ total, gpm, vsd, psd }) {
   basisButton.textContent = reference ? "Rodyti mano sumas" : "Rodyti bendras proporcijas";
   element("contrib-heading").textContent = reference ? "Bendros GPM, VSD ir PSD proporcijos" : "GPM, VSD ir PSD dalis bendroje sumoje";
   if (reference) {
-    intro.textContent = "GPM dalys nustatytos pagal " + result.year + " m. biudžeto tvarką. VSD ir PSD skaičiavimo šaltiniai pateikti prie kiekvienos įmokos.";
+    intro.textContent = "GPM paskirstymą vertiname pagal " + result.year + " m. biudžeto tvarką. VSD ir PSD skaičiavimo šaltiniai pateikti prie kiekvienos įmokos.";
   } else {
     const amount = document.createElement("strong");
     amount.textContent = money(total);
@@ -576,6 +583,11 @@ function employerContext() {
 }
 
 function renderAnnualIncome() {
+  const childResult = element("child-result");
+  childResult.hidden = result.childSaving == null;
+  childResult.textContent = result.childSaving == null ? "" : result.childSaving
+    ? "Metinis GPM sumažėja " + money(result.childSaving) + "."
+    : "Apskaičiuotas GPM jau lygus nuliui.";
   const before = result.pensionIncome ?? result.gross ?? null;
   const wages = result.mode === "wages";
   element("salary-card").hidden = !wages;
@@ -590,7 +602,8 @@ function renderAnnualIncome() {
     element("salary-saving").querySelector("strong").textContent = money(result.pension);
     const entered = element("salary-entered");
     entered.hidden = !result.fromNet || result.enteredNet === result.net;
-    if (!entered.hidden) entered.textContent = "Pagal tavo įvestą mėnesio sumą per metus gauta į rankas " + money(result.enteredNet) + ". Po metinio GPM perskaičiavimo suma gali skirtis.";
+    if (!entered.hidden) entered.textContent = "Pagal mėnesio algą į rankas per metus gauni " + money(result.enteredNet) +
+      (result.childSaving ? ". Į metinę sumą po perskaičiavimo įtraukta " + money(result.childSaving) + " GPM lengvata už vaikus." : ". Po metinio GPM perskaičiavimo suma gali skirtis.");
   }
   element("salary-employer-basis").hidden = !wages;
   element("annual-income").hidden = before === null || wages;
@@ -614,7 +627,7 @@ function renderAnnualIncome() {
 function resultYearContext() {
   const scope = result.mode === "none" ? "Tik įvesti pirkiniai." : !result.hasExpenses ? "Tik pajamos." : "Pagal įvestas pajamas ir pirkinius.";
   return [scope, employerContext(),
-    "Taikomi " + result.year + " m. tarifai. Mėnesio sumas dauginame iš 12."].filter(Boolean).join(" ");
+    "Preliminarus " + result.year + " m. skaičiavimas. Mėnesio sumas dauginame iš 12. Paskirstymas pagal 2026 m. gruodžio 22 d. Seimo priimtą 2027–2029 m. biudžetą ir 2027 m. planų įverčius."].filter(Boolean).join(" ");
 }
 
 function renderChart(lines, total) {
@@ -697,7 +710,7 @@ function renderAllocation(totals) {
   const rates = defenceFundRates[currentBudget.year];
   const fundSources = [];
   if (totals.gpm) fundSources.push(rates.gpmRate / 10 + " % GPM");
-  if (totals.excise) fundSources.push(rates.exciseRate / 10 + " % akcizų");
+  if (totals.excise) fundSources.push((rates.exciseRate / 10).toLocaleString("lt-LT") + " % akcizų");
   element("defence-amount").textContent = "Gynybos fondo dalis (" + fundSources.join(" ir ") + ") sudarytų apie " + money(data.defence) + ". Ši suma jau įskaičiuota. Fondo pajamos ir visos gynybos išlaidos skiriasi.";
   element("defence-amount").hidden = !(totals.gpm || totals.excise);
   const max = data.areas[0].cents;
@@ -777,7 +790,7 @@ function renderResult(announce = false) {
 function renderInstitutions() {
   const list = element("institution-budgets");
   if (!list) return;
-  element("institution-method").textContent = institutionBudgetYear + " m. suplanuotas sumas dalijame iš " + institutionBudgetPopulation.toLocaleString("lt-LT") + " Lietuvos gyventojų (" + institutionPopulationDate + ", išankstiniai duomenys). Tai šalies vidurkiai. Jų prie tavo mokesčių nepridedame.";
+  element("institution-method").textContent = institutionBudgetYear + " m. įverčius dalijame iš " + institutionBudgetPopulation.toLocaleString("lt-LT") + " Lietuvos gyventojų (" + institutionPopulationDate + ", išankstiniai duomenys). Tai šalies vidurkiai. Jų prie tavo mokesčių nepridedame.";
   for (const item of institutionBudgetRows()) {
     const row = document.createElement("li");
     row.className = "institution-budget";
@@ -786,11 +799,11 @@ function renderInstitutions() {
     const annual = document.createElement("p");
     annual.className = "institution-budget-annual";
     const value = document.createElement("strong");
-    value.textContent = item.annual;
+    value.textContent = "≈ " + item.annual;
     annual.append(value, " per metus vienam gyventojui");
     const used = document.createElement("p");
     used.className = "institution-budget-total";
-    used.textContent = "Suplanuota " + item.used;
+    used.textContent = "Įvertis – " + item.used;
     const source = document.createElement("a");
     source.href = item.url;
     source.textContent = item.source;
@@ -871,6 +884,7 @@ splitHome.addEventListener("change", () => {
 element("clear-values").addEventListener("click", () => {
   clearErrors();
   form.reset();
+  element("child-result").hidden = true;
   staleResult.hidden = true;
   for (const input of form.querySelectorAll("input:not([type=checkbox])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
   purchaseEditor.clear();
@@ -967,6 +981,7 @@ function calculateResult({ scroll = false, blockedAction = "", silent = false } 
     return true;
   } catch (error) {
     if (!(error instanceof InvalidField)) throw error;
+    element("child-result").hidden = true;
     markFieldError(error.field, error.message);
     showInvalidCalculation(error);
     if (silent) return false;

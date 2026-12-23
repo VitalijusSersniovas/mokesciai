@@ -908,3 +908,65 @@ test('purchase preview shows the monthly tax difference for both entry methods',
   f.result();
   assert.match(preview.textContent, /105,00\s€/u);
 });
+
+test('2027 petrol, diesel and LPG use the statutory January schedule and respect entered prices', () => {
+  for (const [key,excise] of [['petrol',35160],['diesel',37860],['gas',14536]]) {
+    const f = purchaseForm(key,2027);
+    f.fill('price','100');
+    f.fill('unit-price','2');
+    const r = f.result();
+    assert.equal(r.quantity,600);
+    assert.deepEqual([r.price,r.vat,r.excise,r.netPrice],[120000,20826,excise,120000-20826-excise]);
+  }
+  const gas = purchaseForm('gas',2026);
+  gas.chooseBasis('quantity');
+  gas.fill('quantity',50);
+  gas.setYear(2027);
+  assert.equal(gas.field('quantity').value,'50');
+  assert.equal(gas.result().excise,14536);
+});
+
+test('2027 annual soda excise is six months at each rate and alcohol uses the new tariff', () => {
+  for (const [key,strength,expected] of [
+    ['sweetLight',null,1284],['sweetHigh',null,3660],['beer',5,8910],['beerReduced',5,4455],
+    ['lightWine',null,20760],['wine',null,41520],['intermediate',null,54840],['spirits',40,169440],
+  ]) {
+    const f = purchaseForm(key,2027);
+    f.chooseBasis('quantity');
+    f.fill('quantity','10');
+    f.fill('unit-price','20');
+    if (strength) f.fill('strength',strength);
+    if (key==='intermediate') assert.equal(f.field('strength'),undefined);
+    assert.equal(f.result().excise,expected,key);
+    assert.equal(f.result().netPrice+f.result().vat+f.result().excise,240000);
+  }
+});
+
+test('2027 tobacco rates cover both pack price branches and non-cigarette units', ()=>{
+  for(const [key,price,expected] of [['cigarettes',5,4229],['cigarettes',6,4416],['liquid',6,4692],['tobacco',1,178],['heated',1,136]]) {
+    const f=purchaseForm(key,2027);
+    f.fill('quantity',1);
+    f.fill('unit-price',price);
+    assert.equal(f.result().excise,expected,key);
+  }
+});
+
+test('gas tariffs and projected retail examples use the same source in the editor and methodology', ()=>{
+  const gas=purchaseForm('homeGas',2027);
+  gas.fill('service-price',15);
+  assert.ok(Math.abs(gas.result().quantity-(15-1.17)/1.29*0.0105*12)<1e-8);
+  assert.equal(gas.result().excise,68);
+  assert.match(gas.field('price-example-amount').textContent,/10,72 m³/);
+  assert.match(gas.methods(),/1,29.*1,01.*0,97/);
+  gas.fill('service-price',40);
+  assert.ok(Math.abs(gas.result().quantity-(40-3.99)/1.01*0.0105*12)<1e-8);
+  gas.choose('gas-plan','2');
+  assert.ok(Math.abs(gas.result().quantity-(40-3.99)/0.97*0.0105*12)<1e-8);
+  const c = purchaseForm('cigarettes',2027);
+  c.fill('quantity',1);
+  assert.equal(c.result().price,12*547);
+  const beer=purchaseForm('beer',2027);
+  beer.fill('quantity',1);
+  assert.equal(beer.result().price,12*330);
+  assert.equal(beer.result().excise,891);
+});

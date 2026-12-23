@@ -48,6 +48,10 @@ function installPublicLinkSharing() {
   });
 }
 
+function projectionNotice(year) {
+  return Number.isInteger(year) ? year + " m. skaičiavimas preliminarus." : "Skaičiavimas preliminarus.";
+}
+
 function shareCardText(data, phrase = "galėjau įsigyti") {
   const {comparison, caveats, url} = data;
   const intro = data.includesEmployer
@@ -57,7 +61,7 @@ function shareCardText(data, phrase = "galėjau įsigyti") {
     intro + " – " + comparison.total + ".",
     "Už šią sumą " + phrase + "…",
     variants.join("\narba\n"),
-    (variants.length > 1 ? "Kiekvienam variantui skirta visa suma. " : "") + "Skaičiavimas preliminarus.",
+    (variants.length > 1 ? "Kiekvienam variantui skirta visa suma. " : "") + projectionNotice(data.year),
     caveats,
     invite + "\n" + url,
     shareSignature,
@@ -77,7 +81,7 @@ function basketShareText(data, phrase = "galėjau įsigyti", link = data.url + "
     lines.join("\n"),
     ["Krepšelio vertė – " + basket.spent, "Dar liktų " + basket.left].join("\n"),
     split.join("\n"),
-    "Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""),
+    projectionNotice(data.year) + (caveats ? " " + caveats : ""),
     link ? invite + "\n" + link : invite,
     link ? shareSignature : "",
   ].filter(Boolean).join("\n\n");

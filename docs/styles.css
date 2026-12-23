@@ -274,6 +274,9 @@ progress { width:100%; margin-top:10px; accent-color:var(--teal) }
   .initiative-credit p { font-size:.84rem }
 }
 .method { background:white; border:1px solid var(--line); border-radius:var(--radius) }
+.child-result,.method>.model-basis { padding:12px 14px; margin:10px 0 0; border-radius:12px; background:var(--mint); color:var(--deep) }
+.child-result { font-size:.94rem; font-weight:700 }
+.method>.model-basis { max-width:100%; line-height:1.55 }
 .method .method-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:13px 0 2px }
 .method-card { padding:0 16px; scroll-margin-top:12px }
 .method-card[open] { padding-bottom:16px }

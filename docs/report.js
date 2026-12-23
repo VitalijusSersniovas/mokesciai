@@ -158,7 +158,7 @@
   }
 
   function institutionBasis(data) {
-    if (data.planned) return data.year + " m. planas vienam gyventojui. Skaičiuota pagal išankstinį gyventojų skaičių (" + data.populationDate + ", " + data.population + "). Šių vidurkių prie tavo mokesčių nepridedame.";
+    if (data.planned) return data.year + " m. įvertis vienam gyventojui. Skaičiuota pagal išankstinį gyventojų skaičių (" + data.populationDate + ", " + data.population + "). Šių vidurkių prie tavo mokesčių nepridedame.";
     return `${data.year} m. panaudoti asignavimai padalyti iš vidutinio tų metų Lietuvos gyventojų skaičiaus (${data.population}). Rodomi šalies vidurkiai.`;
   }
 
@@ -171,7 +171,7 @@
         ${institutions.rows.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
           <p class="tax-report-institution-annual"><strong>${escapeHtml(item.annual)}</strong> per metus vienam gyventojui</p>
-          <p>${institutions.planned ? "Suplanuota" : "Panaudota"} ${escapeHtml(item.used)}. ${sourceLink(item)}</p>
+          <p>${institutions.planned ? "Įvertis" : "Panaudota"} ${escapeHtml(item.used)}. ${sourceLink(item)}</p>
         </li>`).join("")}
       </ul>
     </section>`;
@@ -435,7 +435,7 @@
         institutionBasis(data.institutions),
         ...data.institutions.rows.map((item) => [
           `${item.name} · ${item.annual} per metus vienam gyventojui`,
-          `${data.institutions.planned ? "Suplanuota" : "Panaudota"} ${item.used}.`,
+          `${data.institutions.planned ? "Įvertis" : "Panaudota"} ${item.used}.`,
           ...sourceLines(item),
         ].join("\n")),
       ]) : "",

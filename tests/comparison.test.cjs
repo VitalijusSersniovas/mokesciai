@@ -12,31 +12,31 @@ const { comparePrice, formatUnitPrice, referencePrices, tankCount } = vm.runInNe
 test('divisible purchases are rounded down to the affordable tenth', () => {
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
   assert.equal(comparePrice(100, diesel).quantity, 0.4);
-  assert.equal(comparePrice(207, diesel).quantity, 0.9);
-  assert.equal(comparePrice(208, diesel).quantity, 1);
+  assert.equal(comparePrice(216, diesel).quantity, 0.9);
+  assert.equal(comparePrice(217, diesel).quantity, 1);
   assert.equal(comparePrice(1, diesel).value, '< 0,1 l');
   assert.equal(comparePrice(0, diesel).value, '0 l');
 });
 
-test('fuel comparisons use the dated 2026 LEA prices with diesel featured and petrol available', () => {
+test('fuel comparisons include the 2027 excise change at the dated 2026 LEA prices with diesel featured and petrol available', () => {
   const featured = referencePrices.slice(0, 4);
   const petrol = referencePrices.find((price) => price.label === 'Benzinas');
   assert.equal(featured[2].label, 'Dyzelinas');
-  assert.equal(featured[2].cents, 207.7);
+  assert.equal(featured[2].cents, 217);
   assert.equal(featured[2].source.date, '2026-12-14 – 2026-12-18');
   assert.ok(referencePrices.indexOf(petrol) >= featured.length);
-  assert.equal(petrol.cents, 167.7);
-  assert.equal(comparePrice(1677, petrol).value, '10 l');
+  assert.equal(petrol.cents, 170.6);
+  assert.equal(comparePrice(1706, petrol).value, '10 l');
   assert.equal(petrol.source.date, featured[2].source.date);
   assert.ok(referencePrices.some((price) => price.type === 'Transportas'));
 });
 
-test('the regulated electricity price refers to the 2026 second-half tariff', () => {
+test('the regulated electricity price refers to the 2027 first-half tariff', () => {
   const electricity = referencePrices.find((price) => price.label === 'Elektra');
-  assert.match(formatUnitPrice(electricity), /0,24/);
-  assert.equal(comparePrice(1200, electricity).quantity, 50);
-  assert.equal(comparePrice(1199, electricity).quantity, 49.9);
-  assert.equal(electricity.source.date, '2026 m. liepa–gruodis');
+  assert.match(formatUnitPrice(electricity), /0,295/);
+  assert.equal(comparePrice(1475, electricity).quantity, 50);
+  assert.equal(comparePrice(1474, electricity).quantity, 49.9);
+  assert.equal(electricity.source.date, '2027 m. sausis–birželis');
 });
 
 test('whole purchases retain the exact break point at the listed retail price', () => {

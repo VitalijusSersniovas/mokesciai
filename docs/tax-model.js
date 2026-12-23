@@ -16,7 +16,31 @@ function fuelSnapshot(rows) {
     description: "LEA · " + period + " (" + rows.length + " dienų vidurkis)",
     euroPerLitre: { petrol: mean(1), diesel: mean(2), gas: mean(3) } };
 }
+// Retail benchmark: adjust only observations that predate the change. A new
+// LEA bulletin from 2027 already incorporates the new levy in its pump price.
+const fuelExcise = {
+  2026: { petrol: 0.562, diesel: 0.5536, gas: 0.3709 },
+  2027: { petrol: (466 + 120) / 1000, diesel: (500 + 131) / 1000, gas: (304.1 + 153) / 1000 },
+};
+const lpgKgPerLitre = 0.53;
+function fuelFor2027(rows) {
+  const hasOlderDays = rows.some(([date]) => date < "2027-01-01");
+  const adjusted = rows.map(([date, petrol, diesel, gas, slug]) => {
+    const prices = [petrol, diesel, gas];
+    if (date < "2027-01-01") {
+      ["petrol", "diesel", "gas"].forEach((key, i) => {
+        const unitsPerLitre = key === "gas" ? lpgKgPerLitre : 1;
+        prices[i] += (fuelExcise[2027][key] - fuelExcise[2026][key]) * 1000 * unitsPerLitre * 1.21;
+      });
+    }
+    return [date, ...prices, slug];
+  });
+  const result = fuelSnapshot(adjusted);
+  return {...result, projected:hasOlderDays, description:hasOlderDays
+    ? "2027 m. įvertis pagal LEA kainas (" + result.period + ") ir akcizo pokytį" : result.description};
+}
 const currentFuel = fuelSnapshot(fuelWeek);
+const modelFuel = fuelFor2027(fuelWeek);
 
 const currency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR" });
 const shortCurrency = new Intl.NumberFormat("lt-LT", { style: "currency", currency: "EUR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -33,7 +57,11 @@ function toCents(euros) {
   return Math.round(scaled + Number.EPSILON * Math.max(1, Math.abs(scaled)));
 }
 
+// Historical helpers preserve the inputs of existing saved calculations.
+// The calculator always passes the year of the active spending model.
 const defaultIncomeTaxYear = 2025;
+const vdu2027 = 2522.15;
+const mma2027 = 1245;
 const incomeRulesByYear = {
   2025: {
     firstIncomeTaxThreshold: 126_532.80,
@@ -55,6 +83,17 @@ const incomeRulesByYear = {
     minimumMonthlyPsdCents: 8_048,
     annualMinimumWage: 13_836,
     selfCreditRate: 0.15,
+  },
+  2027: {
+    firstIncomeTaxThreshold: toCents(36 * vdu2027) / 100,
+    secondIncomeTaxThreshold: toCents(60 * vdu2027) / 100,
+    wageContributionCeiling: toCents(60 * vdu2027) / 100,
+    selfContributionCeiling: toCents(43 * vdu2027) / 100,
+    minimumMonthlyPsdCents: toCents(mma2027 * 0.0698),
+    annualMinimumWage: 12 * mma2027,
+    selfCreditRate: 0.15,
+    monthlyChildAllowance: 87,
+    monthlyChildCredit: 17.40,
   },
 };
 const wageVsdRate = 0.1252;
@@ -95,15 +134,28 @@ function wageAmounts(gross, dividend, higherMonths, lowerMonths, accruedInsuranc
   };
 }
 
-function wageTaxes(gross, dividend = 0, higherMonths = 0, lowerMonths = 0, accruedInsuranceGross = gross, pensionRate = 0, useNpd = true, year = defaultIncomeTaxYear) {
+// A child entitlement is claimed on the annual return by one parent.
+// The VMI examples round the income proportion to 0.01% and the monthly
+// relief to cents before multiplying by the number of eligible child-months.
+function childRelief(income, months, rules, self = false) {
+  if (!months || !rules.monthlyChildAllowance) return 0;
+  if (!Number.isSafeInteger(months) || months < 0) throw new RangeError("Netinkamas lengvatos mėnesių skaičius");
+  const fraction = Math.min(1, Math.round(10000 * income / rules.annualMinimumWage) / 10000);
+  return toCents((self ? rules.monthlyChildCredit : rules.monthlyChildAllowance) * fraction) * months;
+}
+
+function wageTaxes(gross, dividend = 0, higherMonths = 0, lowerMonths = 0, accruedInsuranceGross = gross, pensionRate = 0, useNpd = true, year = defaultIncomeTaxYear, childMonths = 0) {
   const rules = incomeTaxRules(year);
   const amounts = wageAmounts(gross, dividend, higherMonths, lowerMonths, accruedInsuranceGross, pensionRate, useNpd, rules);
-  const tax = toCents(amounts.incomeTax);
+  const childNpd = Math.min(childRelief(gross, childMonths, rules), Math.max(0, toCents(gross - amounts.annualNpd)));
+  const childSaving = Math.min(toCents(amounts.incomeTax), Math.round(childNpd * 0.20));
+  const tax = toCents(amounts.incomeTax) - childSaving;
   const vsd = toCents(amounts.vsd);
   const psd = toCents(amounts.psd);
   const pension = toCents(amounts.pension);
   return {
     tax,
+    ...(childMonths ? {childSaving} : {}),
     dividend: toCents(dividend * 0.15),
     vsd,
     psd,
@@ -112,7 +164,8 @@ function wageTaxes(gross, dividend = 0, higherMonths = 0, lowerMonths = 0, accru
     bases: [
       ["Metinis darbo užmokestis prieš mokesčius", toCents(gross)],
       ["Metinis NPD", toCents(amounts.annualNpd)],
-      ["Darbo užmokesčio dalis po NPD", toCents(gross - amounts.annualNpd)],
+      ...(childMonths ? [["Papildomas metinis NPD už vaikus", childNpd], ["GPM sumažėjimas už vaikus", childSaving]] : []),
+      ["Darbo užmokesčio dalis po NPD", toCents(gross - amounts.annualNpd) - childNpd],
       ["VSD bazė (iki " + money(toCents(rules.wageContributionCeiling)) + ")", toCents(amounts.vsdBase)],
       ["PSD bazė", toCents(accruedInsuranceGross)],
       ...(dividend ? [["Lietuvos įmonių dividendai prieš 15 % GPM", toCents(dividend)]] : []),
@@ -160,10 +213,13 @@ function grossWagesFromPayrollNet(annualNet, higherMonths = 0, lowerMonths = 0, 
 
 // Both estimates assume the first occupational risk group and the ordinary unemployment rate.
 function employerContribution2026(annualGross, profile, monthlyPaid) {
+  return employerContribution(annualGross, profile, monthlyPaid, 2026);
+}
+function employerContribution(annualGross, profile, monthlyPaid, year) {
   if (monthlyPaid !== null) {
     return { cents: toCents(monthlyPaid) * 12, estimated: false, basis: "Pagal įvestą mėnesio įmoką iš algalapio." };
   }
-  const rules = incomeTaxRules(2026);
+  const rules = incomeTaxRules(year);
   if (annualGross > 0 && annualGross < rules.annualMinimumWage) {
     return { cents: null, basis: "Atlyginimas mažesnis už MMA, todėl suma priklauso ir nuo įmokų grindų taikymo. Ją gali patikslinti pagal algalapį." };
   }
@@ -184,7 +240,7 @@ function wageTaxMonths(annualTaxCents, annualGrossCents) {
   return annualGrossCents > 0 ? 12 * annualTaxCents / annualGrossCents : null;
 }
 
-function selfEmploymentTaxes(revenue, actualExpenses, minPsdMonths, exemptVsd, carriedLoss = 0, year = defaultIncomeTaxYear) {
+function selfEmploymentTaxes(revenue, actualExpenses, minPsdMonths, exemptVsd, carriedLoss = 0, year = defaultIncomeTaxYear, childMonths = 0) {
   const rules = incomeTaxRules(year);
   const flatExpenses = actualExpenses === null;
   const expenses = flatExpenses ? toCents(revenue * 0.30) / 100 : actualExpenses;
@@ -202,9 +258,12 @@ function selfEmploymentTaxes(revenue, actualExpenses, minPsdMonths, exemptVsd, c
   const taxBeforeCredit = rules.selfFlatTaxRate === undefined
     ? progressiveIncomeTax(taxableProfit, rules)
     : taxableProfit * rules.selfFlatTaxRate;
-  const tax = toCents(taxBeforeCredit) - credit;
+  const beforeChildren = Math.max(0, toCents(taxBeforeCredit) - credit);
+  const childCredit = Math.min(beforeChildren, childRelief(taxableProfit, childMonths, rules, true));
+  const tax = beforeChildren - childCredit;
   return {
     tax, dividend: 0, vsd, psd,
+    ...(childMonths ? {childSaving:childCredit} : {}),
     bases: [
       ["Metinės individualios veiklos pajamos", toCents(revenue)],
       ["Išlaidos prieš VSD ir PSD", toCents(expenses)],
@@ -214,6 +273,7 @@ function selfEmploymentTaxes(revenue, actualExpenses, minPsdMonths, exemptVsd, c
       ["PSD minimumas pagal įvestus mėnesius", psdMinimum],
       ["GPM apmokestinamasis pelnas", toCents(taxableProfit)],
       ...(credit ? [["GPM kreditas", credit]] : []),
+      ...(childMonths ? [["GPM sumažėjimas už vaikus", childCredit]] : []),
     ],
   };
 }

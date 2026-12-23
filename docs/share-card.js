@@ -378,7 +378,7 @@
       }
     }
 
-    centered("Skaičiavimas preliminarus." + (caveats ? " " + caveats : ""), bottom + 39, 25, colors.muted, 500);
+    centered((Number.isInteger(data.year) ? data.year + " m. skaičiavimas preliminarus." : "Skaičiavimas preliminarus.") + (caveats ? " " + caveats : ""), bottom + 39, 25, colors.muted, 500);
     ctx.fillStyle = "#c5d5ca";
     ctx.fillRect(x, bottom + 61, w, 2);
     drawFooter(ctx, height);

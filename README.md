@@ -24,13 +24,13 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 Skaičiuojant pagal mėnesio sąskaitą, PVM išskiriamas iš visos sumos. Prieš nustatant dujų kiekį atimamas pastovus mokestis. Kiekis perskaičiuojamas į MWh ir naudojamas tik akcizui. Rankiniu būdu įvestas kiekis turi pirmenybę. Jei įvedamas vien kiekis, į sąskaitą įtraukiama ir pastovioji dalis.
 
-Keičiant tarifus, patikrink `gasPlans` ir `mwhPerCube` faile `docs/purchases.js`, šaltinius, galiojimo laikotarpį ir pavyzdį skiltyje `#duju-metodika`. Dabartinis variantas remiasi [VERT skelbiamais 2026 m. antrojo pusmečio tarifais](https://www.vert.lt/dujos/Puslapiai/UAB-Ignitis-iki-2026-gruodzio-31-d.aspx) ir [„Ignitis“ apytiksliu perskaičiavimu](https://ignitis.lt/verslui/duk/dujos).
+Keičiant tarifus, patikrink `gasPlans2027` ir `mwhPerCube` faile `docs/purchases.js`, šaltinius, galiojimo laikotarpį ir pavyzdį skiltyje `#duju-metodika`. Dabartinis variantas remiasi [VERT skelbiamais 2027 m. pirmojo pusmečio tarifais](https://www.vert.lt/dujos/Puslapiai/duju-kainos/ab-lietuvos-dujos.aspx) ir [„Ignitis“ apytiksliu perskaičiavimu](https://ignitis.lt/verslui/duk/dujos).
 
 ## [Virtualus pirkinių krepšelis](https://vitalijussersniovas.github.io/mokesciai/#krepselis)
 
 Skaičiuoklė iškart pasiūlo iki penkių pirkinių už bendrą metinę mokesčių ir įmokų sumą. Darbdavio dalis įskaičiuojama vieną kartą, jei žinoma. Pasiūlymas keičiasi pagal biudžetą, degalų kainą ir pasirinktą temą. Paspaudus „Nustebink mane“ galima gauti kitą derinį. Temos ir kiekiai yra faile `docs/basket.js`. Pavyzdžiai iliustruoja perkamąją galią. Kataloge yra 47 prekių ir paslaugų palyginimai. Dalis jų remiasi konkrečiais pasiūlymais ar pavyzdiniais skaičiavimais. Tarkime, maisto rinkinys apima šešis produktus 52 savaitėms, o šildymo sezono įvertis remiasi šešiomis vienodo dydžio sąskaitomis. Kainų šaltiniai ir prielaidos nurodyti metodikoje.
 
-Pasirinkus „Keisti krepšelį“ ir pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 549,06 €, likutis 8,55 €.
+Pasirinkus „Keisti krepšelį“ ir pakeitus kiekį ar pridėjus savo pirkinį, skaičiuoklė išsaugo pasirinktus kiekius, kol atvertas puslapis. Jei suma sumažėja, mygtukas „Pritaikyti kiekius prie sumos“ sumažina kiekius laikydamasis prekių eilės. Jei vieneto kaina turi daugiau nei du skaitmenis po kablelio, iki cento apvaliname eilutės sumą. Kontroliniame pavyzdyje pirmas derinys kainuoja 8 382,81 €, likutis 4,12 €.
 
 Dalijantis matomi visi pirkiniai su kiekiais ir kainomis, įskaitant lankytojo įrašytus pavadinimus. Iki 35 pirkinių rodome viename paveikslėlyje. Galima pasirinkti ir 1 080 × 1 350 taškų korteles, kiekvienoje iki penkių pirkinių. Kad „Facebook“ įraše matytųsi visos prekės, prie jo reikia pridėti paveikslėlį arba visas korteles.
 
@@ -59,11 +59,17 @@ Skaičiuojamas penkių paskelbtų dienų benzino, dyzelino ir SND vidurkių arit
 | VSD ir PSD | `docs/insurance-spending.js`. Patikrinti darbuotojo įmokų tarifus, VSDF ir PSDF lenteles bei šaltinius. |
 | Mokesčių tarifai | `docs/tax-model.js` ir `docs/purchases.js`. Metus skaičiuoklėje keisti tik užbaigus pajamų, NPD, draudimo ir akcizų patikrą. Suderinti su `docs/calculator.js` ir metodika. |
 
-**2027 m. planas.** Patvirtinus biudžetą galima atskirai atnaujinti paskirstymo modelį. Pirma patikrink paskelbtą įstatymą ir priedus. Jeigu savivaldybių plano pagal funkcijas dar nėra, palik suderintą 2026 m. variantą. Patikrintam objektui priskirk būseną `approved`, papildyk tarifų lenteles, atnaujink `currentBudget`, šaltinius, metų žymas ir kontrolinius pavyzdžius. Planą įvardyk kaip planą net ir po patvirtinimo. Biudžeto priėmimas savaime nekeičia ankstesnių metų gyventojo mokesčių.
+### 2027 m. modelis
+
+Nuo 2026 m. gruodžio 23 d. aktyvus 2027 m. modelis. Sausio 1 d. papildomai perjungti nereikia. Pajamų, akcizų ir draudimo skaičiavimams metai perduodami iš `currentBudget.year`. Pavyzdinis atlyginimas liko 1 100 € į rankas. GPM lengvata už vaikus įtraukiama po mėnesinės algos perskaičiavimo tik ją pasirinkus.
+
+[Seimas biudžetą priėmė gruodžio 22 d.](https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/). Skaičiuoklėje `status: "approved"` žymi priėmimą, o `allocation: "estimated"` – mūsų apytikslį 2027 m. paskirstymą. 15 sričių [patobulinto projekto 3 priede](https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=19) sudaro 27 945 230 tūkst. €. Pridėta 35 100 ir 8 500 tūkst. € pagal priėmimo dieną paskelbtus pakeitimus. 27 988 830 tūkst. € yra modelio kontrolinė suma. Savivaldybių proporcijas skaičiuojame pagal [2027 m. stulpelį](https://finmin.lrv.lt/public/canonical/1797848500/28463/2026-12-21_%2Bsaviv_pagal_funkcijas.pdf). Įstaigų palyginimams naudojami 3 priedo dydžiai ir atskirai pažymėti policijos, ugniagesių ir BPC įverčiai.
+
+Kai bus paskelbtos galutinės finansavimo lentelės pagal funkcijas, pakeiskite įverčius, sumų patikras, šaltinius bei tekstą `#biudzeto-grupavimas`. Patikrinkite PSDF paskirstymą, individualius institucijų asignavimus ir VERT tarifus. Gruodžio 23 d. mažesnis CO₂ dedamosios augimas dyzelinui ir automobilių dujoms dar nebuvo priimtas. Pasikeitus teisės aktams patikrinkite įsigaliojimo datą ir `fuelExcise`. 2027 m. LEA stebėjimai automatiškai naudojami be papildomos akcizo korekcijos. Saldintų gėrimų 2027 m. akcizas skaičiuojamas pagal du pusmečius.
 
 ### Patikra ir publikavimas
 
-1. Paleisk `node --test`. Patikrink, kad 1 100 € į rankas, 500 € įprastų išlaidų ir 100 € dyzelinui po 2 €/l per mėnesį duoda 8 557,61 € per metus pagal 2026 m. taisykles su įprasta darbdavio įmoka. Iš jų 4 340,86 € paskirstoma sritims, 3 865,87 € tenka darbuotojo draudimui, o 350,88 € sumoka darbdavys. Prekių ir paslaugų metinė kaina 7 200,00 €, be mokesčių 5 618,26 €, skirtumas 1 581,74 €.
+1. Paleisk `node --test`. Patikrink, kad 1 100 € į rankas, 500 € įprastų išlaidų ir 100 € dyzelinui po 2 €/l per mėnesį duoda 8 386,93 € per metus pagal 2027 m. taisykles su įprasta darbdavio įmoka. Iš jų 4 215,51 € paskirstoma sritims, 3 824,26 € tenka darbuotojo draudimui, o 347,16 € sumoka darbdavys. Prekių ir paslaugų metinė kaina 7 200,00 €, be mokesčių 5 571,82 €, skirtumas 1 628,18 €.
 2. Patikrink telefono ir kompiuterio išdėstymą, klaidų žymas, ataskaitą ir dalijimąsi. Pakeitęs failus atnaujink susijusių nuorodų versijas `docs/index.html`.
 3. Patikrintus pakeitimus skelbk saugyklos `VitalijusSersniovas/mokesciai` šakoje `main`. „GitHub Pages“ šaltinis yra `/docs`. [Patikrink publikavimo būseną](https://github.com/VitalijusSersniovas/mokesciai/actions) ir atidaryk viešą adresą.
 

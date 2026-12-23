@@ -226,7 +226,7 @@ test('2025 income tax destination shares preserve the known GPM total', () => {
 
 test('personal allocations reconcile to the resident’s taxes, separating insurance to the cent', () => {
   for (const [taxes, insurance] of [[0, 0], [1, 0], [15739, 804], [535010, 124333]]) {
-    const budget = personalBudget({ total: taxes + insurance, vsd: insurance, psd: 0 });
+    const budget = personalBudget({ total: taxes + insurance, vsd: insurance, psd: 0 }, budget2026);
     assert.equal(budget.period, '2026 m. planas');
     assert.equal(budget.areas.length, 10);
     assert.equal(budget.areas.reduce((sum, area) => sum + area.cents, 0), taxes);
@@ -239,11 +239,11 @@ test('purchasing benchmarks apply the full amount separately to each price', () 
   assert.equal(comparePrice(868327, phone).quantity, 7);
   assert.equal(comparePrice(868327, referencePrices.find((price) => price.label === 'Skalbyklė')).quantity, 26);
   const diesel = referencePrices.find((price) => price.label === 'Dyzelinas');
-  assert.equal(diesel.cents, 207.7);
-  assert.equal(comparePrice(868327, diesel).quantity, 4180.6);
+  assert.equal(diesel.cents, 217);
+  assert.equal(comparePrice(868327, diesel).quantity, 4001.5);
   assert.equal(comparePrice(109899, phone).remaining, 109899);
-  assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 20.1);
-  assert.ok(referencePrices.every((price) => price.source.date.startsWith('2026')));
+  assert.equal(comparePrice(483, referencePrices.find((price) => price.label === 'Elektra')).quantity, 16.3);
+  assert.ok(referencePrices.every((price) => price.source.date.startsWith(price.id === 'power' ? '2027' : '2026')));
 });
 
 test('VSD and PSD use their own sources and allocated rows reconcile to the cent', () => {
@@ -297,4 +297,58 @@ test('employer payments count once and stay outside distribution by government f
     assert.equal(plan.employerCents, contribution);
     assert.equal(plan.areas.reduce((sum, item) => sum + item.cents, 0) + plan.insuranceCents + contribution, total);
   }
+});
+
+const nextYear = vm.runInNewContext(read('tax-model.js') + '\n({employerContribution,incomeTaxRules,childRelief})');
+const wage2027 = (gross, months=0) => wageTaxes(gross,0,0,0,gross,0,true,2027,months);
+
+test('the 2027 salary and liability agree for the 1100 net starting case', () => {
+  const inferred = grossWagesFromPayrollNet(13200,0,0,undefined,0,true,2027);
+  assert.equal(inferred,19611.59);
+  const {tax,vsd,psd,net} = wage2027(inferred);
+  assert.deepEqual([tax,vsd,psd,net],[258733,245537,136889,1320000]);
+  const employer = nextYear.employerContribution(inferred,'standard',null,2027);
+  assert.equal(employer.cents,34716);
+  assert.equal(tax+vsd+psd+employer.cents,675875);
+  assert.equal(nextYear.employerContribution(6472.80*12,'budget',null,2027).cents,9386*12);
+  assert.equal(nextYear.employerContribution(14000,'standard',null,2027).cents,null);
+  assert.equal(nextYear.employerContribution(14000,'standard',25,2027).cents,30000);
+  const paid = buildGpmBreakdown(1000000,2027);
+  assert.deepEqual(Array.from(paid.rows,r=>r.cents),[496664,483336,20000]);
+  assert.match(paid.note,/50,68/);
+});
+
+test('2027 NPD, GPM brackets, minima and VSD caps follow 1245 MMA and 2522.15 VDU', () => {
+  const rules = nextYear.incomeTaxRules(2027);
+  assert.equal(rules.selfContributionCeiling,108452.45);
+  assert.equal(rules.wageContributionCeiling,151329);
+  assert.equal(wage2027(14940).tax,119520);
+  assert.equal(wage2027(15940).tax,149320);
+  assert.equal(wage2027(90797.40).tax,1815948);
+  assert.equal(wage2027(151329).tax,3329238);
+  assert.equal(wage2027(152329).tax,3361238);
+  assert.equal(wage2027(152329).vsd,wage2027(151329).vsd);
+  assert.equal(wage2027(152329).psd-wage2027(151329).psd,6980);
+  assert.equal(selfEmploymentTaxes(0,null,12,false,0,2027).psd,8690*12);
+  assert.equal(selfEmploymentTaxes(200000,null,0,false,0,2027).vsd,toCents(108452.45*0.1252));
+});
+
+test('2027 child relief follows the VMI 18 month examples and never creates a negative tax', () => {
+  const rules = nextYear.incomeTaxRules(2027);
+  assert.equal(nextYear.childRelief(12650,18,rules),132588);
+  assert.equal(nextYear.childRelief(11275,18,rules,true),23634);
+  assert.equal(wage2027(12650,18).childSaving,26518);
+  const base = wage2027(19611.59);
+  const one = wage2027(19611.59,12);
+  assert.equal(one.tax,base.tax-20880);
+  assert.equal(one.net,base.net+20880);
+  assert.equal(one.vsd+one.psd,base.vsd+base.psd);
+  assert.equal(wage2027(170000,12).childSaving,20880);
+  assert.equal(wage2027(14940,84).tax,0);
+  assert.equal(wage2027(3300,12).tax,0);
+  const self = months => selfEmploymentTaxes(30000,null,0,false,0,2027,months);
+  assert.equal(self(0).tax-self(6).tax,10440);
+  assert.equal(self(120).tax,0);
+  assert.equal(selfEmploymentTaxes(0,null,0,false,0,2027,24).tax,0);
+  assert.equal(nextYear.childRelief(20000,12,nextYear.incomeTaxRules(2026)),0);
 });

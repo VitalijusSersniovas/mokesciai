@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="author" content="Vitalijus Šeršniovas">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Apskaičiuok savo mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
+  <meta name="description" content="Preliminariai apskaičiuok 2027 m. mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
   <link rel="canonical" href="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="lt_LT">
   <meta property="og:site_name" content="Kur nukeliauja tavo mokesčiai?">
   <meta property="og:title" content="Kur nukeliauja tavo mokesčiai?">
-  <meta property="og:description" content="Apskaičiuok savo mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
+  <meta property="og:description" content="Preliminariai apskaičiuok 2027 m. mokesčius ir įmokas. Sužinok, kiek tavo mokesčių preliminariai tenka švietimui, sveikatai, gynybai ir kitoms sritims.">
   <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v5.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -20,20 +20,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f5f5ef">
   <title>Kur nukeliauja tavo mokesčiai?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261223a">
-  <link rel="stylesheet" href="./basket.css?v=20261223a">
-  <script src="./tax-model.js?v=20261221d" defer></script>
-  <script src="./spending-data.js?v=20261222c" defer></script>
-  <script src="./insurance-spending.js?v=20261221a" defer></script>
-  <script src="./purchases.js?v=20261223a" defer></script>
-  <script src="./report.js?v=20261223a" defer></script>
-  <script src="./comparison.js?v=20261223a" defer></script>
-  <script src="./basket.js?v=20261223a" defer></script>
-  <script src="./basket-link.js?v=20261223a" defer></script>
-  <script src="./basket-ui.js?v=20261223a" defer></script>
-  <script src="./share-card.js?v=20261223a" defer></script>
-  <script src="./sharing.js?v=20261223a" defer></script>
-  <script src="./calculator.js?v=20261223a" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223b">
+  <link rel="stylesheet" href="./basket.css?v=20261223b">
+  <script src="./tax-model.js?v=20261223b" defer></script>
+  <script src="./spending-data.js?v=20261223b" defer></script>
+  <script src="./insurance-spending.js?v=20261223b" defer></script>
+  <script src="./purchases.js?v=20261223b" defer></script>
+  <script src="./report.js?v=20261223b" defer></script>
+  <script src="./comparison.js?v=20261223b" defer></script>
+  <script src="./basket.js?v=20261223b" defer></script>
+  <script src="./basket-link.js?v=20261223b" defer></script>
+  <script src="./basket-ui.js?v=20261223b" defer></script>
+  <script src="./share-card.js?v=20261223b" defer></script>
+  <script src="./sharing.js?v=20261223b" defer></script>
+  <script src="./calculator.js?v=20261223b" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -51,7 +51,7 @@
   <main class="shell">
     <section class="hero" aria-labelledby="main-title">
       <h1 id="main-title">Kur nukeliauja <em>tavo mokesčiai?</em></h1>
-      <p>Įrašyk mėnesio pajamas ir išlaidas.</p>
+      <p>Įrašyk mėnesio pajamas ir išlaidas. Pamatysi preliminarų 2027 m. rezultatą.</p>
     </section>
     <div class="workspace" id="skaiciuokle">
       <form id="tax-form" class="paper" novalidate>
@@ -170,10 +170,27 @@
                 <label for="self-psd-months">Mėnesiai, kai privalėjai mokėti minimalų PSD</label>
                 <div class="money-field unit-months"><input id="self-psd-months" inputmode="numeric" autocomplete="off" value="12"><span aria-hidden="true">mėn.</span></div>
               </div>
-              <label class="check-field"><input type="checkbox" id="self-vsd-exempt"> VSD išimtis taikyta visoms mano 2026 m. veiklos pajamoms</label>
+              <label class="check-field"><input type="checkbox" id="self-vsd-exempt"> VSD išimtis taikoma visoms mano veiklos pajamoms</label>
             </details>
           </div>
 
+          <details class="field-details" id="child-relief">
+            <summary><span class="details-icon" aria-hidden="true">+</span> GPM lengvata už vaikus</summary>
+            <div class="field">
+              <label for="children-count">Už kiek vaikų lengvatą taikysi visus metus?</label>
+              <div class="money-field"><input id="children-count" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="child-help"></div>
+              <p class="field-help" id="child-help">Už tą patį vaiką lengvatą gali taikyti vienas iš tėvų. Ji sumažina metinį GPM deklaruojant pajamas.</p>
+            </div>
+            <details class="field-details">
+              <summary>Jei lengvata priklauso dalį metų</summary>
+              <div class="field">
+                <label for="children-months">Papildomi mėnesiai už kitus vaikus iš viso</label>
+                <div class="money-field unit-months"><input id="children-months" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="child-partial-help"><span aria-hidden="true">mėn.</span></div>
+                <p class="field-help" id="child-partial-help">Čia skaičiuok tik tuos vaikus, kurių neįrašei viršuje. Už birželį gimusį vaiką įrašyk 6.</p>
+              </div>
+            </details>
+            <p class="child-result" id="child-result" hidden role="status"></p>
+          </details>
           <div id="paid-panel" hidden>
             <div class="field">
               <label for="paid-tax">GPM ir kiti mokesčiai per metus</label>
@@ -252,7 +269,7 @@
 
       <section class="result-card paper" id="personal-result" aria-labelledby="result-heading">
         <div class="total-card" id="tax-total-card">
-          <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai ir įmokos per metus</h2><span class="result-period-label" id="result-period-label">2026 m.</span></div>
+          <div class="total-top"><h2 id="result-heading" tabindex="-1">Mokesčiai ir įmokos per metus</h2><span class="result-period-label" id="result-period-label">2027 m.</span></div>
           <div class="total-amount" id="total-amount">—</div>
           <p id="wage-equivalent" hidden>Tiek uždirbi į rankas per <strong id="wage-equivalent-value"></strong></p>
           <p id="result-caption"><span id="daily-label"></span> <strong id="daily-amount"></strong></p>
@@ -566,6 +583,7 @@
     </dialog>
     <details class="method" id="metodika">
       <summary class="section-summary">Metodika ir šaltiniai</summary>
+      <p class="model-basis"><strong>2027 m. preliminarus skaičiavimas.</strong> Paskirstymą grindžiame <a href="https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/">2026 m. gruodžio 22 d. Seimo priimtu 2027–2029 m. biudžetu</a>. Skaičiuojame pagal pirmųjų metų planą. Faktinės išlaidos paaiškės vėliau. Duomenis tikrinome <time datetime="2026-12-23">2026 m. gruodžio 23 d.</time></p>
       <div class="method-grid">
         <details class="method-card current-calculation" id="tavo-skaiciavimas">
           <summary>Kaip apskaičiuota tavo suma?</summary>
@@ -583,23 +601,34 @@
         </details>
         <details class="method-card" id="atlyginimo-metodika">
           <summary>Atlyginimas, NPD ir darbdavio įmoka</summary>
-          <p>Atlyginimui taikomi 2026 m. tarifai ir metinis NPD. Įvedus sumą į rankas, atlyginimas ant popieriaus atkuriamas atsižvelgiant į tai, ar darbdavys taikė NPD. Galutinei metinei GPM prievolei skaičiuojamas priklausantis metinis NPD. Pažymėta II pakopos įmoka naudojama tik šiam perskaičiavimui. Dividendams skaičiuojamas 15 % GPM.</p>
+          <p>Taikome 2027 m. tarifus ir metinį NPD. Įvedus sumą į rankas, atlyginimas ant popieriaus atkuriamas atsižvelgiant į tai, ar darbdavys taikė NPD. Galutinei metinei GPM prievolei skaičiuojamas priklausantis metinis NPD. Pažymėta II pakopos įmoka naudojama tik šiam perskaičiavimui. Dividendams skaičiuojamas 15 % GPM.</p>
+          <p>Minimali mėnesio alga (MMA) yra 1 245 €. Kai metinės pajamos iki 14 940 €, įprastas metinis NPD siekia iki 8 964 €. Virš šios ribos NPD mažėja po 49 centus už kiekvieną papildomą eurą, kol pasiekia nulį.</p>
+          <p>Skaičiavimams taikomas vidutinis darbo užmokestis (VDU) yra 2 522,15 €. Metinėms pajamoms iki 90 797,40 € taikome 20 % GPM. Daliai nuo šios ribos iki 151 329 € taikome 25 %, o viršijančiai daliai – 32 %.</p>
+          <p>Darbuotojo VSD tarifas yra 12,52 % iki 60 VDU, PSD – 6,98 % nuo viso atlyginimo. Individualiai veiklai įmokas skaičiuojame nuo 90 % pelno iki 43 VDU (108 452,45 €). Mėnesio PSD minimumas, kai jis taikomas, yra 86,90 €.</p>
+          <h3>Lengvata už vaikus</h3>
+          <p>Vienas iš tėvų, įtėvių ar nuolatinių globėjų gali deklaruoti po 1 044 € papildomo metinio NPD už vaiką arba iki 208,80 € individualios veiklos GPM kredito. Lengvatą taikome tik tuomet, kai ją pasirenki. Ji mažina galutinį metinį GPM. Atkurdami atlyginimą ant popieriaus iš mėnesio algos lengvatos netaikome.</p>
+          <p>Skaičiuojame pagal teisės į lengvatą mėnesius. Jei atitinkamos metinės apmokestinamosios pajamos nesiekia 12 MMA, lengvata mažėja proporcingai. Sutaupymas ribojamas apskaičiuotu GPM. Pirmą kartą lengvata pasinaudosi 2028 m. deklaruodamas 2027 m. pajamas.</p>
+          <h3>Įmokos</h3>
           <p>VSD ir PSD įmokas įvertiname pagal atlyginimą ant popieriaus. Jei dalis atlyginimo priskaičiuota vienais metais, o išmokėta kitais, įvertis gali skirtis nuo faktinių įmokų. Žinomas faktines sumas galima įvesti pasirinkus „Jau sumokėti mokesčiai“.</p>
           <p>Į bendrą metinę sumą įtraukiame ir darbdavio už tave mokamą įmoką. Iš atlyginimo į rankas jos neatimame. Jei įmokai apskaičiuoti trūksta duomenų, ją gali įrašyti iš algalapio. Mėnesio sumą apvaliname iki centų ir dauginame iš 12. Abu siūlomi tarifai apima 1,31 % nedarbo draudimui ir 0,14 % nelaimingų atsitikimų draudimui. Į 1,77 % tarifą įeina ir po 0,16 % Garantiniam bei Ilgalaikio darbo išmokų fondams. Jei sutartis terminuota, taikoma kita rizikos grupė ar lengvata, įrašyk sumą iš algalapio.</p>
           <p>Metų mokesčius ir įmokas dalijame iš mėnesio atlyginimo į rankas. Taip gauname, kiek mėnesių reikėtų dirbti, kad gautum tokią sumą.</p>
-          <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines 2026 m. sumas.</p>
+          <p>Įvertis rodo metinę prievolę prieš avansų ir išskaičiuotų mokėjimų užskaitymą. Jei gavai skirtingų rūšių pajamų, taikei deklaruojamų išlaidų lengvatas ar nori įtraukti kitus mokesčius, gali įvesti faktines metines sumas.</p>
           <p class="field-help" id="wage-help">Įrašyk, kiek kas mėnesį gauni į sąskaitą. Pradinę 1 100 € sumą gali pakeisti.</p>
           <p class="field-help" id="wage-npd-help">Jei nežinai, skaičiuojame su įprastai taikomu metiniu NPD. Jei NPD keitėsi, tikslesniam įverčiui naudok algalapyje nurodytą sumą ant popieriaus.</p>
           <p class="field-help" id="disability-help">Įvesk mėnesius, už kuriuos priklausė didesnis NPD dėl negalios. Teisė paprastai pradedama taikyti nuo kito mėnesio. Abiejų kategorijų suma iki 12 mėnesių.</p>
           <p class="field-help" id="employer-help">Jei įrašysi darbdavio įmoką („Sodrai įm.“), naudosime šią sumą. Jei ji kinta, įrašyk mėnesio vidurkį.</p>
           <div class="source-links">
-            <a href="https://www.vmi.lt/evmi/5725">VMI · 2026 m. GPM tarifai</a>
-            <a href="https://sodra.lt/aktuali-informacija-savarankiskai-dirbantiems-asmenims-2026-metais">„Sodra“ · 2026 m. savarankiško darbo įmokos</a>
+            <a href="https://www.vmi.lt/evmi/gyventoju-pajamu-mokescio-pakeitimai-nuo-2027-m">VMI · 2027 m. GPM pakeitimai</a>
+            <a href="https://www.vmi.lt/evmi/documents/20142/391071/2026-12-15%2Bnaujov%C4%97s%2B-%2Bbendros.pdf/3806e373-0600-bf44-8fd3-9a0110a562f4?t=1797250899279#page=16">VMI · GPM tarifai ir ribos</a>
+            <a href="https://www.vmi.lt/evmi/npd-pnpd-taikymas-20-str.-1?lang=lt">VMI · NPD</a>
+            <a href="https://www.vmi.lt/evmi/5941">VMI · lengvata už vaikus ir pavyzdžiai</a>
+            <a href="https://sodra.lt/imoku-tarifai/imoku-tarifai-taikomi-savarankiskai-dirbantiems-asmenims">„Sodra“ · savarankiško darbo įmokos</a>
             <a href="https://www.vmi.lt/evmi/kaip-apmokestinami-gauti-dividendai-ir-kas-turi-sumoketi-pajamu-mokesti-">VMI · Dividendai</a>
             <a href="https://www.vmi.lt/evmi/pajamu-apmokestinimas-deklaravimas">VMI · Individuali veikla</a>
             <a href="https://www.vmi.lt/evmi/documents/20142/606685/GPM311%2Bnedeklaruojam%C5%B3%2Bneapmokestinam%C5%B3j%C5%B3%2Bpajam%C5%B3%2Bs%C4%85ra%C5%A1as.pdf/9ce22368-e993-b841-97d1-b58d0149b966?t=1581339896006">VMI · Neapmokestinamos pensijos (37 punktas)</a>
             <a href="https://ligoniukasa.lrv.lt/lt/veiklos-sritys/informacija-gyventojams/apie-privalomaji-sveikatos-draudima/psd-dalyviai/valstybes-lesomis-draudziami-gyventojai/">Valstybinė ligonių kasa · Valstybės lėšomis draudžiami gyventojai</a>
-            <a href="https://sodra.lt/nuo-2026-m-sausio-1-d-taikomi-sodros-imoku-tarifai-turintiems-samdomu-darbuotoju?lang=lt">„Sodra“ · 2026 m. darbuotojo ir darbdavio įmokos</a>
+            <a href="https://socmin.lrv.lt/lt/naujienos-1/priimtas-subalansuotas-sodros-biudzetas-HR0/">2027 m. „Sodros“ biudžetas</a>
+            <a href="https://lrv.lt/media/viesa/saugykla/2026/10/k5xq4xV0sXI.pdf#page=1">2027 m. socialinių fondų projektas · tarifai ir VDU</a>
             <a href="https://sodra.lt/formos-ir-sablonai/sam-pranesimo-pildymas-ir-pateikimas/sam-pranesimo-pateikimas-ir-pildymas?lang=lt">„Sodra“ · Priskaičiuotų pajamų deklaravimas</a>
             <a href="https://www.e-tar.lt/rs/legalact/c2654fb001d411f1b96ed27de6271e6a/">VMI · GPM311 taisyklės ir pavyzdžiai</a>
           </div>
@@ -612,11 +641,11 @@
 <h3>Individuali veikla</h3>
           <p class="field-help mode-help">Šis režimas skirtas įprastai veiklai pagal pažymą, kai nėra kitų pajamų. Mišrioms pajamoms, žemės ūkiui ir verslo liudijimui rinkis jau sumokėtų mokesčių režimą.</p>
           <p class="field-help">30 % būdas taikomas laikantis VMI sąlygų. Pavyzdžiui, jis netaikomas, jei dalį veiklos pajamų gavai iš darbdavio.</p>
-          <p class="field-help" id="self-loss-help">Jei taikai kaupimo apskaitos principą, įrašyk į 2026 m. GPM311 deklaraciją perkeltiną nuostolių sumą.</p>
+          <p class="field-help" id="self-loss-help">Jei taikai kaupimo apskaitos principą, įrašyk į 2027 m. deklaraciją perkeltiną nuostolių sumą.</p>
           <p id="self-psd-help" class="field-help">Numatyta, kad veiklą vykdei visus metus. Jei visus metus buvai draudžiamas kitu pagrindu, įvesk 0. Vienas iš tėvų, auginantis vaiką iki 8 m. arba bent du nepilnamečius vaikus, gali būti draudžiamas valstybės lėšomis. PSD nuo veiklos pelno paprastai skaičiuojamas ir tokiu atveju.</p>
           <p class="field-help">Jei išimtis taikyta tik daliai pajamų, įvesk faktiškai sumokėtas sumas.</p>
 <h3>Jau sumokėti mokesčiai</h3>
-          <p class="field-help mode-help">Įvesk Lietuvoje sumokėtas sumas už 2026 m., įskaitant vėliau sumokėtą likutį. VSD, PSD ir darbdavio įmoką įvesk atskirai. Pirkinių PVM ir akcizams naudok pirkinių skiltį.</p>
+          <p class="field-help mode-help">Įvesk savo metines sumas. Paskirstymui visada taikome 2027 m. proporcijas. VSD, PSD ir darbdavio įmoką įvesk atskirai. Pirkinių PVM ir akcizams naudok pirkinių skiltį.</p>
         </details>
         <details class="method-card" id="pirkiniu-metodika">
           <summary>PVM ir akcizai</summary>
@@ -624,34 +653,41 @@
           <p>Ženklas ≈ reiškia apytikslę sumą. Kiekį arba kainą įvertiname tik tada, kai jų nenurodei.</p>
           <p>Kainą be mokesčių gauname iš pilnos kainos atėmę PVM ir, jei taikomas, akcizą.</p>
           <p>PVM dalis iš galutinės kainos lygi <code>kaina × tarifas ÷ (100 + tarifas)</code>. Akcizą skaičiuojame pasirinkus akcizinės prekės rūšį. Akcizas jau įskaičiuotas į PVM bazę. Jo suma priklauso nuo prekės rūšies ir kiekio, o kai kurių prekių atveju ir nuo stiprumo ar kainos.</p>
-          <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Degalams naudojame penkių paskelbtų dienų kainų vidurkį. Jį gali pakeisti savo kaina. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
+          <p>Mėnesio kiekius ir išlaidas dauginame iš 12. Degalams naudojame penkių paskelbtų dienų kainų vidurkį su akcizo pokyčiu. Jį gali pakeisti savo kaina. Mokesčius kiekvienai eilutei apvaliname iki centų, todėl sujungus eilutes galimas centų skirtumas.</p>
           <p>Įvedus išlaidas ir vieneto kainą, kiekį apskaičiuojame dalydami. Įvedus kiekį ir vieneto kainą, išlaidas apskaičiuojame daugindami. Jei vieneto kainą palieki tuščią, naudojame prie prekės nurodytą kainos orientyrą, kai toks yra.</p>
-          <p>2026 m. metiniam pirkinių įverčiui taikome 2026 m. gruodžio mėn. tarifus. Kai tarifas per metus keitėsi, įvertis parodo 12 mėnesių sumą pagal šiuos tarifus.</p>
+          <p>2027 m. įprastas PVM yra 21 %. Lengvatinius 12 % ir 5 % tarifus rinkis pagal čekį. Nuo sausio 1 d. taikome naujus alkoholio ir tabako akcizus.</p>
+          <p>Saldintų gėrimų akcizai didėja liepos 1 d. Pusę metų taikome 7,40 arba 21 €/hl, kitą pusę – 14 arba 40 €/hl. Perkant vienodai kas mėnesį vidurkis yra 0,107 arba 0,305 €/l. Mažesnis tarifas taikomas ir gėrimams su saldikliais, kai cukraus yra iki 2,5 g/100 ml.</p>
+          <p>Pagal sausio 1 d. numatytus tarifus benzino akcizas yra 0,586 €/l, kelių dyzelino – 0,631 €/l, automobilių dujų – 0,4571 €/kg. Siūlymo mažinti dyzelino ir dujų CO₂ dedamosios augimą neįtraukėme, nes patikros dieną dar laukta galutinio balsavimo.</p>
           <div class="source-links">
-            <a href="https://www.vmi.lt/evmi/documents/20142/390965/PVM%C4%AE%2Bkomentaras%2B%28aktuali%2Bredakcija%2B2026-03-27%29.pdf/f6d2b91a-2a6b-19fe-8606-8a163daddb36?t=1774603969952">VMI · 2026 m. PVM tarifai (19 straipsnis)</a>
+            <a href="https://www.vmi.lt/evmi/documents/20142/390965/PVM%C4%AE%2Bkomentaras%2B%28aktuali%2Bredakcija%2B2026-03-27%29.pdf/f6d2b91a-2a6b-19fe-8606-8a163daddb36?t=1774603969952">VMI · PVM tarifai (19 straipsnis)</a>
             <a href="https://www.vmi.lt/evmi/akcizu-pakeitimai-nuo-2026-m.">VMI · saldintų gėrimų ir gamtinių dujų akcizai</a>
             <div id="fuel-sources"></div>
             <a href="https://www.e-tar.lt/rs/lasupplement/652b3451a51211f0a34db2fbd35a03b2/434b6a03c05e11f092fda1fd0c194cc5/">Valstybės duomenų agentūra · Automobilių dujų perskaičiavimo koeficientas (EN-01, kodas 1101)</a>
             <a href="https://www.vmi.lt/evmi/lt/lengvatinis-5-proc.-pvm-tarifas-19-str.-">VMI · 5 % PVM</a>
             <a href="https://www.e-tar.lt/portal/lt/legalActPrint?actualEditionId=FkYjDJpbRG&amp;documentId=TAR.B9E1D301256F">Akcizų įstatymas · elektros ir dujų apmokestinimas</a>
-            <a href="https://www.vmi.lt/evmi/akcizu-pakeitimai-nuo-2026-m.">VMI · 2026 m. akcizų pakeitimai</a>
+            <a href="https://www.vmi.lt/evmi/web/guest/akcizu-pakeitimai-nuo-2027-m">VMI · 2027 m. akcizų tarifai</a>
+            <a href="https://www.elta.lt/lt/pranesimai-spaudai/seimas-padidino-akcizus-saldintiems-gerimams-271261">Seimo pranešimas · saldinti gėrimai</a>
+            <a href="https://www.vmi.lt/evmi/lt/mokes%C4%8Dio-tarifai-ir-lengvatos8">VMI · degalų akcizo pastovioji dalis</a>
+            <a href="https://www.infolex.lt/ta/1083028:ver0">Akcizų įstatymo 3 priedas · CO₂ dedamoji</a>
+            <a href="https://finmin.lrv.lt/lt/naujienos/finansu-ministerijos-siulymai-2027-metais-leistu-dvigubai-mazesni-akcizu-dyzelinui-didejima-nei-buvo-planuota-anksciau-4sc9/">Finansų ministerija · svarstomas siūlymas</a>
           </div>
         </details>
         <details class="method-card" id="duju-metodika">
           <summary>Buitinės gamtinės dujos</summary>
           <p>Pakanka įvesti vidutinę mėnesio sąskaitą su PVM. Jei žinai suvartotą kiekį, gali vietoj sumos įrašyti kubinius metrus arba MWh. Jei pateiki abu duomenis, PVM skaičiuojamas nuo sąskaitos, o akcizas nuo faktinio kiekio.</p>
-          <p>Skaičiuojame pagal „Ignitis“ buitinius tarifus, galiojančius nuo 2026 m. liepos 1 d. iki gruodžio 31 d. Kainos su PVM.</p>
+          <p>Visų metų įverčiui taikome VERT paskelbtus 2027 m. pirmojo pusmečio „Ignitis“ buitinius tarifus su PVM. Faktinis tarifas gali keistis.</p>
           <div id="gas-method-rates"></div>
           <p>Kai žinoma tik suma, atimame pastovų mokestį ir likutį dalijame iš dujų kainos už m³. Tarifą parenkame pagal numanomą metinį suvartojimą. Jei tinka dvi grupės, renkamės mažesnio suvartojimo grupę. Savo grupę, kainą ir pastovų mokestį gali įrašyti skiltyje „Patikslinti tarifą ar kiekį“.</p>
-          <p>Pavyzdžiui, iš 15 € atėmus 1,17 € ir padalijus iš 0,93 €/m³, gaunama apie 14,87 m³. PVM įvertiname nuo visų 15 €. Skaičiuojame, kad 1 m³ atitinka maždaug 10,5 kWh. Tikrasis dujų šilumingumas gali skirtis. 2026 m. buitinių dujų akcizas yra 0,50 €/MWh.</p>
+          <p>Pavyzdžiui, iš 15 € atėmus 1,17 € ir padalijus iš 1,29 €/m³, gaunama apie 10,72 m³. PVM įvertiname nuo visų 15 €. Skaičiuojame, kad 1 m³ atitinka maždaug 10,5 kWh. Tikrasis dujų šilumingumas gali skirtis. Buitinėms gamtinėms dujoms taikomas akcizas yra 0,50 €/MWh.</p>
           <div class="source-links">
-            <a href="https://www.vert.lt/dujos/Puslapiai/UAB-Ignitis-iki-2026-gruodzio-31-d.aspx">VERT · „Ignitis“ tarifai</a>
+            <a href="https://www.vert.lt/dujos/Puslapiai/duju-kainos/ab-lietuvos-dujos.aspx">VERT · „Ignitis“ tarifai</a>
             <a href="https://ignitis.lt/verslui/duk/dujos">„Ignitis“ · m³ ir MWh</a>
             <a href="https://www.vmi.lt/evmi/akcizai3">VMI · akcizų tarifai</a>
           </div>
         </details>
         <details class="method-card" id="prekiu-kainos">
           <summary>Degalai, gėrimai ir tabakas</summary>
+          <p>Jeigu nenurodai savo kainos, degalų, alaus, vyno, saldintų gėrimų ir cigarečių įverčiams naudojame viešas kainas. Prie 2026 m. kainos pridedame akcizo pokytį su 21 % PVM. Darome prielaidą, kad kiti kainos elementai nesikeis. 2027 m. degalų stebėjimams šio pokyčio antrą kartą netaikome. Įrašytą kainą naudojame tokią, kokią pateikei.</p>
           <p>Alaus akcizas priklauso nuo jo stiprumo. Iš pradžių siūlome 5 %. Laukelyje „Stiprumas“ gali įrašyti etiketėje nurodytą skaičių.</p>
           <p>Automobilių dujų litrus perskaičiuojame taikydami 0,53 kg/l tankį. Cigarečių akcizo vertybinę dalį preliminariai įvertiname pagal pirkimo kainą. Įstatyme naudojama didžiausia mažmeninė kaina.</p>
           <p>Gaiviuosius gėrimus skirstome pagal pridėtinį cukrų ir saldiklius. Šios grupės netinka sultims be priedų, pieno gėrimams ir koncentratams.</p>
@@ -659,6 +695,7 @@
         </details>
         <details class="method-card" id="krepselio-metodika">
           <summary>Krepšelis ir dalijimasis</summary>
+          <p>Elektrai naudojame 2027 m. pirmojo pusmečio vienos laiko zonos visuomeninį tarifą (0,295 €/kWh). Kitiems palyginimams naudojame paskutines nurodytas kainas. Tai kainų pavyzdžiai, 2027 m. metiniai vidurkiai dar nežinomi.</p>
           <p>Krepšelio biudžetas lygus apskaičiuotai metinei mokesčių ir įmokų sumai. Į ją darbdavio dalis įtraukta vieną kartą, jei žinoma. Krepšelyje sudedame visų prekių kainas, o atskiruose palyginimuose kiekvienai prekei skiriame visą sumą.</p>
           <p>Skiltyje „Kiek sumoku?“ rodome, ką galima įsigyti už metinį pirkinių PVM ir akcizą. Šiam pasiūlymui naudojame viešas pavyzdines kainas. Dalijantis juo, į nuorodą patenka tik šių mokesčių suma ir siūlomi pirkiniai.</p>
           <p>Kelionės, automobilis, būsto išlaidos ir kitos paslaugos – konkretūs kainų pavyzdžiai. Kainos priklauso nuo datos ir sąlygų. Metų maisto rinkiniui taikome 52 vienodų savaitinių rinkinių kainą. Į jį įeina tik nurodyti produktai.</p>
@@ -670,13 +707,27 @@
         <details class="method-card" id="biudzeto-metodika">
           <summary>Mokesčių paskirstymas ir įstaigos</summary>
           <p>Rodome penkias didžiausias išlaidų sritis. Paspaudus „Rodyti visas sritis“ matysi visas dešimt. Ilgiausia juosta žymi didžiausią sumą, kitos juostos parodo, kiek jai prilygsta kitos sritys.</p>
-          <p>Savivaldybėms tenkančią GPM dalį paskirstome pagal savivaldybių 2026 m. planą, kitus mokesčius – pagal valstybės 2026 m. planą. Sumų prie tavo mokesčių antrą kartą nepridedame. VSD, PSD ir darbdavio įmokos į bendrą sumą įeina, tačiau jų pagal biudžetų sritis neskirstome. Tai išlaidų palyginimas. Konkrečių mokėjimų gavėjų atsekti negalime.</p>
+          <p>GPM, PVM ir akcizus paskirstome pagal 2027 m. planus. VSD, PSD ir darbdavio įmokas į bendrą sumą įtraukiame vieną kartą, o jų paskirtį rodome atskirai. Konkretaus žmogaus pavedimų gavėjų atsekti negalime.</p>
+          <p>Gynybos fondui tenka 2 % GPM ir 8,4 % akcizų. Savivaldybėms skaičiuojame 50,68 % likusio GPM. Šią dalį paskirstome pagal Finansų ministerijos gruodžio 21 d. paskelbtos lentelės 2027 m. stulpelį. Kitai sumai taikome valstybės išlaidų proporcijas. Gynybos fondas jau įskaičiuotas į valstybės dalį.</p>
+          <details class="field-details" id="biudzeto-grupavimas">
+            <summary>Kaip iš 15 biudžeto sričių gavome 10?</summary>
+            <p>2027 m. skaičiavimo pagrindas – patobulinto projekto 3 priedas. Pridėjome Seimo priėmimo dieną paskelbtus 35,1 mln. € statutiniams pareigūnams ir 8,5 mln. € kultūrai. Dešimties sričių proporcijas apskaičiavome patys. Jos gali skirtis nuo galutinės oficialios funkcijų lentelės.</p>
+            <p>Valdymą, viešuosius finansus ir užsienio politiką sujungėme į bendras paslaugas. Ekonomikai priskyrėme ir energetiką, transportą bei žemės ūkį. Aplinkos sritį padalijome aplinkai ir būstui pagal ankstesniame plane numatytą šių dviejų 2027 m. sumų santykį.</p>
+            <p>Gynybai priskyrėme Krašto apsaugos ministerijos 4,827 mlrd. € su Gynybos fondu. Tai apie 17,2 % mūsų skaičiavimui naudojamos valstybės išlaidų sumos. Viešai minimi 5 % skaičiuojami nuo visos šalies BVP. Kitą saugumo finansavimą sujungėme su viešąja tvarka ir teisingumu.</p>
+            <p>Likusias keturias sritis sudaro socialinė apsauga, sveikata, kultūra ir švietimas su mokslu bei sportu. Savivaldybių ir valstybės biudžetų nesudedame. Kiekvieną dalį proporcingai paskirstome centų tikslumu.</p>
+            <div class="source-links">
+              <a href="https://lrv.lt/media/viesa/saugykla/2026/11/-KSHiWNDAzk.pdf#page=19">Patobulinto projekto 3 priedas</a>
+              <a href="https://finmin.lrv.lt/public/canonical/1772000387/26778/0_2026-02-25_2023-2028_pagal_FUNKC_po_SVP.pdf">Aplinkos ir būsto santykis · 2027 m. stulpelis</a>
+              <a href="https://www.e-tar.lt/portal/lt/legalActPrint?actualEditionId=YiAxyiaFDR&amp;documentId=3be40b20353e11efbdaea558de59136c">Gynybos fondo įstatymo 4 straipsnis</a>
+            </div>
+          </details>
+          <p>Asmeninėms VSD įmokoms taikome įmokų tarifo dalis. Bendrą „Sodros“ palyginimą grindžiame 2027 m. sąnaudų planu. PSD paskirstymui naudojame 2027 m. PSDF projekto 01–05 eilutes. Valstybės atskirai apmokamų funkcijų neįtraukiame.</p>
           <div class="current-calculation">
             <p class="description" id="allocation-method"></p>
             <details class="field-details"><summary>Valstybė, savivaldybės ir Gynybos fondas</summary>
               <p id="budget-branches"></p><p id="defence-amount"></p>
               <div class="source-links"><a id="allocation-source">Valstybės planas</a><a id="municipal-source">Savivaldybių planas</a>
-              <a href="https://finmin.lrv.lt/lt/veiklos-sritys/biudzetas/patvirtinti-biudzetai/2026-2028-m-patvirtintas-biudzetas/">Finansų ministerija</a></div>
+              <a href="https://finmin.lrv.lt/lt/veiklos-sritys/biudzetas/biudzetu-projektai/2027-2029-m-biudzeto-projektas/">Finansų ministerija</a></div>
             </details>
             <p class="contrib-intro" id="contrib-intro"></p>
             <p class="contrib-note" id="gpm-purpose-note"></p>
@@ -685,7 +736,9 @@
             <a class="contrib-source" id="vsd-purpose-source"></a>
             <a class="contrib-source" id="psd-purpose-source"></a>
           </div>
+          <h3>Įstaigų palyginimas</h3>
           <p class="description" id="institution-method"></p>
+          <p>Įstaigoms naudojame 2027 m. patobulinto projekto sumas. Policijai ir ugniagesiams taikome bendrą viešojo saugumo finansavimo augimą, nes atskiro papildomų lėšų paskirstymo neturime. Bendrajam pagalbos centrui palikome tą pačią dalį ugniagesių biudžete kaip 2026 m. Šių trijų įstaigų sumos yra mūsų įverčiai.</p>
           <div class="source-links"><a href="https://dataportal.gov.lt/lt/main-country-indicators">Valstybės duomenų agentūra · gyventojų skaičius</a></div>
           <div class="source-links" id="institution-references"></div>
         </details>

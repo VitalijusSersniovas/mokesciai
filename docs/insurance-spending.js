@@ -1,6 +1,7 @@
 "use strict";
 
 const employeeVsdSources = {
+  2027: "https://lrv.lt/media/viesa/saugykla/2026/11/Gu9GkRKSZqM.pdf#page=1",
   2025: "https://sodra.lt/wp-content/uploads/2025/08/Imoku-tarifai-draudejams-turintiems-samdomu-darbuotoju2.pdf",
   2026: "https://sodra.lt/nuo-2026-m-sausio-1-d-taikomi-sodros-imoku-tarifai-turintiems-samdomu-darbuotoju",
 };
@@ -12,7 +13,7 @@ const pensionInsurance = "Pensijų draudimas";
 const sicknessInsurance = "Ligos draudimas";
 const parentalInsurance = "Motinystės, tėvystės ir vaiko priežiūros išmokos";
 
-// 2025 ir 2026 m. VSD tarifo dalys šimtosiomis procentinio punkto dalimis.
+// 2025–2027 m. VSD tarifo dalys šimtosiomis procentinio punkto dalimis.
 const personalVsdWeights = [
   [pensionInsurance, 872],
   [sicknessInsurance, 199],
@@ -44,17 +45,30 @@ const vsdf2026Source = "https://www.e-tar.lt/rs/lasupplement/f1223df0d9b011f0891
 // VLK, 2026 plan including allocated reserve, lines 01-05. Exclude state-funded line 06.
 const psdfPlan2026 = [3085356, 836792, 235700, 44282 + 3928];
 const psdf2026Source = "https://ligoniukasa.lrv.lt/public/canonical/1793188557/14677/Lentel%C4%97%20vie%C5%A1inimui%20apie%202026%20m.%20PSDF.pdf";
+// Updated 2027 social funds explanatory note, section 1.2, € thousands.
+// The last PSDF line 06 is financed by the State, not by personal PSD.
+const vsdfPlan2027 = [7_801_729, 684_989, 612_058, 585_707, 157_974 + 9_000, 56_000];
+const vsdf2027Source = "https://lrv.lt/media/viesa/saugykla/2026/11/Gu9GkRKSZqM.pdf#page=3";
+const psdfPlan2027 = [3_406_022, 912_114, 186_270, 48_909 + 4_237];
+const psdf2027Source = "https://ligoniukasa.lrv.lt/public/canonical/1794832148/14733/2026-10-13%20PSDT%20pos%C4%97d%C5%BEio%20nutarimo%20Nr.%20DT-7-1%20priedas%20Nr.%203.pdf#page=2";
+const insurancePlans = {
+  2026: { vsd: vsdfPlan2026, psd: psdfPlan2026, vsdUrl: vsdf2026Source, psdUrl: psdf2026Source },
+  2027: { vsd: vsdfPlan2027, psd: psdfPlan2027, vsdUrl: vsdf2027Source, psdUrl: psdf2027Source },
+};
 function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025 }) {
   const reference = fixed || mode === "none";
   const byVsdRate = !reference && (mode === "wages" || mode === "self");
-  const vsdPlan = year === 2026 ? vsdfExpenseWeights.map(([label], i) => [label, vsdfPlan2026[i]]) : vsdfExpenseWeights;
+  const plan = insurancePlans[year];
+  if (!plan && year !== 2025) throw new RangeError("Nėra šių metų draudimo duomenų.");
+  const vsdPlan = plan ? vsdfExpenseWeights.map(([label], i) => [label, plan.vsd[i]]) : vsdfExpenseWeights;
+  const psdPlan = plan ? psdfExpenseWeights.map(([label, , note], i) => [label, plan.psd[i], note]) : psdfExpenseWeights;
   const vsdTotal = reference ? 10_000 : vsd;
   const psdTotal = reference ? 10_000 : psd;
   const vsdNote = byVsdRate
     ? `${year} m. VSD tarifą sudaro 8,72 % įmokų bazės pensijų draudimui, 1,99 % ligos draudimui ir 1,81 % motinystės draudimui.`
-    : "Pavyzdys pagal „Sodros“ fondo " + (year === 2026 ? "2026 m. planą." : "2025 m. sąnaudų proporcijas.") + " Fondas taip pat gauna darbdavių įmokas ir valstybės biudžeto lėšas.";
+    : "Pavyzdys pagal „Sodros“ fondo " + (plan ? year + " m. planą." : "2025 m. sąnaudų proporcijas.") + " Fondas taip pat gauna darbdavių įmokas ir valstybės biudžeto lėšas.";
   const manualNote = !reference && !byVsdRate ? " Įvestos VSD įmokos sudėtis priklauso nuo draudimo rūšies." : "";
-  const personalVsdSource = mode === "self" ? selfVsdSource : employeeVsdSources[year];
+  const personalVsdSource = mode === "self" && year !== 2027 ? selfVsdSource : employeeVsdSources[year];
 
   return [
     {
@@ -64,17 +78,17 @@ function buildInsuranceBreakdown({ mode, vsd, psd, fixed = false, year = 2025 })
       reference,
       note: vsdNote + manualNote,
       rows: insuranceRows(vsdTotal, byVsdRate ? personalVsdWeights : vsdPlan),
-      sourceName: byVsdRate ? `„Sodra“ · ${year} m. tarifai` : year === 2026 ? "„Sodra“ · 2026 m. VSDF planas" : "„Sodra“ · 2025 m. fondo sąnaudos",
-      sourceUrl: byVsdRate ? personalVsdSource : year === 2026 ? vsdf2026Source : vsdfSource,
+      sourceName: byVsdRate ? `Socialinis draudimas · ${year} m. tarifai` : plan ? "„Sodra“ · " + year + " m. VSDF planas" : "„Sodra“ · 2025 m. fondo sąnaudos",
+      sourceUrl: byVsdRate ? personalVsdSource : plan?.vsdUrl ?? vsdfSource,
     },
     {
       id: "psd",
       name: "PSD · Sveikatos draudimas",
       total: psdTotal,
       reference,
-      rows: insuranceRows(psdTotal, year === 2026 ? psdfExpenseWeights.map(([label, , note], i) => [label, psdfPlan2026[i], note]) : psdfExpenseWeights),
-      sourceName: year === 2026 ? "Valstybinė ligonių kasa · 2026 m. PSDF planas" : "Valstybinė ligonių kasa · 2025 m. išlaidų duomenys (XLSX)",
-      sourceUrl: year === 2026 ? psdf2026Source : historicalPsdfSource,
+      rows: insuranceRows(psdTotal, psdPlan),
+      sourceName: year === 2027 ? "Valstybinė ligonių kasa · 2027 m. PSDF projekto proporcijos" : year === 2026 ? "Valstybinė ligonių kasa · 2026 m. PSDF planas" : "Valstybinė ligonių kasa · 2025 m. išlaidų duomenys (XLSX)",
+      sourceUrl: plan?.psdUrl ?? historicalPsdfSource,
     },
   ];
 }
