@@ -7,32 +7,35 @@ const agencies2027 = "https://finmin.lrv.lt/public/canonical/1792679318/28176/20
 const amendments2027 = { publicSafety: 35_100, culture: 8_500 };
 const safetyBase2027 = 921_847;
 const institutionBudgetYear = 2027;
-const institutionBudgetPopulation = 2_892_346;
-const institutionPopulationDate = "2026-12-01";
 // Only a chapter-level increase is available. Preserve the agency ratios
 // as estimates and the 112 share of the fire service, without adding them.
 const safetyScale = (safetyBase2027 + amendments2027.publicSafety) / safetyBase2027;
 const fireServiceEstimate = Math.round(212_571 * safetyScale);
 const institutionPlans = [
   ["LRT", 79_642, 20],
-  ["Bendrasis pagalbos centras (112)", Math.round(fireServiceEstimate * 10_557.3 / 198_019), 6,
-    "https://bpc.lrv.lt/public/canonical/1779098528/2444/2026-1.pdf", "2027 m. įvertis pagal BPC dalį 2026 m."],
   ["Seimo kanceliarija", 59_403, 19], ["Prezidento kanceliarija", 9_886, 19],
   ["Vyriausybės kanceliarija", 22_876, 19],
   ["Policijos departamentas", Math.round(383_859 * safetyScale), null, agencies2027, "2027 m. įvertis pagal viešojo saugumo augimą"],
   ["Priešgaisrinės apsaugos ir gelbėjimo departamentas", fireServiceEstimate, null, agencies2027, "2027 m. įvertis pagal viešojo saugumo augimą"],
+  ["Bendrasis pagalbos centras (112)", Math.round(fireServiceEstimate * 10_557.3 / 198_019), 6,
+    "https://bpc.lrv.lt/public/canonical/1779098528/2444/2026-1.pdf", "2027 m. įvertis pagal BPC dalį 2026 m.", true],
   ["Valstybės kontrolė", 11_168, 19], ["Vyriausioji rinkimų komisija", 30_381, 19],
   ["Lietuvos nacionalinis muziejus", 18_114, 21],
-];
+].map(([name, thousands, page, url, estimate, included = false]) => ({
+  name, thousands, included,
+  source: estimate || "2027 m. patobulinto projekto 4 priedas",
+  url: (url || nationalAnnex2027) + (page ? "#page=" + page : ""),
+}));
 
-function institutionBudgetRows() {
-  return institutionPlans.map(([name, thousands, page, url, estimate]) => ({
-    name, used: compactMoney(thousands * 100000),
-    annual: money(Math.round(thousands * 100000 / institutionBudgetPopulation)),
-    estimated: Boolean(estimate),
-    source: estimate || "2027 m. patobulinto projekto 4 priedas",
-    url: (url || nationalAnnex2027) + (page ? "#page=" + page : ""),
-  }));
+// Use the same state amount and full appropriations as the 15 areas. These
+// are overlapping subsets, so never apportion 100% among these ten examples.
+function institutionBudgetRows(stateCents) {
+  if (!Number.isSafeInteger(stateCents) || stateCents < 0 || currentBudget.year !== institutionBudgetYear) return [];
+  const total = BigInt(currentBudget.total);
+  return institutionPlans.map(({name, thousands, included}) => {
+    const cents = Number((BigInt(stateCents) * BigInt(thousands) + total / 2n) / total);
+    return { name: included ? "Iš jų – " + name : name, annual: money(cents), included };
+  });
 }
 
 // Valstybės gynybos fondo įstatymo 4 straipsnyje nustatytos dalys tūkstantosiomis.
@@ -109,36 +112,6 @@ const municipalityRates = new Map([
   ["Pagėgių", {2026: 10000, 2027: 10000}],
   ["Rietavo", {2026: 10000, 2027: 10000}],
 ]);
-
-// The Ministry's annual spending report includes grants. It does not attribute
-// expenditure to a person's GPM. Use a single complete year for all 60 towns.
-const municipalFunctions = [
-  ["I", "Bendros valstybės paslaugos"],
-  ["VI", "Gynyba"],
-  ["VII", "Viešoji tvarka ir visuomenės apsauga"],
-  ["V", "Ekonomika"],
-  ["II", "Aplinkos apsauga"],
-  ["Home", "Būstas ir komunalinis ūkis"],
-  ["XI", "Sveikatos apsauga"],
-  ["VIII", "Poilsis, kultūra ir religija"],
-  ["XII", "Švietimas"],
-  ["IX", "Socialinė apsauga"],
-];
-
-function municipalSpending(name, cents) {
-  if (!municipalityRates.has(name) || !Number.isSafeInteger(cents) || cents < 0 ||
-      typeof municipalOutturn === "undefined" || !Object.hasOwn(municipalOutturn, name)) return null;
-  const weights = municipalOutturn[name];
-  if (weights.length !== municipalFunctions.length || weights.some(n => !Number.isSafeInteger(n) || n < 0)) return null;
-  const sum = weights.reduce((n, value) => n + value, 0);
-  if (!sum) return null;
-  const amounts = apportion(cents, weights);
-  const basisPoints = apportion(10_000, weights);
-  const areas = municipalFunctions.map(([id, label], index) => ({
-    id, label, share:weights[index] / sum, basisPoints:basisPoints[index], cents:amounts[index],
-  })).sort((a,b) => b.share - a.share);
-  return {year:2025, total:sum, areas};
-}
 
 // Summing the hidden rows, instead of rounding a combined percentage,
 // keeps the five rows plus the remainder equal to the full budget.

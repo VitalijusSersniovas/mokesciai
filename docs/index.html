@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261224c">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261224d">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,23 +21,22 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261224c">
-  <link rel="stylesheet" href="./basket.css?v=20261224c">
-  <link rel="stylesheet" href="./basket-share.css?v=20261224c">
-  <script src="./tax-model.js?v=20261224c" defer></script>
-  <script src="./municipal-2025.js?v=20261224c" defer></script>
-  <script src="./spending-data.js?v=20261224c" defer></script>
-  <script src="./insurance-spending.js?v=20261224c" defer></script>
-  <script src="./purchases.js?v=20261224c" defer></script>
-  <script src="./report-pdf.js?v=20261224c" defer></script>
-  <script src="./report.js?v=20261224c" defer></script>
-  <script src="./comparison.js?v=20261224c" defer></script>
-  <script src="./basket.js?v=20261224c" defer></script>
-  <script src="./sharing.js?v=20261224c" defer></script>
-  <script src="./basket-link.js?v=20261224c" defer></script>
-  <script src="./share-card.js?v=20261224c" defer></script>
-  <script src="./basket-share.js?v=20261224c" defer></script>
-  <script src="./calculator.js?v=20261224c" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261224d">
+  <link rel="stylesheet" href="./basket.css?v=20261224d">
+  <link rel="stylesheet" href="./basket-share.css?v=20261224d">
+  <script src="./tax-model.js?v=20261224d" defer></script>
+  <script src="./spending-data.js?v=20261224d" defer></script>
+  <script src="./insurance-spending.js?v=20261224d" defer></script>
+  <script src="./purchases.js?v=20261224d" defer></script>
+  <script src="./report-pdf.js?v=20261224d" defer></script>
+  <script src="./report.js?v=20261224d" defer></script>
+  <script src="./comparison.js?v=20261224d" defer></script>
+  <script src="./basket.js?v=20261224d" defer></script>
+  <script src="./sharing.js?v=20261224d" defer></script>
+  <script src="./basket-link.js?v=20261224d" defer></script>
+  <script src="./share-card.js?v=20261224d" defer></script>
+  <script src="./basket-share.js?v=20261224d" defer></script>
+  <script src="./calculator.js?v=20261224d" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -362,14 +361,6 @@
                       <p id="municipality-result" class="fund-heading" aria-live="polite" aria-atomic="true" hidden>
                         <span>Tavo savivaldybei per metus tektų</span><strong id="local-amount"></strong>
                       </p>
-                      <details id="local-breakdown" hidden>
-                        <summary>Kaip pasiskirstytų ši suma?</summary>
-                        <div class="fund-body">
-                          <p class="fund-caption" id="local-basis"></p>
-                          <dl class="budget-list" id="local-rows" aria-labelledby="local-basis"></dl>
-                          <p class="fund-check"><span>Iš viso · 100 %</span><strong id="local-total"></strong></p>
-                        </div>
-                      </details>
                     </section>
                   </div>
                   <section class="fund-box fund-state" id="state-budget" aria-labelledby="state-line">
@@ -387,8 +378,9 @@
                 </div>
               </div>
             </section>
-            <details class="comparison" id="lrt-finansavimas" aria-labelledby="institution-heading">
+            <details class="comparison" id="lrt-finansavimas" aria-labelledby="institution-heading" hidden>
               <summary class="section-summary" id="institution-heading">LRT ir kitų įstaigų išlaikymui skiriama tavo dalis</summary>
+              <p id="institution-base" class="field-help"></p>
               <ul class="institution-budget-grid" id="institution-budgets" role="list"></ul>
             </details>
           </div>
@@ -498,7 +490,7 @@
     </dialog>
     <details class="method" id="metodika">
       <summary class="section-summary">Kaip skaičiuojame?</summary>
-      <p class="model-basis"><strong>Preliminarus rezultatas. Skaičiuoklę dar tobuliname.</strong> Mokesčius ir įmokas skaičiuojame pagal 2026 m. tarifus. Paskirstymą grindžiame <a href="https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/">2026 m. gruodžio 22 d. Seimo priimtu 2027–2029 m. biudžetu</a>. Savivaldybių išlaidų pavyzdžiams taikome 2025 m. faktines proporcijas. Faktinis 2026 m. lėšų panaudojimas gali skirtis. Duomenis tikrinome <time datetime="2026-12-24">2026 m. gruodžio 24 d.</time></p>
+      <p class="model-basis"><strong>Preliminarus rezultatas. Skaičiuoklę dar tobuliname.</strong> Mokesčius ir įmokas skaičiuojame pagal 2026 m. tarifus. Paskirstymą grindžiame <a href="https://finmin.lrv.lt/lt/naujienos/seimas-patvirtino-2027-2029-m-valstybes-biudzeta-JIvT/">2026 m. gruodžio 22 d. Seimo priimtu 2027–2029 m. biudžetu</a>. Faktinis lėšų panaudojimas gali skirtis. Duomenis tikrinome <time datetime="2026-12-24">2026 m. gruodžio 24 d.</time></p>
       <div class="method-grid">
         <details class="method-card current-calculation" id="tavo-skaiciavimas">
           <summary>Kaip apskaičiuota tavo suma?</summary>
@@ -639,18 +631,6 @@
             <dl id="local-steps" class="method-steps"></dl>
             <p id="local-comparison"></p>
           </div>
-          <details class="field-details" id="savivaldybiu-islaidos">
-            <summary>Kaip paskirstome savivaldybei tenkančią sumą?</summary>
-            <p>Metinę GPM dalį apskaičiuojame pagal 2027 m. planą. Kad parodytume, kam jos galėtų užtekti, žiūrime, kokią visų išlaidų dalį pasirinkta savivaldybė 2025 m. skyrė kiekvienai iš 10 sričių. Tai paskutiniai metai, kurių paskelbti visi keturi ketvirčiai.</p>
-            <p id="local-spending-example"></p>
-            <p>Į išlaidas įeina ir iš dotacijų finansuotos paslaugos. Savivaldybė GPM naudoja kartu su kitomis pajamomis. Pavyzdys neparodo, kaip ji išleis tavo GPM 2027 m.</p>
-            <p>Sudėjome keturių ketvirčių faktines išlaidas ir nefinansinio turto įsigijimo sumas pagal funkcijas. Finansinio turto įsigijimo (3.2) ir paskolų grąžinimo neįtraukėme. Visų 60 savivaldybių sumas pagal sritis sutikrinome su Finansų ministerijos metine suvestine.</p>
-            <div class="source-links">
-              <a href="https://rinkiniai.lietuvosfinansai.lt/dataset/mun-exp">Finansų ministerija · 2025 m. I–IV ketvirčių išlaidos, sugrupuotos skaičiuoklei</a>
-              <a href="https://creativecommons.org/licenses/by/4.0/deed.lt">Duomenų licencija „CC BY 4.0“</a>
-              <a href="https://finmin.lrv.lt/public/canonical/1772005703/26781/0_2026-02-25_SB_su_2025_vykdymu.pdf">Metinės išlaidos pagal funkcijas</a>
-            </div>
-          </details>
           <p>Darome prielaidą, kad tavo pasirinkta savivaldybė sutampa su paskutine ankstesniais kalendoriniais metais deklaruota gyvenamąja vieta. Palyginimui pagal 2026 m. tvarką taikome 43,53 % likučio ir tų metų savivaldybės koeficientą.</p>
           <p>Metinę sumą apvaliname tik skaičiavimo pabaigoje. 100 € pavyzdyje galimą vieno cento apvalinimo skirtumą įtraukiame į išlyginimo eilutę. Fiksuoto GPM už verslo liudijimą neįtraukiame. Savivaldybės pasirinkimo dalijimosi nuorodoje nėra.</p>
           <div class="source-links">
@@ -687,7 +667,7 @@
           <p>Skaičiuojame, kaip 2026 m. sumokėti mokesčiai pasiskirstytų pagal 2027 m. planą. Konkrečių tavo mokėjimų atsekti negalime.</p>
           <p>Iš gyventojų pajamų mokesčio (GPM) pirmiausia 2 % tenka Valstybės gynybos fondui. Visų savivaldybių biudžetams kartu tenka 50,68 % likučio. Taigi iš 100 € GPM savivaldybėms tektų apie 49,67 €. Fiksuoto GPM už verslo liudijimą čia neskaičiuojame.</p>
           <p>Valstybės biudžetui priskiriame likusį GPM, įskaitant Gynybos fondo dalį, PVM, akcizus ir kitus įvestus valstybės mokesčius. VSD, PSD ir darbdavio įmokos į šią diagramą nepatenka. Jas į bendrą metų sumą įtraukiame vieną kartą.</p>
-          <p>Valstybės ir savivaldybės sumas skaidome atskirai. Kiekvienoje lentelėje eilučių sumos sudaro viršuje nurodytą sumą. Kad sutaptų centai ir procentai, po apvalinimo likusius centus ir procentinio punkto šimtąsias paskirstome pagal didžiausias liekanas.</p>
+          <p>Pagal sritis skirstome tik valstybės biudžetui tenkančią sumą. Kiekviena savivaldybė pati sprendžia, kaip paskirstyti savo biudžetą. Kad sutaptų centai ir procentai, po apvalinimo likusius centus ir procentinio punkto šimtąsias paskirstome pagal didžiausias liekanas.</p>
           <details class="field-details" id="biudzeto-grupavimas">
             <summary>Pagal ką apskaičiuotos 15 sričių sumos?</summary>
             <p>Remiamės patobulinto 2027–2029 m. biudžeto projekto 4 priedo 2027 m. stulpeliu. Įtraukėme gruodžio 22 d. priimtus pakeitimus. Viešajam saugumui pridėjome 35,1 mln. €, kultūrai – 8,5 mln. €. Paskirstymas preliminarus, skaičiavimo pagrindas – 27,989 mlrd. €.</p>
@@ -719,10 +699,12 @@
             <a class="contrib-source" id="vsd-purpose-source"></a>
             <a class="contrib-source" id="psd-purpose-source"></a>
           </div>
-          <h3>Įstaigų palyginimas</h3>
-          <p class="description" id="institution-method"></p>
+          <h3>Kaip apskaičiuojame tavo dalį LRT ir kitoms įstaigoms?</h3>
+          <p>Kiekvienai įstaigai numatytą sumą dalijame iš visų 2027 m. valstybės biudžeto išlaidų. Gautą dalį dauginame iš tavo mokesčių sumos, kuri tektų valstybės biudžetui.</p>
+          <p id="institution-example" class="current-calculation"></p>
+          <p>Tai apytikslis paskirstymas. Biudžete yra ir kitų lėšų, pavyzdžiui, Europos Sąjungos paramos. Kiek konkrečiai tavo sumokėtų eurų gavo įstaiga, atsekti negalime.</p>
+          <p>Įstaigų finansavimas jau įtrauktas į 15 sričių. Bendrojo pagalbos centro (112) suma įeina į Priešgaisrinės apsaugos ir gelbėjimo departamento sumą.</p>
           <p>Įstaigoms naudojame 2027 m. patobulinto projekto sumas. Policijai ir ugniagesiams taikome bendrą viešojo saugumo finansavimo augimą, nes atskiro papildomų lėšų paskirstymo neturime. Bendrajam pagalbos centrui palikome tą pačią dalį ugniagesių biudžete kaip 2026 m. Šių trijų įstaigų sumos yra mūsų įverčiai.</p>
-          <div class="source-links"><a href="https://dataportal.gov.lt/lt/main-country-indicators">Valstybės duomenų agentūra · gyventojų skaičius</a></div>
           <div class="source-links" id="institution-references"></div>
         </details>
         <details class="method-card" id="apie-projekta">

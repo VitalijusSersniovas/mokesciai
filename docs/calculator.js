@@ -204,6 +204,7 @@ function showInvalidCalculation({field, message}) {
   fix.textContent = "Pataisyti duomenis";
   fix.addEventListener("click", event => { event.preventDefault(); revealField(field); });
   element("allocation-current").hidden = true;
+  renderInstitutions(null);
   element("allocation-error").replaceChildren("Kad pamatytum paskirstymą, pataisyk pažymėtą lauką. ", fix);
   element("allocation-error").hidden = false;
   reportHelp.textContent = "Prieš peržiūrą pataisyk pažymėtą lauką.";
@@ -645,7 +646,6 @@ function lineIcon(path) {
 }
 
 const areaIcons = {
-  Home:["M3 11l9-8 9 8v10h-7v-7h-4v7H3z","#8a6240"],
   III:["M13 2L4 14h7l-1 8 10-13h-8z","#af6519"],
   IV:["M3 19h18M3 6h18v10H3zM15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0","#476381"],
   X:["M5 17V6q0-3 3-3h8q3 0 3 3v11H5zM5 10h14M8 14h1m6 0h1M7 17l-2 4m12-4 2 4M9 20h6","#267186"],
@@ -704,7 +704,6 @@ function localComparison(totals, name) {
     label: name + " savivaldybei",
     amount: "≈ " + money(planned.cents),
     cents: planned.cents,
-    spending: planned.cents ? municipalSpending(name, planned.cents) : null,
     percent,
     steps: [
       ["Metinis GPM", money(totals.gpm)],
@@ -740,11 +739,6 @@ function renderHundredExample() {
     ["Iš viso", money(10_000)]
   );
   renderMethodSteps("hundred-steps", rows);
-  const local = municipalSpending(name, 10_000);
-  const top = local?.areas[0];
-  element("local-spending-example").textContent = top
-    ? name + " savivaldybės didžiausia išlaidų sritis 2025 m. buvo „" + top.label + "“. Jai iš 100 € savivaldybei priskirtos sumos tektų apie " + money(top.cents) + "."
-    : "";
   element("fixed-explanation").textContent = name + " savivaldybei pagal deklaruotą vietą priskiriame "
     + municipalPercent.format(split.coefficient) + " šios dalies."
     + (split.equalization ? " Likę " + money(split.equalization) + " padeda išlyginti savivaldybių pajamų ir išlaidų skirtumus." : "");
@@ -756,13 +750,6 @@ function renderMunicipality(totals) {
   element("municipality-field").hidden = !(totals.gpm > 0) || !!totals.gpmOmitted;
   element("local-budget").hidden = !local;
   element("municipality-result").hidden = !local;
-  const details = element("local-breakdown");
-  details.hidden = !local?.spending;
-  if (details.hidden) details.open = false;
-  element("local-total").textContent = local?.spending ? money(local.cents) : "";
-  element("local-basis").textContent = local?.spending
-    ? "Pavyzdys pagal " + local.spending.year + " m. " + municipalitySelect.value + " savivaldybės išlaidas" : "";
-  renderAreaRows(element("local-rows"), local?.spending?.areas ?? []);
   element("local-amount").textContent = local?.amount ?? "";
   element("local-method").hidden = !local;
   element("local-method-name").textContent = local ? local.label + " · " + local.percent + " tavo metinio GPM" : "";
@@ -809,8 +796,7 @@ function allocationReport(budget, local = null) {
   const groups = [];
   if (local) groups.push({
     title: local.label + " per metus", amount: local.amount,
-    basis: local.spending ? "Pavyzdys pagal " + local.spending.year + " m. savivaldybės išlaidas" : "",
-    rows: local.spending ? groupRows(local.spending.areas) : [],
+    basis: "", rows: [],
   });
   groups.push({
     title: "Valstybės biudžetui per metus", amount: "≈ " + money(budget.state),
@@ -853,6 +839,7 @@ function renderAllocation(totals) {
   element("municipal-example").hidden = !result.example || !!result.fromReport;
   const known = data.municipal !== null;
   renderMunicipality(totals);
+  renderInstitutions(data.state);
   element("state-budget").hidden = !known;
   element("state-breakdown").hidden = !data.state;
   element("state-amount").textContent = known ? "≈ " + money(data.state) : "";
@@ -947,27 +934,41 @@ function renderResult() {
   }, 450);
 }
 
-function renderInstitutions() {
-  const list = element("institution-budgets");
-  if (!list) return;
-  element("institution-method").textContent = institutionBudgetYear + " m. įverčius dalijame iš " + institutionBudgetPopulation.toLocaleString("lt-LT") + " Lietuvos gyventojų (" + institutionPopulationDate + ", išankstiniai duomenys). Tai šalies vidurkiai. Jų prie tavo mokesčių nepridedame.";
-  for (const item of institutionBudgetRows()) {
-    const row = document.createElement("li");
-    row.className = "institution-budget";
-    const heading = document.createElement("h3");
-    heading.textContent = item.name;
-    const annual = document.createElement("p");
-    annual.className = "institution-budget-annual";
-    const value = document.createElement("strong");
-    value.textContent = "≈ " + item.annual;
-    annual.append(value, " per metus vienam gyventojui");
+function renderInstitutionSources() {
+  const sources = element("institution-references");
+  for (const item of institutionPlans) {
     const source = document.createElement("a");
     source.href = item.url;
     source.textContent = item.source;
-    row.append(heading, annual);
     const ref = document.createElement("p");
-    ref.append(item.name + " · " + item.used + " · ", source);
-    element("institution-references").append(ref);
+    ref.append(item.name + " · " + compactMoney(item.thousands * 100000) + " · ", source);
+    sources.append(ref);
+  }
+}
+
+function renderInstitutions(stateCents) {
+  const items = institutionBudgetRows(stateCents);
+  const panel = element("lrt-finansavimas");
+  const list = element("institution-budgets");
+  const example = element("institution-example");
+  panel.hidden = !items.length;
+  list.replaceChildren();
+  example.textContent = "";
+  element("institution-base").textContent = "";
+  if (panel.hidden) return;
+  const amount = money(stateCents);
+  element("institution-base").textContent = "Šios metinės sumos jau įskaičiuotos į " + amount + ".";
+  const lrt = institutionPlans[0];
+  example.textContent = "LRT pavyzdys. " + amount + " × " + compactMoney(lrt.thousands * 100000)
+    + " ÷ " + compactMoney(currentBudget.total * 100000) + " ≈ " + items[0].annual + " per metus.";
+  for (const item of items) {
+    const row = document.createElement("li");
+    row.className = item.included ? "institution-budget included" : "institution-budget";
+    const heading = document.createElement("span");
+    heading.textContent = item.name;
+    const value = document.createElement("strong");
+    value.textContent = "≈ " + item.annual;
+    row.append(heading, value);
     list.append(row);
   }
 }
@@ -987,7 +988,7 @@ function reportData(includePurchases) {
     purchases: includePurchases ? result.purchases.map(purchaseResultRow) : [],
     purchaseTotal: includePurchases ? result.purchaseTotal : null,
     rows: lines.map((line) => [line.label, money(line.cents)]),
-    institutions: includePurchases ? { year: currentBudget.year, rows: institutionBudgetRows().map(({name, annual}) => ({name, annual})) } : null,
+    institutions: budget?.state != null ? {year: currentBudget.year, rows: institutionBudgetRows(budget.state)} : null,
     caveats: purchaseCaveats(),
     url: publicCalculatorUrl,
   };
@@ -1057,6 +1058,7 @@ function hideResult() {
   element("result-announcement").textContent = "";
   staleResult.hidden = true;
   element("results-more").hidden = personalResult.hidden = true;
+  renderInstitutions(null);
   for (const section of document.querySelectorAll(".current-calculation")) section.hidden = true;
   placeAnnualTotal();
 }
@@ -1205,7 +1207,7 @@ for (const link of document.querySelectorAll('a[href="#po-viena"], a[href="#asme
 }
 renderIncomeMode();
 applyHomeMode();
-renderInstitutions();
+renderInstitutionSources();
 renderCatalogSources(element("catalog-sources"));
 window.renderPurchaseMethods(taxYear, element("product-method-list"), element("gas-method-rates"));
 for (const link of document.querySelectorAll('a[href="#metodika"], a[href="#tavo-skaiciavimas"], a[href="#savivaldybiu-metodika"]')) {

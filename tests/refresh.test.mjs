@@ -8,7 +8,7 @@ const read = file => readFileSync(new URL('../docs/' + file, import.meta.url), '
 const model = read('tax-model.js');
 const prices = fuelRows(model);
 const code = [model,read('comparison.js'),read('spending-data.js'),read('insurance-spending.js')].join('\n');
-const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,modelFuel,fuelFor2027})');
+const api = runInNewContext(code + '\n({currentBudget,validateBudget,personalBudget,institutionBudgetRows,institutionPlans,buildInsuranceBreakdown,pricedComparisons,referencePrices,currentFuel,modelFuel,fuelFor2027})');
 
 test('refreshing the weekly feed leaves retrospective 2026 cards and litre prices unchanged', () => {
   const last = prices.at(-1)[0];
@@ -71,15 +71,16 @@ test('estimated 2027 annual branch totals and personal allocation balance in cen
     assert.throws(()=>api.validateBudget({...plan,...overrides}));
   }
 });
-test('2026 funds retain historical plan proportions, 2027 institutions are per-resident comparisons', () => {
+test('2026 funds retain historical plan proportions, 2027 institutions use a personal state amount and retain the original sources', () => {
   const [v,p]=api.buildInsuranceBreakdown({mode:'wages',fixed:true,year:2026});
   assert.deepEqual(Array.from(v.rows, r=>r.cents),[7887,731,593,555,177,57]);
   assert.deepEqual(Array.from(p.rows, r=>r.cents),[7336,1989,560,115]);
-  const examples=api.institutionBudgetRows();
+  const examples=api.institutionBudgetRows(138876);
   assert.equal(examples[0].name,'LRT');
-  assert.match(examples[0].annual,/27,54/);
-  assert.match(examples[1].name,/112/);
-  assert.ok(examples.every(r=>r.source.includes('2027') && /^https:/.test(r.url)));
+  assert.match(examples[0].annual,/3,95/);
+  assert.match(examples.find(r=>r.included).name,/112/);
+  assert.equal(examples.length,api.institutionPlans.length);
+  assert.ok(api.institutionPlans.every(r=>r.source.includes('2027') && /^https:/.test(r.url)));
 });
 
 test('2027 fuel observations never get a second excise adjustment, even across New Year', () => {
@@ -111,6 +112,7 @@ test('2027 social funds are distinct and the earmarked part only appears once', 
   assert.equal(api.currentBudget.defenceMinistry,4826660);
   assert.equal(weights.get('VIII'),500110);
   assert.equal(weights.get('VII'),956947);
-  assert.equal(api.institutionBudgetRows().filter(x=>x.estimated).length,3);
+  assert.deepEqual(Array.from(api.institutionPlans.filter(x=>x.source.includes('įvertis')), x=>x.name),
+    ['Policijos departamentas','Priešgaisrinės apsaugos ir gelbėjimo departamentas','Bendrasis pagalbos centras (112)']);
   assert.throws(()=>api.buildInsuranceBreakdown({year:2028}));
 });

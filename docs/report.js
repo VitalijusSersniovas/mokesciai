@@ -6,6 +6,8 @@
   const annualTaxHeading = data => data.annualHeading || "Visi su tavimi susiję mokesčiai";
   const choicesHeading = data => "Ką galėjai nusipirkti už " + data.total + "?";
   const institutionHeading = "LRT ir kitų įstaigų išlaikymui skiriama tavo dalis";
+  const institutionNotice = "Šios apytikslės metinės sumos jau įskaičiuotos į valstybės biudžetui tenkančią dalį.";
+  const institutionRows = institutions => (institutions?.rows ?? []).map(item => [item.name, "≈ " + item.annual]);
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
     "./media/palyginimai-maistas.webp",
@@ -156,13 +158,15 @@
   }
 
   function reportInstitutionBudgets(institutions) {
-    if (!institutions?.rows.length) return "";
+    const rows = institutionRows(institutions);
+    if (!rows.length) return "";
     return `<section aria-labelledby="tax-report-institutions-heading">
       <h2 id="tax-report-institutions-heading">${escapeHtml(institutionHeading)}</h2>
+      <p>${escapeHtml(institutionNotice)}</p>
       <ul class="tax-report-institutions" role="list">
-        ${institutions.rows.map((item) => `<li>
-          <h3>${escapeHtml(item.name)}</h3>
-          <p class="tax-report-institution-annual"><strong>${escapeHtml(item.annual)}</strong> per metus vienam gyventojui</p>
+        ${rows.map(([name, annual]) => `<li>
+          <h3>${escapeHtml(name)}</h3>
+          <p class="tax-report-institution-annual"><strong>${escapeHtml(annual)}</strong></p>
         </li>`).join("")}
       </ul>
     </section>`;
@@ -203,11 +207,10 @@
     return `<section>${heading}${budget.groups.map(group => `
       <table class="tax-report-allocation" aria-label="${escapeHtml(group.title)}">
         <thead>
-          <tr><th scope="row">${escapeHtml(group.title)}<small class="tax-report-row-description">${escapeHtml(group.basis)}</small></th>
-              <td>${escapeHtml(group.amount)}</td></tr>
+          ${reportRows([[group.title, group.amount, group.basis]])}
           ${group.rows.length ? '<tr><th scope="col">Šios sumos paskirstymas</th><th scope="col">Suma</th></tr>' : ""}
         </thead>
-        <tbody>${reportRows(group.rows)}</tbody>
+        ${group.rows.length ? `<tbody>${reportRows(group.rows)}</tbody>` : ""}
       </table>`).join("")}</section>`;
   }
 
@@ -376,7 +379,8 @@
       productTitle: choicesHeading(data), products,
       budget: data.budget,
       institutionTitle: institutionHeading,
-      institutions: data.institutions?.rows ?? [],
+      institutionNotice,
+      institutions: institutionRows(data.institutions),
       method: methodUrl(data),
     });
   }
@@ -488,8 +492,7 @@
       ].filter(Boolean).join("\n"))),
       paragraph(choicesHeading(data), comparisons),
       spending,
-      paragraph(institutionHeading, (data.institutions?.rows ?? []).map(item =>
-        item.name + " · " + item.annual + " per metus vienam gyventojui")),
+      paragraph(institutionHeading + "\n" + institutionNotice, institutionRows(data.institutions).map(rowText)),
       methodology ? "Kaip skaičiuojame? · " + methodology : "",
     ].filter(Boolean).join("\n\n");
   }
@@ -737,8 +740,12 @@
     include.type = "checkbox";
     include.id = "full-report";
     include.checked = true;
-    option.append(include, makeParagraph("Įtraukti kainų ir įstaigų palyginimus"));
-    const { dialog, show } = makeDialog("Išsami mokesčių ataskaita", fullData.comparison || fullData.institutions ? option : null);
+    const extras = [
+      fullData.comparison?.items?.length && "pirkinių palyginimus",
+      fullData.institutions?.rows?.length && "įstaigoms tenkančias sumas",
+    ].filter(Boolean);
+    option.append(include, makeParagraph("Įtraukti " + extras.join(" ir ")));
+    const { dialog, show } = makeDialog("Išsami mokesčių ataskaita", extras.length ? option : null);
     const { actions, status } = makeActions();
     const pdfDownload = document.createElement("a");
     pdfDownload.className = "secondary-button tax-export-primary";

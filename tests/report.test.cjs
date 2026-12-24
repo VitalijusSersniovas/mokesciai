@@ -151,6 +151,7 @@ test('report dialog provides direct PDF and HTML downloads separately from print
   assert.equal(dialog.attributes.get('aria-label'), 'Išsami mokesčių ataskaita');
   assert.equal(dialog.find(element => element.textContent === 'Ataskaitos peržiūra'), undefined);
   assert.equal(dialog.find(element => element.id === 'full-report').checked, true);
+  assert.ok(dialog.find(element => element.textContent === 'Įtraukti pirkinių palyginimus'));
   const download = dialog.find((element) => element.textContent === 'Atsisiųsti HTML');
   const pdfDownload = dialog.find(element => element.textContent === 'Atsisiųsti PDF');
   const pdfView = dialog.find(element => element.textContent === 'Atverti PDF');
@@ -315,9 +316,10 @@ test('a multipage PDF keeps Lithuanian text and every section, with the current 
   const mode = 'ĄČĘĖĮŠŲŪŽ ąčęėįšųūž €';
   report.open({ ...data, mode, comparison: {items},
     purchases: [{name: 'Sąskaitos', amounts: [['Kaina su mokesčiais', '121 €']]}],
-    institutions: {year:2027, rows:[{name:'LRT', annual:'27,57 €'}]},
+    institutions: {year:2027, rows:[{name:'LRT', annual:'20,59 €'}]},
   });
   const include = document.body.find(el => el.id === 'full-report');
+  assert.ok(document.body.find(el => el.textContent === 'Įtraukti pirkinių palyginimus ir įstaigoms tenkančias sumas'));
   include.checked = false;
   await include.dispatchEvent({type:'change'});
   const pdfs = files.filter(file => file.type === 'application/pdf');
@@ -336,16 +338,16 @@ test('a multipage PDF keeps Lithuanian text and every section, with the current 
       assert.ok(lines.includes(value), value);
     }
     assert.equal(lines.includes('LRT'), i === 0);
+    assert.equal(lines.includes('≈ 20,59 €'), i === 0);
+    assert.equal(lines.some(line => line.includes('apytikslės metinės sumos')), i === 0);
     assert.deepEqual(lines.filter(line => line.startsWith('Prekė ')), i === 0 ? items.map(item => item.label) : []);
   }
 });
 
-test('municipal and state spending each follow their own total and basis in every private report format', async () => {
+test('all private reports show a single municipal amount and only break down the state amount', async () => {
   const {document, report, files} = setup();
   const groups = [
-    { title: 'Utenos rajono savivaldybei per metus', amount: '≈ 10,00 €',
-      basis: 'Pavyzdys pagal 2025 m. savivaldybės išlaidas',
-      rows: Array.from({length:10}, (_, i) => ['Savivaldybės sritis ' + (i+1), '1,00 €']) },
+    { title: 'Utenos rajono savivaldybei per metus', amount: '≈ 10,00 €', basis: '', rows: [] },
     { title: 'Valstybės biudžetui per metus', amount: '≈ 45,00 €',
       basis: 'Pagal 2027 m. valstybės biudžeto planą',
       rows: Array.from({length:15}, (_, i) => ['Valstybės sritis ' + (i+1), '3,00 €', i === 1 ? 'Iš jų krašto apsaugai – 2,00 €' : '']) },
@@ -360,22 +362,27 @@ test('municipal and state spending each follow their own total and basis in ever
   for (const markup of [preview,print,html]) {
     const tables = [...markup.matchAll(/<table class="tax-report-allocation"[^>]*>([\s\S]+?)<\/table>/g)];
     assert.equal(tables.length,2);
-    for (const [i,[,body]] of tables.entries()) {
-      assert.ok(body.includes(groups[i].title));
-      assert.ok(body.includes(groups[i].basis));
-      assert.ok(body.indexOf(groups[i].amount) < body.indexOf('Šios sumos paskirstymas'));
-      assert.ok(!body.includes(groups[1-i].rows[0][0]));
-    }
+    const [,local] = tables[0], [,state] = tables[1];
+    assert.equal(local.match(/<tr>/g).length, 1);
+    assert.ok(local.includes(groups[0].title) && local.includes(groups[0].amount));
+    assert.doesNotMatch(local, /<small|<tbody|Šios sumos paskirstymas|Valstybės sritis/);
+    assert.ok(state.includes(groups[1].basis));
+    assert.ok(state.includes(groups[1].rows.at(-1)[0]));
   }
   const pages = pdfPageLines(Buffer.from(await files[1].arrayBuffer()).toString('latin1'));
   for (const group of groups) {
     const page = pages.find(lines => lines.includes(group.title));
-    for (const phrase of [group.title,group.amount,group.basis,'Šios sumos paskirstymas',...group.rows.flat().filter(Boolean)]) {
+    for (const phrase of [group.title,group.amount,group.basis,...group.rows.flat()].filter(Boolean)) {
       assert.ok(page.includes(phrase), phrase);
       assert.ok(text.includes(phrase), phrase);
     }
   }
-  for (const output of [preview,print,html,text,pages.flat().join('\n')]) assert.doesNotMatch(output,/8,23 €/);
+  for (const output of [preview,print,html,text,pages.flat().join('\n')]) {
+    assert.doesNotMatch(output,/8,23 €|2025 m. savivaldybės išlaidas/);
+    assert.equal(output.split(groups[0].amount).length, 2);
+    assert.equal(output.split('Šios sumos paskirstymas').length, 2);
+    assert.ok(output.indexOf(groups[1].amount) < output.indexOf('Šios sumos paskirstymas'));
+  }
   await dialog.close();
   report.openShare(example);
   const summary = document.body.find(el => el.tag === 'textarea').value;
@@ -504,36 +511,33 @@ test('preview, print, HTML and copy show the current budget without rendering ob
   }
 });
 
-test('institution rows show only per-person figures and keep LRT first', async () => {
+test('all reports show estimated personal amounts within the state share and keep LRT first', async () => {
   const { document, report, files } = setup();
   report.open({
     ...data, comparison: null,
     institutions: {
-      year: 2025, population: '2 889 128',
+      year: 2027,
       rows: [
-        { name: 'LRT išlaikymas', used: '79 641 982,57 €', annual: '27,57 €', source: 'Vykdymo ataskaita', url: 'https://example.org/lrt' },
-        { name: 'Bendrasis pagalbos centras (112)', used: '14 887 844,47 €', annual: '5,15 €', source: 'Vykdymo ataskaita', url: 'https://example.org/112' },
+        { name: 'LRT', used: '79 642 000 €', annual: '20,59 €', source: 'Projekto priedas', url: 'https://example.org/lrt' },
+        { name: 'Bendrasis pagalbos centras (112)', annual: '3,04 €' },
       ],
     },
   });
   const dialog = document.body.find((element) => element.tag === 'dialog');
   const preview = dialog.find((element) => element.tag === 'article');
   const printCopy = document.body.find((element) => element.classes.has('tax-report-print-copy'));
-  for (const markup of [preview.innerHTML, printCopy.innerHTML, await files[0].text()]) {
-    assert.match(markup, /tax-report-preliminary.*Preliminarus skaičiavimas pagal įvestus duomenis/u);
-    assert.doesNotMatch(markup, /2025 m. panaudoti asignavimai/u);
-    assert.match(markup, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
-    assert.ok(markup.indexOf(data.budget.title) < markup.indexOf('<h3>LRT išlaikymas</h3>'));
-    assert.ok(markup.indexOf('<h3>LRT išlaikymas</h3>') < markup.indexOf('<h3>Bendrasis pagalbos centras (112)</h3>'));
-    assert.match(markup, /<strong>27,57 €<\/strong> per metus vienam gyventojui/u);
-    assert.doesNotMatch(markup, /2,30 € per mėnesį|0,43 € per mėnesį/u);
-    assert.doesNotMatch(markup, /79 641 982,57 €|example.org\/lrt|2 889 128|Vykdymo ataskaita/u);
-  }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
-  assert.match(text, /Preliminarus skaičiavimas pagal įvestus duomenis/u);
-  assert.match(text, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
-  assert.ok(text.indexOf(data.budget.title) < text.indexOf('LRT išlaikymas · 27,57 € per metus'));
-  assert.doesNotMatch(text, /2,30 € per mėnesį|0,43 € per mėnesį/u);
+  const pdf = pdfPageLines(Buffer.from(await files[1].arrayBuffer()).toString('latin1')).flat().join('\n');
+  assert.ok(dialog.find(el => el.textContent === 'Įtraukti įstaigoms tenkančias sumas'));
+  for (const output of [preview.innerHTML, printCopy.innerHTML, await files[0].text(), text, pdf]) {
+    assert.match(output, /Preliminarus skaičiavimas pagal įvestus duomenis/u);
+    assert.match(output, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
+    assert.equal(output.split('Šios apytikslės metinės sumos jau įskaičiuotos į valstybės biudžetui tenkančią dalį.').length, 2);
+    assert.match(output, /LRT[\s\S]+≈ 20,59 €[\s\S]+Bendrasis pagalbos centras \(112\)[\s\S]+≈ 3,04 €/u);
+    assert.ok(output.indexOf(data.budget.title) < output.indexOf('≈ 20,59 €'));
+    assert.doesNotMatch(output, /vienam gyventojui|per mėnesį|79 642 000 €|example.org\/lrt|Projekto priedas/u);
+  }
+  assert.match(text, /LRT · ≈ 20,59 €/u);
 });
 
 test('full reports keep tax totals and omit the PSD purpose section', async () => {

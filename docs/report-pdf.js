@@ -245,9 +245,11 @@
       data.budget.rows.forEach((item, index) => row(item, data.budget.stateSplit && index < (data.budget.headerRows ?? 2)));
     }
     if (data.institutions.length) {
-      heading(data.institutionTitle, Math.min(560, data.institutions.length * 27 + 74));
-      paragraph("Per metus vienam gyventojui");
-      for (const item of data.institutions) row([item.name, item.annual]);
+      const noticeHeight = lines(data.institutionNotice, right - left, 10).length * 14;
+      const rowsHeight = data.institutions.reduce((sum, item) => sum + measureRow(item).height, 0);
+      heading(data.institutionTitle, Math.min(650, noticeHeight + rowsHeight));
+      paragraph(data.institutionNotice);
+      for (const item of data.institutions) row(item);
     }
     if (data.method) {
       room(44);
