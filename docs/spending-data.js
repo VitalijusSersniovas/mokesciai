@@ -110,6 +110,47 @@ const municipalityRates = new Map([
   ["Rietavo", {2026: 10000, 2027: 10000}],
 ]);
 
+// The Ministry's annual spending report includes grants. It does not attribute
+// expenditure to a person's GPM. Use a single complete year for all 60 towns.
+const municipalFunctions = [
+  ["I", "Bendros valstybės paslaugos"],
+  ["VI", "Gynyba"],
+  ["VII", "Viešoji tvarka ir visuomenės apsauga"],
+  ["V", "Ekonomika"],
+  ["II", "Aplinkos apsauga"],
+  ["Home", "Būstas ir komunalinis ūkis"],
+  ["XI", "Sveikatos apsauga"],
+  ["VIII", "Poilsis, kultūra ir religija"],
+  ["XII", "Švietimas"],
+  ["IX", "Socialinė apsauga"],
+];
+
+function municipalSpending(name, cents) {
+  if (!municipalityRates.has(name) || !Number.isSafeInteger(cents) || cents < 0 ||
+      typeof municipalOutturn === "undefined" || !Object.hasOwn(municipalOutturn, name)) return null;
+  const weights = municipalOutturn[name];
+  if (weights.length !== municipalFunctions.length || weights.some(n => !Number.isSafeInteger(n) || n < 0)) return null;
+  const sum = weights.reduce((n, value) => n + value, 0);
+  if (!sum) return null;
+  const amounts = apportion(cents, weights);
+  const basisPoints = apportion(10_000, weights);
+  const areas = municipalFunctions.map(([id, label], index) => ({
+    id, label, share:weights[index] / sum, basisPoints:basisPoints[index], cents:amounts[index],
+  })).sort((a,b) => b.share - a.share);
+  return {year:2025, total:sum, areas};
+}
+
+// Summing the hidden rows, instead of rounding a combined percentage,
+// keeps the five rows plus the remainder equal to the full budget.
+function remainingAreas(areas, visible) {
+  const rest = areas.slice(visible);
+  return {
+    count: rest.length,
+    cents: rest.reduce((sum, area) => sum + area.cents, 0),
+    basisPoints: rest.reduce((sum, area) => sum + area.basisPoints, 0),
+  };
+}
+
 function gpmShares(year) {
   if (!Object.hasOwn(municipalGpmRates, year) || !Object.hasOwn(defenceFundRates, year))
     throw new RangeError("Nėra patikrintų GPM dalybų taisyklių. Metai " + year);
@@ -256,9 +297,11 @@ function personalBudget(totals, plan = currentBudget) {
   const split = buildGpmBreakdown(totals.gpm ?? 0, plan.year);
   const municipal = unknownGpm ? null : split.rows[0].cents;
   const state = unknownGpm ? null : taxes - municipal;
-  const amounts = apportion(state ?? 0, plan.areas.map(a => a[2]));
+  const weights = plan.areas.map(a => a[2]);
+  const amounts = apportion(state ?? 0, weights);
+  const basisPoints = apportion(10_000, weights);
   const areas = plan.areas.map(([id, label, amount], i) => {
-    const area = {id, label, share: amount / plan.total, cents: amounts[i]};
+    const area = {id, label, share: amount / plan.total, basisPoints: basisPoints[i], cents: amounts[i]};
     if (id === "VI") {
       area.ministry = Math.round(state * (plan.defenceMinistry / plan.total));
     }

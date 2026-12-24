@@ -57,10 +57,10 @@ test('2026 VSD uses contribution rates and estimated PSD allocation uses the pub
 const script = read('calculator.js');
 const slice = (from, to) => script.slice(script.indexOf(from),script.indexOf(to,script.indexOf(from)));
 const transfers = vm.runInNewContext([
-  read('tax-model.js'), read('spending-data.js'),
+  read('tax-model.js'), read('municipal-2025.js'), read('spending-data.js'),
   slice('function annualLines()', 'function renderRows'),
   slice('function annualTotals()', 'function breakdownRowDetail'),
-  slice('function allocationReport(', 'function renderAllocation('),
+  slice('function allocationReport(', 'function renderAreaRows('),
   'let result; ({ personalBudget, allocationReport, currentBudget, manual: x=>{result=x; return annualTotals();} })',
 ].join('\n'));
 
@@ -127,10 +127,10 @@ test('manual other taxes never increase municipal GPM, old combined amounts stay
 });
 
 const towns = vm.runInNewContext([
-  read('tax-model.js'), read('spending-data.js'), 'const taxYear = calculationYear;',
+  read('tax-model.js'), read('municipal-2025.js'), read('spending-data.js'), 'const taxYear = calculationYear;',
   slice('const municipalPercent', 'for (const name of'),
   slice('function localComparison(', 'function renderMethodSteps('),
-  '({ municipalityRates, municipalityEstimate, localComparison, municipalityNames, hundredEuroGpm })',
+  '({ municipalityRates, municipalityEstimate, localComparison, municipalityNames, hundredEuroGpm, municipalSpending, municipalOutturn, remainingAreas })',
 ].join('\n'));
 
 test('all 60 residence coefficients match the fixed component of the annual plan', () => {
@@ -276,4 +276,68 @@ test('yearly income, purchases and employer are disjoint and match the total', (
     if(entry.mode==='dividends') assert.equal(income,entry.tax);
     if(entry.mode==='self') assert.equal(buying,0);
   }
+});
+
+test('all municipal expenditure rows balance in cents and hundredths of one percent', () => {
+  const {municipalityRates, municipalOutturn, municipalSpending} = towns;
+  assert.deepEqual(Object.keys(municipalOutturn), Array.from(municipalityRates.keys()));
+  const national = Array(10).fill(0);
+  for (const [name, weights] of Object.entries(municipalOutturn)) {
+    assert.equal(weights.length,10);
+    weights.forEach((value,i) => {assert.ok(Number.isSafeInteger(value) && value>=0); national[i]+=value;});
+    for (const cents of [0,1,7,10000,334567,10000000000]) {
+      const {areas,year,total} = municipalSpending(name,cents);
+      assert.equal(year,2025);
+      assert.equal(areas.length,10);
+      assert.equal(areas.reduce((s,a)=>s+a.cents,0),cents);
+      assert.equal(areas.reduce((s,a)=>s+a.basisPoints,0),10000);
+      assert.equal(total,weights.reduce((s,a)=>s+a,0));
+      for (const [i,a] of areas.entries()) {
+        assert.ok(!i || a.share <= areas[i-1].share);
+        assert.ok(Math.abs(a.cents-cents*a.share)<1);
+        assert.ok(Math.abs(a.basisPoints-10000*a.share)<1);
+      }
+    }
+  }
+  assert.deepEqual(national.map(v=>Math.round(v/1000)),[536024,8389,68634,847082,317805,490244,126430,577993,3290695,1052005]);
+  assert.equal(national.reduce((s,v)=>s+v,0),7315301100);
+  assert.equal(municipalSpending('',10000),null);
+  assert.equal(municipalSpending('not a municipality',10000),null);
+  assert.equal(municipalSpending('Utenos rajono',-1),null);
+});
+
+test('the two amounts in the example each equal their own visible and full lists', () => {
+  const totals={total:1117633, gpm:793388, employer:0, vsd:0, psd:0};
+  const b=transfers.personalBudget(totals);
+  const local=towns.localComparison(totals,'Utenos rajono');
+  assert.equal(local.cents,334567);
+  assert.equal(b.state,723586);
+  assert.equal(local.spending.total,83785700);
+  assert.deepEqual(Array.from(local.spending.areas,a=>a.cents),[146801,52348,37426,30196,29256,16434,11068,5745,4996,297]);
+  const rest=towns.remainingAreas(b.areas,5);
+  assert.deepEqual({...rest},{count:10,cents:171411,basisPoints:2370});
+  assert.equal(b.areas.slice(0,5).reduce((s,a)=>s+a.cents,rest.cents),723586);
+  assert.equal(b.areas.reduce((s,a)=>s+a.basisPoints,0),10000);
+  const report=transfers.allocationReport(b,local);
+  assert.equal(report.groups.length,2);
+  assert.match(report.groups[0].basis,/2025/);
+  assert.match(report.groups[1].basis,/2027/);
+  const cents = str=>Number(str.replace(/[^0-9]/g,''));
+  for(const [index,group] of report.groups.entries()) {
+    assert.equal(group.rows.length,index===0 ? 10 : 15);
+    assert.equal(group.rows.reduce((s,a)=>s+cents(a[1]),0),cents(group.amount));
+  }
+  const vilnius=towns.localComparison(totals,'Vilniaus miesto');
+  assert.notEqual(vilnius.spending.areas[0].share,local.spending.areas[0].share);
+  assert.equal(transfers.allocationReport(b).groups.length,1);
+  assert.equal(transfers.allocationReport(b,vilnius).groups[1].amount,report.groups[1].amount);
+});
+
+test('state and local lists stay with their own total and municipal detail starts closed',()=>{
+  const html=read('index.html');
+  assert.match(html,/id="local-budget"[^>]*hidden>[\s\S]*?id="municipality-result"[\s\S]*?<details id="local-breakdown" hidden>[\s\S]*?id="local-rows"[\s\S]*?id="local-total"/);
+  assert.match(html,/id="state-budget"[\s\S]*?id="state-amount"[\s\S]*?Šios sumos paskirstymas pagal sritis[\s\S]*?id="allocation-rows"[\s\S]*?id="other-amount"[\s\S]*?id="state-total"/);
+  assert.equal(html.match(/Iš viso · 100 %/g).length,2);
+  assert.match(html,/rinkiniai\.lietuvosfinansai\.lt\/dataset\/mun-exp/);
+  assert.ok(html.indexOf('id="ministry-part"')>html.indexOf('id="metodika"'));
 });

@@ -301,6 +301,14 @@ test('a PDF preparation error keeps print and HTML available', async () => {
   assert.equal(printCalls(), 1);
 });
 
+function pdfPageLines(pdf) {
+  const maps = [...pdf.matchAll(/begincmap\n([\s\S]*?)endcmap/g)].map(([, body]) =>
+    new Map([...body.matchAll(/<(\w{2})> <(\w{4})>/g)].map(([, code, value]) => [code, String.fromCharCode(parseInt(value, 16))])));
+  return [...pdf.matchAll(/\nstream\n(BT [\s\S]*?)\nendstream/g)].map(([, page]) =>
+    [...page.matchAll(/\/([RB]) [^\n]+ Td <([0-9a-f]+)> Tj ET/g)].map(([, font, encoded]) =>
+      encoded.replace(/../g, code => maps[font === 'B' ? 1 : 0].get(code))));
+}
+
 test('a multipage PDF keeps Lithuanian text and every section, with the current comparison setting', async () => {
   const { document, report, files } = setup();
   const items = Array.from({length: 47}, (_, i) => ({...data.comparison.items[0], label: 'Prekė ' + (i + 1), photo: null}));
@@ -323,16 +331,55 @@ test('a multipage PDF keeps Lithuanian text and every section, with the current 
     offsets.forEach(([_, offset], index) => assert.ok(pdf.startsWith((index + 1) + ' 0 obj\n', Number(offset))));
     const pages = Number(pdf.match(/\/Type \/Pages \/Count (\d+)/)[1]);
     assert.ok(i === 0 ? pages >= 4 : pages === 1);
-    const maps = [...pdf.matchAll(/begincmap\n([\s\S]*?)endcmap/g)].map(([, body]) =>
-      new Map([...body.matchAll(/<(\w{2})> <(\w{4})>/g)].map(([, code, value]) => [code, String.fromCharCode(parseInt(value, 16))])));
-    const lines = [...pdf.matchAll(/\/([RB]) [^\n]+ Td <([0-9a-f]+)> Tj ET/g)].map(([, font, encoded]) =>
-      encoded.replace(/../g, code => maps[font === 'B' ? 1 : 0].get(code)));
+    const lines = pdfPageLines(pdf).flat();
     for (const value of [mode, data.total, 'Sąskaitos', '121 €', data.budget.title, 'Gynyba', '8,23 €']) {
       assert.ok(lines.includes(value), value);
     }
     assert.equal(lines.includes('LRT'), i === 0);
     assert.deepEqual(lines.filter(line => line.startsWith('Prekė ')), i === 0 ? items.map(item => item.label) : []);
   }
+});
+
+test('municipal and state spending each follow their own total and basis in every private report format', async () => {
+  const {document, report, files} = setup();
+  const groups = [
+    { title: 'Utenos rajono savivaldybei per metus', amount: '≈ 10,00 €',
+      basis: 'Pavyzdys pagal 2025 m. savivaldybės išlaidas',
+      rows: Array.from({length:10}, (_, i) => ['Savivaldybės sritis ' + (i+1), '1,00 €']) },
+    { title: 'Valstybės biudžetui per metus', amount: '≈ 45,00 €',
+      basis: 'Pagal 2027 m. valstybės biudžeto planą',
+      rows: Array.from({length:15}, (_, i) => ['Valstybės sritis ' + (i+1), '3,00 €', i === 1 ? 'Iš jų krašto apsaugai – 2,00 €' : '']) },
+  ];
+  const example = {...data, comparison:null, budget:{...data.budget, groups}};
+  report.open(example);
+  const dialog = document.body.find(el => el.tag === 'dialog');
+  const preview = dialog.find(el => el.tag === 'article').innerHTML;
+  const print = document.body.find(el => el.classes.has('tax-report-print-copy')).innerHTML;
+  const text = dialog.find(el => el.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
+  const html = await files[0].text();
+  for (const markup of [preview,print,html]) {
+    const tables = [...markup.matchAll(/<table class="tax-report-allocation"[^>]*>([\s\S]+?)<\/table>/g)];
+    assert.equal(tables.length,2);
+    for (const [i,[,body]] of tables.entries()) {
+      assert.ok(body.includes(groups[i].title));
+      assert.ok(body.includes(groups[i].basis));
+      assert.ok(body.indexOf(groups[i].amount) < body.indexOf('Šios sumos paskirstymas'));
+      assert.ok(!body.includes(groups[1-i].rows[0][0]));
+    }
+  }
+  const pages = pdfPageLines(Buffer.from(await files[1].arrayBuffer()).toString('latin1'));
+  for (const group of groups) {
+    const page = pages.find(lines => lines.includes(group.title));
+    for (const phrase of [group.title,group.amount,group.basis,'Šios sumos paskirstymas',...group.rows.flat().filter(Boolean)]) {
+      assert.ok(page.includes(phrase), phrase);
+      assert.ok(text.includes(phrase), phrase);
+    }
+  }
+  for (const output of [preview,print,html,text,pages.flat().join('\n')]) assert.doesNotMatch(output,/8,23 €/);
+  await dialog.close();
+  report.openShare(example);
+  const summary = document.body.find(el => el.tag === 'textarea').value;
+  assert.doesNotMatch(summary,/Utenos|Šios sumos paskirstymas|Savivaldybės sritis/);
 });
 
 test('report remains downloadable when a sheet fails to load', async () => {

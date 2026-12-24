@@ -193,6 +193,24 @@
     return base ? base + "#metodika" : "";
   }
 
+  function reportBudget(budget) {
+    if (!budget) return "";
+    const heading = `<h2>${escapeHtml(budget.title)}</h2>`;
+    if (!budget.groups?.length) {
+      const style = budget.stateSplit ? (budget.headerRows === 1 ? "tax-report-budget tax-report-single" : "tax-report-budget") : "";
+      return `<section>${heading}<table class="${style}"><tbody>${reportRows(budget.rows)}</tbody></table></section>`;
+    }
+    return `<section>${heading}${budget.groups.map(group => `
+      <table class="tax-report-allocation" aria-label="${escapeHtml(group.title)}">
+        <thead>
+          <tr><th scope="row">${escapeHtml(group.title)}<small class="tax-report-row-description">${escapeHtml(group.basis)}</small></th>
+              <td>${escapeHtml(group.amount)}</td></tr>
+          ${group.rows.length ? '<tr><th scope="col">Šios sumos paskirstymas</th><th scope="col">Suma</th></tr>' : ""}
+        </thead>
+        <tbody>${reportRows(group.rows)}</tbody>
+      </table>`).join("")}</section>`;
+  }
+
   function reportContent(data, photos) {
     const caveat = resultCaveat(data);
     const comparisonSection = data.comparison?.items?.length
@@ -220,8 +238,7 @@
       </section>
       ${reportPurchaseDetails(data.purchases, data.purchaseTotal)}
       ${comparisonSection}
-      ${data.budget ? `<section><h2>${escapeHtml(data.budget.title)}</h2>
-        <table class="${data.budget.stateSplit ? (data.budget.headerRows === 1 ? 'tax-report-budget tax-report-single' : 'tax-report-budget') : ''}"><tbody>${reportRows(data.budget.rows)}</tbody></table></section>` : ""}
+      ${reportBudget(data.budget)}
       ${reportInstitutionBudgets(data.institutions)}
       ${methodology ? `<p><a class="tax-report-method" href="${escapeHtml(methodology)}" target="_blank" rel="noopener noreferrer">Kaip skaičiuojame?</a></p>` : ""}`;
   }
@@ -308,6 +325,10 @@
 
 
 
+    .tax-report-document .tax-report-allocation { margin-top: 15px; break-inside: avoid; }
+    .tax-report-allocation thead tr:first-child > * { background: #eef4fb; padding: 10px 8px; color: #1b3c64; font-size: .96rem; font-weight: 700; }
+    .tax-report-allocation thead tr:first-child td { font-size: 1.05rem; vertical-align: middle; }
+    .tax-report-allocation th { overflow-wrap: anywhere; }
     .tax-report-budget tr:first-child, .tax-report-budget:not(.tax-report-single) tr:nth-child(2) { background: #eef4fb; }
     .tax-report-row-description { display: block; margin-top: 2px; color: #435467; font-size: .78rem; font-weight: 400; }
     .tax-report-document .tax-report-institutions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; list-style: none; padding: 0; margin-top: 10px; font-size: .85rem; }
@@ -318,6 +339,7 @@
     .tax-report-institutions li:first-child .tax-report-institution-annual strong { font-size: 1.8rem; }
     .tax-report-method { display: inline-block; color: #27496c; margin-top: 16px; padding: 8px 0; font-weight: 650; }
     @media screen and (max-width: 560px) {
+      .tax-report-document .tax-report-allocation td { white-space: normal; min-width: 6rem; overflow-wrap: anywhere; }
       .tax-report-document .tax-report-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tax-report-purchase-amounts { grid-template-columns: 1fr; }
       .tax-report-purchase-amounts > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
@@ -444,6 +466,14 @@
 
   function fullReportText(data) {
     const paragraph = (name, lines) => lines.length ? [name, ...lines].join("\n") : "";
+    const rowText = ([name, value, note]) => name + " · " + value + (note ? "\n" + note : "");
+    const budget = data.budget;
+    const spending = budget?.groups?.length
+      ? [budget.title, ...budget.groups.map(group => [
+          group.title + " · " + group.amount, group.basis,
+          paragraph("Šios sumos paskirstymas", group.rows.map(rowText)),
+        ].filter(Boolean).join("\n"))].join("\n\n")
+      : budget ? paragraph(budget.title, budget.rows.map(rowText)) : "";
     const caveat = resultCaveat(data);
     const methodology = methodUrl(data);
     const comparisons = (data.comparison?.items ?? []).map((item, index) =>
@@ -457,7 +487,7 @@
         item.taxes != null ? "Mokesčiai už pirkinius per metus · " + item.taxes : "", item.note,
       ].filter(Boolean).join("\n"))),
       paragraph(choicesHeading(data), comparisons),
-      data.budget ? paragraph(data.budget.title, data.budget.rows.map(([name, value, note]) => name + " · " + value + (note ? "\n" + note : ""))) : "",
+      spending,
       paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
       methodology ? "Kaip skaičiuojame? · " + methodology : "",

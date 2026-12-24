@@ -379,14 +379,52 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .purchase-tax-difference strong { white-space:nowrap }
 .report-actions { clear:both; border-top:1px solid var(--line); margin-top:12px; padding:15px 0 }
 .report-buttons .secondary-button { flex:1; padding-inline:9px; font-size:.93rem }
-#municipality-result, #state-line, #municipal-example { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px; justify-content:space-between }
+#municipal-example, .fund-heading, .fund-check { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px; justify-content:space-between }
 #municipal-example { align-items:center; gap:0 8px; color:var(--muted); font-size:.86rem; margin:-5px 0 6px }
 #municipal-example button { font-size:inherit }
 #municipality-field { margin:2px 0 16px }
-#municipality-result { margin-top:9px; padding:10px 12px; background:var(--tint); border-radius:10px; font-size:.95rem; font-weight:650; color:var(--deep) }
-#state-line { font-size:1.04rem; font-weight:650 }
-#state-line strong,#local-amount { color:var(--deep); font-size:1.18rem; font-weight:750; font-variant-numeric:tabular-nums }
-#local-amount { text-wrap:balance }
+.fund-box {
+  --edge:#ccd9e9; --shade:var(--tint); --fund-color:var(--deep); --inset:clamp(10px,2.4vw,16px);
+  margin:12px 0; border:1px solid var(--edge); border-radius:14px; background:white;
+  scroll-margin-top:12px; overflow:hidden
+}
+.fund-local { --edge:#badfd5; --shade:#eaf7f2; --fund-color:#0f5a4d }
+.fund-heading { background:var(--shade); color:var(--fund-color); padding:12px var(--inset); font-size:1rem; line-height:1.32; font-weight:650; letter-spacing:-.01em }
+.fund-heading strong,.fund-check strong,#other-amount { white-space:nowrap; font-variant-numeric:tabular-nums }
+.fund-heading strong { font-size:1.2rem; font-weight:750 }
+.fund-body { padding:0 var(--inset) }
+.fund-caption { margin:13px 0 0; color:var(--muted); font-size:.91rem; line-height:1.32; font-weight:600 }
+.fund-box .budget-list { margin:5px 0 8px }
+.fund-box .budget-list b { white-space:nowrap }
+.fund-check { border-top:1px solid var(--edge); color:var(--fund-color); line-height:1.3; font-weight:700; padding:13px 0; align-items:center }
+.fund-check strong { font-size:1.07rem }
+#panel-areas #local-breakdown { padding:0; border-color:var(--edge) }
+#local-breakdown>summary { color:var(--fund-color); padding:9px var(--inset); gap:8px; font-size:.945rem }
+#local-breakdown>summary:hover { background:#f6faf9 }
+#local-breakdown .fund-caption { margin:0 0 6px; font-weight:500 }
+#show-areas {
+  display:flex; align-items:center; gap:7px; color:var(--accent); width:100%;
+  margin:0 0 8px; min-height:46px; text-align:left; font-size:.96rem; font-weight:650; line-height:1.25;
+  border-top:1px solid var(--line); padding:8px 0 0
+}
+#show-areas:hover #show-areas-label { text-decoration:underline; text-underline-offset:3px }
+#show-areas::before { content:"+"; display:grid; place-items:center; flex:none; width:21px; height:21px; border-radius:50%; font-size:1.1rem; background:var(--tint) }
+#show-areas[aria-expanded=true]::before { content:"−" }
+#other-areas { display:grid; margin-left:auto; text-align:right; color:var(--ink); font-size:1rem; font-variant-numeric:tabular-nums }
+#other-areas-share { font-size:.84rem; font-weight:500; color:var(--muted); margin-top:3px }
+@media (max-width:480px),(min-width:901px) and (max-width:1100px) {
+  .fund-heading strong { font-size:1.17rem }
+  .fund-caption { font-size:.895rem }
+  .fund-box .budget-list>div { column-gap:6px; font-size:.93rem }
+  .fund-box .budget-list dt { gap:6px }
+  .fund-box .budget-list b,#other-amount { font-size:.95rem }
+}
+@media (max-width:360px) {
+  .fund-box .budget-list dt { font-size:.89rem }
+  .fund-box .budget-list .line-icon { width:17px; height:17px }
+  .fund-heading { font-size:.95rem }
+  .fund-check { font-size:.94rem }
+}
 #local-method, #local-example { margin-top:12px; max-width:615px; padding:14px; border-radius:10px; background:var(--tint) }
 .method-steps { display:grid; grid-template-columns:1fr auto; gap:7px 10px; align-items:baseline; margin:12px 0 8px; line-height:1.35; font-size:.93rem }
 .method-steps dd { font-variant-numeric:tabular-nums; text-align:right; font-weight:650; color:var(--deep) }
@@ -397,13 +435,11 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
 .budget-list dd { display:contents }
 .budget-list b { align-self:center; font-size:1rem; text-align:right; font-weight:700; font-variant-numeric:tabular-nums }
 .area-scale { display:grid; grid-column:1/-1; grid-template-columns:1fr 4.25rem; align-items:center; gap:6px; line-height:1.1 }
-.area-scale small, .area-detail { font-weight:500; color:var(--muted); font-size:.84rem; font-variant-numeric:tabular-nums }
+.area-scale small { font-weight:500; color:var(--muted); font-size:.84rem; font-variant-numeric:tabular-nums }
 .area-scale small { text-align:right }
-.area-detail { grid-column:1/-1; white-space:normal; line-height:1.35 }
 .report-issue { display:inline-block; padding:10px 0 5px; font-size:.91rem; font-weight:600 }
 .feedback-address { padding:14px 0; border-bottom:1px solid var(--line) }
 .feedback-address a { display:inline-block; font-weight:650 }
-#show-areas { width:100%; margin:0 0 12px }
 #panel-areas details:not(.contrib-fund) { border-top:1px solid var(--line); padding-block:6px }
 #panel-areas .section-summary { font-size:1.03rem }
 #panel-areas .contrib-list,#panel-areas .institution-budget-grid { grid-template-columns:1fr }

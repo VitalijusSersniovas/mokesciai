@@ -139,12 +139,16 @@
       paragraph(value, 15, bold, dark);
       y += 6;
     }
-    function row([label, amount, description], highlight = false) {
+    function measureRow([label, amount, description]) {
       const amountWidth = Math.min(230, Math.max(100, bold.width(String(amount), 11) + 10));
       const labels = lines(label, right - left - 26 - amountWidth, 10.5);
       const details = lines(description, right - left - 26 - amountWidth, 9.5);
       const amounts = lines(amount, amountWidth, 11, bold);
       const height = 13 + Math.max(labels.length + details.length, amounts.length) * 14;
+      return {labels, details, amounts, height};
+    }
+    function row(item, highlight = false) {
+      const {labels, details, amounts, height} = measureRow(item);
       room(height);
       if (highlight) rect(left, y, right - left, height, "0.93 0.95 0.98");
       labels.forEach((s, i) => text(s, left + 7, y + 6 + i * 14, 10.5));
@@ -208,7 +212,34 @@
       y += height;
       rect(left, y, right - left, 0.6, "0.84 0.88 0.92");
     }
-    if (data.budget) {
+    if (data.budget?.groups?.length) {
+      // Use the actual wrapped heights to keep each total and its rows together.
+      data.budget.groups.forEach((group, index) => {
+        const total = [group.title, group.amount, group.basis];
+        const header = measureRow(total).height + (group.rows.length ? 23 : 0);
+        const height = group.rows.reduce((sum, item) => sum + measureRow(item).height, header);
+        if (index === 0) heading(data.budget.title, Math.min(height, 650));
+        else {
+          room(Math.min(height + 14, 725));
+          y += 14;
+        }
+        function groupHeading() {
+          row(total, true);
+          if (!group.rows.length) return;
+          text("Šios sumos paskirstymas", left + 7, y + 6, 9.5, bold, muted);
+          text("Suma", right - 7, y + 6, 9.5, bold, muted, true);
+          y += 23;
+        }
+        groupHeading();
+        for (const item of group.rows) {
+          if (y + measureRow(item).height > bottom) {
+            startPage();
+            groupHeading();
+          }
+          row(item);
+        }
+      });
+    } else if (data.budget) {
       const count = data.budget.rows.length;
       heading(data.budget.title, Math.min(560, count * 27 + 22));
       data.budget.rows.forEach((item, index) => row(item, data.budget.stateSplit && index < (data.budget.headerRows ?? 2)));
