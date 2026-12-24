@@ -244,7 +244,7 @@
     const {width} = format;
     const x = 42, w = width - 2 * x, center = width / 2;
     const top = 432, bottom = height - 170, gap = 18;
-    const mint = "#aaf5cd", dark = "#073f39";
+    const mint = "#72ebcc", dark = "#102942";
     const box = (left, y, wide, high, radius, color) => {
       roundedRect(ctx, left, y, wide, high, radius);
       ctx.fillStyle = color;
@@ -258,7 +258,7 @@
     ctx.save();
     ctx.fillStyle = dark;
     ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = "#15584d";
+    ctx.strokeStyle = "#203d57";
     ctx.lineWidth = 3;
     for (const radius of [171, 201, 231, 261]) {
       ctx.beginPath();
@@ -272,10 +272,12 @@
     label("€", x + 24, 58, 32, dark, 40, "center");
     label("KIEK MOKESČIŲ SUMOKI PER METUS?", x + 62, 57, 28, colors.white, 776);
     if (pages > 1) label((page + 1) + " / " + pages, width - x, 56, 26, mint, 160, "right");
-    ctx.fillStyle = "#367067";
+    ctx.fillStyle = "#2c4a60";
     ctx.fillRect(x, 89, w, 2);
     const shift = basket.employer ? 0 : 25;
-    centered(data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus" : "Mano sumokėti mokesčiai per metus:", 143 + shift, 37, colors.white);
+    const heading = data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus"
+      : data.withEmployer ? "Mokesčiai per metus su darbdavio įmoka" : "Mano sumokėti mokesčiai per metus:";
+    centered((data.example ? "Pavyzdys · " : "") + heading, 143 + shift, 37, colors.white);
     centered(basket.total, 258 + shift, 132, mint, 800);
     if (basket.employer) {
       const split = "Mano mokesčiai ir įmokos " + basket.own + "  +  darbdavio įmoka " + basket.employer;

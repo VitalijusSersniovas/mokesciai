@@ -1,0 +1,23 @@
+#share-basket {
+  width:min(820px,96%); max-width:none; max-height:94dvh;
+  padding:0 clamp(12px,3vw,24px) 18px; border:0; border-radius:20px; color:var(--ink)
+}
+#share-basket::backdrop { background:#091e35a6 }
+#share-basket .share-top { padding:9px 0 }
+#share-basket .text-btn { white-space:nowrap; min-height:44px }
+.basket-share-body { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start }
+.basket-share-body .field-help { margin:0 0 12px }
+.basket-preview { max-height:72dvh; overflow:auto; border-radius:12px; color:var(--muted) }
+.basket-preview img { width:100%; display:block }
+.basket-share-actions { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:10px }
+.basket-share-actions>* { padding:9px 4px; line-height:1.25; font-size:.91rem }
+.basket-share-actions a:first-child { background:var(--accent); color:#fff; border-color:var(--accent) }
+.basket-share-actions a:first-child:hover { background:var(--deep) }
+#share-basket .share-feedback { margin:10px 0 }
+@media (max-width:720px) {
+  #share-basket { width:min(490px,96%) }
+  #share-basket .share-top h2 { font-size:1.12rem }
+  .basket-share-body { grid-template-columns:1fr; gap:12px }
+  .basket-preview { max-height:45dvh; width:min(100%,36dvh); margin:auto }
+  .basket-share-actions>* { font-size:.88rem }
+}

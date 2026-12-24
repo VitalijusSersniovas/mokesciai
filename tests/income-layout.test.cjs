@@ -14,9 +14,9 @@ test('one visible monthly salary field accepts only take-home pay', () => {
   assert.doesNotMatch(wages, /type="radio"|role="(?:radiogroup|switch)"|<select\b|Ant popieriaus/i);
 });
 
-test('the mobile total follows income and precedes purchases, with one annual result', () => {
-  const ids = [...html.matchAll(/\bid="(wages-panel|mobile-total|pirkiniai)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ['wages-panel', 'mobile-total', 'pirkiniai']);
+test('one annual result follows purchases before optional settings on both screen sizes', () => {
+  const ids = [...html.matchAll(/\bid="(wages-panel|pirkiniai|purchase-list|annual-total|annual-parts|income-part|purchase-part|employer-part|advanced-settings)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, ['wages-panel', 'pirkiniai', 'purchase-list', 'annual-total', 'annual-parts', 'income-part', 'purchase-part', 'employer-part', 'advanced-settings']);
   assert.equal(html.match(/\bid="total-amount"/g)?.length, 1);
 });
 

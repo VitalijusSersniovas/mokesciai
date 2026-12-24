@@ -173,7 +173,7 @@ test('the tax summary flows directly into products and then the allocation witho
     assert.doesNotMatch(tag, /\shidden\b|\saria-hidden="true"|display:\s*none/);
   }
   assert.match(html, /href="#po-viena">Prekių sąrašas<\/a>/);
-  assert.doesNotMatch(html, /compare-mode|show-products|share-card\.js/i);
+  assert.doesNotMatch(html, /compare-mode|show-products/i);
   assert.match(html, /<details id="mano-krepselis"[^>]*>\s*<summary>Susidėk savo krepšelį<\/summary>/);
   assert.match(html, /id="basket-editor"/);
   assert.deepEqual([...html.matchAll(/data-kind="([^"]+)"/g)].map(m=>m[1]), ['link','summary']);
@@ -189,7 +189,9 @@ test('the tax summary flows directly into products and then the allocation witho
     }
   }
   assert.doesNotMatch(read('calculator.js'), /installResultCardSharing/);
-  assert.match(read('calculator.js'), /createBasketEditor\(element\("basket-editor"\)\)/);
+  assert.match(html, /basket-link\.js[\s\S]*share-card\.js[\s\S]*basket-share\.js[\s\S]*calculator\.js/);
+  assert.match(read('calculator.js'), /createBasketEditor\(element\("basket-editor"\), summary =>/);
+  assert.match(read('calculator.js'), /if \(staleResult\.hidden\) openBasketShare\(summary,/);
   assert.match(read('calculator.js'), /myBasket\.update\(totals\.total,/);
 });
 

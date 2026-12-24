@@ -235,7 +235,7 @@ test('old calculator links reach the basket or the product list as appropriate',
   }
 });
 
-test('the calculator and archive load their own scripts and all menu links have a destination', () => {
+test('the calculator and recipient share card libraries and all menu links have a destination', () => {
   for (const page of ['index.html','krepselis.html']) {
     const html=fs.readFileSync(path.join(__dirname,'..','docs',page),'utf8');
     const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
@@ -249,16 +249,21 @@ test('the calculator and archive load their own scripts and all menu links have 
     }
     for(const [,file] of html.matchAll(/(?:src|href)="\.\/([\w-]+\.(?:js|css))\?/g)) {
       assert.ok(fs.existsSync(path.join(__dirname,'..','docs',file)),file);
-      if(page==='index.html') assert.doesNotMatch(file,/basket-link|share-card/);
     }
+    assert.match(html,/basket-link\.js\?/);
+    assert.match(html,/share-card\.js\?/);
+    if(page==="index.html") {
+      assert.match(html,/basket-share\.js\?/);
+      assert.doesNotMatch(html,/received\.js/);
+    } else assert.doesNotMatch(html,/basket-share\.js|calculator\.js/);
     for(const [,anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor),anchor);
   }
 });
 
-function testEditor() {
+function testEditor(onShare) {
   const panel = {open:true};
   const node = tag => ({
-    tag, children:[], events:{}, attrs:{},
+    tag, children:[], events:{}, attrs:{}, dataset:{},
     append(...nodes) {this.children.push(...nodes);},
     prepend(...nodes) {this.children.unshift(...nodes);},
     remove(){this.removed=true;},
@@ -268,29 +273,35 @@ function testEditor() {
     hasAttribute(k) {return k in this.attrs;},
     removeAttribute(k) {delete this.attrs[k];},
     addEventListener(k,f) {this.events[k]=f;},
-    fire(k) {if(!this.disabled) this.events[k]();},
+    fire(k) {if(!this.disabled) this.events[k]({preventDefault(){}});},
+    showModal(){this.open=true;}, close(){this.open=false; this.fire("close");},
     focus(){}, select(){},
   });
+  const summary=node("summary");
+  panel.querySelector=selector=>selector==="summary" && summary;
   const doc = {createElement:node};
   const {createBasketEditor}=vm.runInNewContext([
     require('./fixtures/fuel-week.cjs')(),source('comparison'),source('basket'), '({createBasketEditor})',
   ].join('\n'),{document:doc});
-  const host=node('div'), editor=createBasketEditor(host);
+  const host=node('div'), editor=createBasketEditor(host,onShare);
   editor.update(1000);
   const all = (root=host) => [root,...root.children.filter(n=>!n.removed).flatMap(all)];
-  const get = label => all().find(n=>n.attrs['aria-label']===label);
+  const dialog = all().find(n=>n.tag==='dialog');
+  const get = (label,root=host) => all(root).find(n=>n.attrs['aria-label']===label);
+  const open = ()=>get('Pasirink prekes').fire('click');
+  const tile = id => all(dialog).find(n=>n.dataset.item===id);
   const add = id => {
-    const s = get('Pasirink prekę');
-    if(s.disabled || s.children.find(o=>o.value===id).disabled) return;
-    s.value=id; s.fire('change'); get('Pridėti į krepšelį').fire('click');
+    open();
+    tile(id).fire('click');
+    get('Rodyti krepšelį').fire('click');
   };
   const amounts = ()=>all().filter(n=>n.tag==='dd').map(n=>clean(n.textContent));
-  return {editor,host,panel,get,add,amounts};
+  return {editor,host,panel,get,add,amounts,summary,dialog,all,open,tile};
 }
 
 test('the basket editor combines goods, accepts litres, limits overspending, removes and clears', () => {
   const {editor,panel,get,add,amounts}=testEditor();
-  assert.equal(get('Pasirink prekę').children.length,48);
+  assert.equal(get('Pasirink prekes').disabled,false);
   add('iphone');
   assert.deepEqual(amounts(),['10,00 €','0,00 €','10,00 €']);
   add('avocado');
@@ -325,7 +336,7 @@ test('the editor refits after transient changes to salary or fuel price and hide
   assert.deepEqual(amounts(),['0,00 €','0,00 €','0,00 €']);
   editor.update(1000,[{key:'diesel',quantity:1,unitCost:2}]);
   assert.deepEqual(amounts(),['10,00 €','10,00 €','0,00 €']);
-  assert.ok(get('Pasirink prekę').disabled);
+  assert.ok(get('Pasirink prekes').disabled);
   editor.invalidate();
   assert.ok(host.children[1].hidden);
   editor.update(500);
@@ -358,4 +369,87 @@ test('the picker merges repeated items, uses one rounded line price and never ov
   add('diesel');
   assert.equal(get('Dyzelinas · kiekis (l)').value,'0,1');
   assert.deepEqual(amounts(),['0,20 €','0,20 €','0,00 €']);
+});
+
+test('opening an empty basket by hand shows 47 product photos with search, but links and updates do not open it',()=>{
+  const {editor,panel,summary,dialog,get,tile,all}=testEditor();
+  assert.ok(!dialog.open);
+  panel.open=false;
+  editor.update(400000);
+  assert.ok(!dialog.open);
+  summary.fire("click");
+  assert.ok(panel.open && dialog.open);
+  assert.equal(all(dialog).filter(n=>n.className==='price-photo' && n.dataset.sheet && n.dataset.tile).length,47);
+  assert.ok(tile("console").children[0].dataset.sheet==="tech");
+  const search=get("Ieškok prekės");
+  search.value="PS5"; search.fire("input");
+  assert.ok(!tile("console").hidden && tile("avocado").hidden);
+  search.value="bulves"; search.fire("input");
+  assert.ok(!tile("potatoes").hidden && tile("console").hidden);
+  search.value=""; search.fire("input");
+  assert.ok(!tile("console").hidden && !tile("potatoes").hidden);
+  get("Uždaryti prekių langą").fire("click");
+  assert.ok(!dialog.open);
+});
+
+test('three taps on one photo add three units, both editors allow numeric changes and only a valid selection can be shared',()=>{
+  let shared;
+  const {editor,dialog,get,open,tile,panel,summary}=testEditor(data=>{shared=data;});
+  const share = get("Dalytis krepšeliu");
+  assert.ok(share.hidden);
+  editor.update(400000);
+  open();
+  const ps = tile("console"), unitPrice=prices.get("console").cents;
+  for(let i=1;i<=3;i++) {
+    ps.fire("click");
+    assert.equal(tile("console"),ps);
+    assert.equal(clean(ps.children[1].textContent), i+" vnt.");
+    assert.ok(dialog.open);
+  }
+  const label="PlayStation 5 Slim · kiekis (vnt.)";
+  const modal=get(label,dialog);
+  assert.equal(modal.value,"3");
+  modal.value="4"; modal.fire("input");
+  assert.equal(get(label).value,"4");
+  assert.ok(ps.disabled);
+  modal.value="8"; modal.fire("input");
+  assert.ok(modal.hasAttribute("aria-invalid"));
+  modal.fire("blur");
+  assert.equal(modal.value,"4");
+  get("Rodyti krepšelį").fire("click");
+  assert.ok(!dialog.open);
+  panel.open=false;
+  summary.fire("click");
+  assert.ok(!dialog.open);
+  const main=get(label);
+  main.value="3"; main.fire("input");
+  assert.ok(!share.hidden);
+  share.fire("click");
+  assert.equal(shared.items.length,1);
+  assert.equal(shared.items[0].qty,3);
+  assert.equal(shared.spent,unitPrice*3);
+  assert.equal(shared.left,400000-unitPrice*3);
+  open();
+  assert.equal(tile("console").children[1].textContent,"3 vnt.");
+  editor.invalidate();
+  assert.ok(!dialog.open);
+  editor.update(400000);
+  get("Ištuštinti krepšelį").fire("click");
+  assert.ok(share.hidden);
+});
+
+test('a tap on the minus in the catalog can undo an addition and frees up the remaining budget',()=>{
+  const {editor,dialog,get,open,tile,amounts}=testEditor();
+  editor.update(79);
+  open();
+  const fruit=tile('avocado');
+  fruit.fire('click');
+  assert.equal(fruit.disabled,true);
+  get("Mažinti kiekį · Avokadas",dialog).fire('click');
+  assert.equal(fruit.disabled,false);
+  assert.deepEqual(amounts(),['0,79 €','0,00 €','0,79 €']);
+  editor.update(195);
+  tile('diesel').fire('click');
+  get("Mažinti kiekį · Dyzelinas",dialog).fire('click');
+  assert.deepEqual(amounts(),['1,95 €','0,00 €','1,95 €']);
 });

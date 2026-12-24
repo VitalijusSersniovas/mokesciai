@@ -2,7 +2,7 @@
 
 // The fragment is a public, portable snapshot. Only copy values printed on
 // the card and the version flags used to render them. No original form fields.
-function sharedBasketUrl(base, summary, year, example, caveats, voice) {
+function sharedBasketUrl(base, summary, year, example, caveats, voice, scope) {
   if (!summary?.items.length || summary.left < 0 || summary.items.length > 100) return "";
   const rows = summary.items.map(({product:p, qty}) => {
     const price = Math.round(p.cents * 100);
@@ -10,6 +10,9 @@ function sharedBasketUrl(base, summary, year, example, caveats, voice) {
   });
   const data = [year, summary.total, summary.includesEmployer ? summary.employer : null,
     Number(example), caveats, voice, rows];
+  // Current links only indicate whether the total includes the employer's
+  // contribution. Its exact amount is not needed to reconstruct the basket.
+  if (scope) data.push(scope);
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   if (bytes.length > 10500) return "";
   const token = btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
@@ -21,11 +24,12 @@ function readSharedBasket(hash) {
   try {
     const binary = atob(hash.slice(4).replaceAll("-","+").replaceAll("_","/"));
     const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-    const [year,total,employer,example,warnings,voice,rows] = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    const [year,total,employer,example,warnings,voice,rows,scope] = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
     if (!integer(year,2026,2099) || !integer(total,1,Number.MAX_SAFE_INTEGER)
         || (employer !== null && !integer(employer,0,total))
         || !integer(example,0,1) || !integer(warnings,0,8) || !integer(voice,0,2)
+        || (scope !== undefined && (!["a","b","d","p","t"].includes(scope) || employer !== null))
         || (warnings === 8 && employer !== null) || !Array.isArray(rows) || !rows.length || rows.length > 100) return null;
     const known = new Map(referencePrices.map(p=>[p.id,p]));
     const catalog = new Map(), quantities = new Map();
@@ -55,7 +59,8 @@ function readSharedBasket(hash) {
     const summary = basketSummary({total,employer:employer ?? 0,includesEmployer:employer !== null},catalog,quantities);
     const basket = basketSnapshot(summary);
     if (!basket) return null;
-    return {basket,year,purchasesOnly:warnings === 8,example:!!example,phrase:["galėjau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
+    return {basket, year, purchasesOnly:scope === "p" || warnings === 8, example:!!example,
+      withEmployer:scope === "b" || scope === "d", phrase:["galėjau įsigyti","būčiau galėjusi įsigyti","būčiau galėjęs įsigyti"][voice],
       caveats: basketWarnings(warnings)};
   } catch {
     return null;

@@ -130,17 +130,16 @@ function readMonths(id, required = false) {
 
 const purchaseEditor = window.createPurchaseEditor(element("purchase-list"), element("add-purchase"), readField, showError, false, () => taxYear);
 const personalResult = element("personal-result");
-const myBasket = createBasketEditor(element("basket-editor"));
-const narrowScreen = window.matchMedia("screen and (max-width: 900px)");
+const myBasket = createBasketEditor(element("basket-editor"), summary => {
+  if (staleResult.hidden) openBasketShare(summary, taxYear, cardScope(), !!purchaseCaveats());
+});
 
-// Keep a single result, including the warning for an incomplete edit.
+// The form is omitted from print and from the view opened via a saved report.
 function placeAnnualTotal(printing = false) {
-  const mobile = !printing && narrowScreen.matches && !form.hidden && !personalResult.hidden;
-  const host = mobile ? element("mobile-total") : personalResult;
+  const host = printing || form.hidden || personalResult.hidden ? personalResult : element("annual-total");
   const card = element("tax-total-card");
   if (card.parentElement !== host) host.prepend(card, staleResult);
 }
-narrowScreen.addEventListener("change", () => placeAnnualTotal());
 window.addEventListener("beforeprint", () => placeAnnualTotal(true));
 window.addEventListener("afterprint", () => placeAnnualTotal());
 
@@ -480,7 +479,9 @@ function annualTotals() {
   const psd = lines.find((line) => line.label === "PSD")?.cents ?? 0;
   const excise = lines.find(line => line.label === "Akcizai")?.cents ?? 0;
   const employer = lines.find(line => line.group === "employer")?.cents ?? 0;
-  return { lines, total, gpm, vsd, psd, excise, employer, manual: result.mode === "paid",
+  const buying = lines.filter(line => line.group === "buying").reduce((sum, line) => sum + line.cents, 0);
+  const income = total - buying - employer;
+  return { lines, total, gpm, vsd, psd, excise, employer, buying, income, manual: result.mode === "paid",
     gpmOmitted: !!result.gpmOmitted || result.mode === "none" };
 }
 
@@ -670,12 +671,19 @@ element("show-areas").addEventListener("click", event => {
 });
 
 const municipalitySelect = element("municipality");
+const exampleTown = element("example-town");
 const municipalPercent = new Intl.NumberFormat("lt-LT", {style:"percent", maximumFractionDigits:2});
-for (const name of [...municipalityRates.keys()].sort(new Intl.Collator("lt-LT").compare)) {
+function municipalityNames() {
+  const first = "Utenos rajono";
+  const rest = [...municipalityRates.keys()].filter(name => name !== first);
+  return [first, ...rest.sort(new Intl.Collator("lt-LT").compare)];
+}
+for (const name of municipalityNames()) {
   const option = document.createElement("option");
   option.value = name;
   option.textContent = name + " savivaldybė";
   municipalitySelect.append(option);
+  exampleTown.append(option.cloneNode(true));
 }
 
 function localComparison(totals, name) {
@@ -699,25 +707,48 @@ function localComparison(totals, name) {
   };
 }
 
-function renderMunicipality(totals) {
-  const local = localComparison(totals, municipalitySelect.value);
-  element("municipality-field").hidden = !(totals.gpm > 0) || !!totals.gpmOmitted;
-  element("municipality-result").hidden = !local;
-  element("local-share").textContent = local ? local.percent + " tavo GPM" : "";
-  element("local-amount").textContent = local ? local.amount + " per metus" : "";
-  element("local-method").hidden = !local;
-  element("local-method-name").textContent = local ? local.label + " · " + local.percent + " GPM" : "";
-  element("local-comparison").textContent = local?.comparison ?? "";
-  const steps = element("local-steps");
+function renderMethodSteps(id, rows) {
+  const steps = element(id);
   steps.replaceChildren();
-  if (!local) return;
-  for (const [label, value] of local.steps) {
+  for (const [label, value] of rows) {
     const term = document.createElement("dt");
     const amount = document.createElement("dd");
     term.textContent = label;
     amount.textContent = value;
     steps.append(term, amount);
   }
+}
+
+function renderHundredExample() {
+  const name = exampleTown.value;
+  const split = hundredEuroGpm(name, currentBudget.year);
+  const rows = [[name + " savivaldybei pagal deklaruotą vietą", money(split.local)]];
+  if (split.equalization) rows.push(["Savivaldybių pajamų ir išlaidų skirtumams išlyginti", money(split.equalization)]);
+  rows.push(
+    ["Savivaldybių išlaidų pokyčiams kompensuoti", money(split.variable)],
+    ["Valstybės gynybos fondui prieš paskirstymą", money(split.defence)],
+    ["Likusi valstybės biudžeto dalis", money(split.state)],
+    ["Iš viso", money(10_000)]
+  );
+  renderMethodSteps("hundred-steps", rows);
+  element("fixed-explanation").textContent = name + " savivaldybei pagal deklaruotą vietą priskiriame "
+    + municipalPercent.format(split.coefficient) + " šios dalies."
+    + (split.equalization ? " Likę " + money(split.equalization) + " padeda išlyginti savivaldybių pajamų ir išlaidų skirtumus." : "");
+}
+exampleTown.addEventListener("change", renderHundredExample);
+
+function renderMunicipality(totals) {
+  const local = localComparison(totals, municipalitySelect.value);
+  element("municipality-field").hidden = !(totals.gpm > 0) || !!totals.gpmOmitted;
+  element("municipality-result").hidden = !local;
+  element("local-amount").textContent = local?.amount ?? "";
+  element("local-method").hidden = !local;
+  element("local-method-name").textContent = local ? local.label + " · " + local.percent + " tavo metinio GPM" : "";
+  element("local-comparison").textContent = local?.comparison ?? "";
+  renderMethodSteps("local-steps", local?.steps ?? []);
+  element("example-town-field").hidden = !!local;
+  if (local) exampleTown.value = municipalitySelect.value;
+  renderHundredExample();
 }
 municipalitySelect.addEventListener("change", () => {
   if (staleResult.hidden) renderMunicipality(annualTotals());
@@ -740,7 +771,7 @@ backToMunicipality.addEventListener("click", () => {
 function allocationReport(budget, local = null) {
   if (budget.municipal === null) return {title: budget.title, rows: [["Paskirstymui reikia atskiros GPM sumos", "—"]]};
   const rows = [];
-  if (local) rows.push([local.label + " · " + local.percent + " GPM", local.amount]);
+  if (local) rows.push([local.label + " per metus", local.amount]);
   rows.push(["Valstybės biudžetui per metus", money(budget.state)]);
   const headerRows = rows.length;
   if (budget.state) {
@@ -832,7 +863,14 @@ function renderResult() {
   const caveats = purchaseCaveats();
   const automatic = isEstimatedIncome();
   element("result-heading").textContent = annualHeading();
-  element("total-amount").textContent = "≈ " + roundedMoney(total);
+  element("total-amount").textContent = "≈ " + money(total);
+  element("income-part-label").textContent = result.otherStateTax || (totals.manual && result.fromReport)
+    ? "Pajamų ir kiti mokesčiai" : "Mokesčiai nuo pajamų";
+  element("income-part").textContent = result.mode === "none" ? "—" : money(totals.income);
+  element("purchase-part").textContent = result.hasExpenses ? money(totals.buying) : "—";
+  element("employer-row").hidden = result.employer?.cents == null;
+  element("employer-part").textContent = money(totals.employer);
+  element("total-amount").classList.toggle("large", total >= 10_000_000);
   element("total-amount").title = money(total);
   element("purchase-nudge").hidden = result.hasExpenses || !!result.fromReport;
   renderChart(lines, total);
@@ -987,6 +1025,7 @@ element("clear-values").addEventListener("click", () => {
   element("mano-krepselis").open = false;
   backToMunicipality.hidden = true;
   municipalitySelect.value = "";
+  exampleTown.selectedIndex = 0;
   renderMunicipality({gpm:0});
   hideResult();
   for (const input of form.querySelectorAll("input:not([type=checkbox]):not([type=radio])")) input.value = input.defaultValue && input.id !== "wages" ? input.defaultValue : "";
@@ -1090,10 +1129,9 @@ function showShareView(kind) {
   const summary = element("share-summary");
   summary.replaceChildren();
   if (kind === "summary") window.taxReport.openShare(reportData(false), summary);
-  const {total,employer,lines}=annualTotals();
-  const buying = lines.filter(line=>line.group==="buying").reduce((n,line)=>n+line.cents,0);
+  const {total, employer, buying, income} = annualTotals();
   publicSharing.render(kind, {
-    total, employer, buying, income:total-employer-buying, scope:cardScope(), manual:result.mode==="paid",
+    total, employer, buying, income, scope:cardScope(), manual:result.mode==="paid",
   });
   shareDialog.scrollTop = 0;
 }

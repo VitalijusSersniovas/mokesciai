@@ -163,7 +163,7 @@ function basketSnapshot(summary) {
 
 // Keep the original quantities while the visitor retypes a wage or a fuel
 // price. Only a deliberate change in the basket commits an adjusted selection.
-function createBasketEditor(host) {
+function createBasketEditor(host, onShare) {
   const panel = host.closest("details");
   const node = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -187,39 +187,78 @@ function createBasketEditor(host) {
     totals.append(cell);
     return value;
   });
-  const controls = node("div", "basket-picker");
-  const picker = node("select");
-  picker.setAttribute("aria-label", "Pasirink prekę");
-  const placeholder = node("option", "", "Pasirink prekę");
-  placeholder.value = "";
-  const add = button("Pridėti","Pridėti į krepšelį", () => {
-    const product = catalog.get(picker.value);
-    if (!product || add.disabled) return;
-    const max = maximum(product), count = current.get(product.id) || 0;
-    setAmount(product, Math.min(max, (Math.round(count * 10) + 10) / 10));
-    picker.value = "";
-    add.disabled = true;
-    picker.focus({preventScroll:true});
-  });
-  picker.addEventListener("change", () => { add.disabled = !picker.value; });
-  controls.append(picker, add);
+  const picker = button("Pasirink prekes", "Pasirink prekes", openPicker);
+  picker.className = "secondary-button basket-picker";
+  picker.setAttribute("aria-haspopup", "dialog");
   const message = node("p","basket-message");
   message.setAttribute("role","status");
   const list = node("ul","basket-items");
   const reset = button("Ištuštinti krepšelį", "Ištuštinti krepšelį", () => {
     requested.clear();
-    picker.value = "";
     render();
     picker.focus({preventScroll:true});
   });
   reset.className = "text-btn";
+  const share = button("Dalytis krepšeliu", "Dalytis krepšeliu", () => {
+    if (current.size && warning.hidden) onShare(basketSummary({total:budget},catalog,current));
+  });
+  share.className = "secondary-button basket-share-button";
+  share.setAttribute("aria-haspopup","dialog");
   const body = node("div","basket-body");
-  body.append(totals, controls, list, reset);
+  body.append(totals, picker, list, share, reset);
   const warning = node("p","stale-message","Pirmiausia pataisyk įvestus duomenis.");
   warning.hidden = true;
   host.append(warning, body, message);
+
   let budget = 0, balance = 0, catalog = new Map(), requested = new Map(), current = new Map();
-  const rows = new Map(), options = new Map();
+  const rows = new Map(), tiles = new Map();
+  let active;
+  const dialog = node("dialog","basket-catalog");
+  dialog.setAttribute("aria-labelledby","basket-catalog-title");
+  const head = node("div","basket-catalog-head");
+  const title = node("h2","","Pasirink prekes");
+  title.id = "basket-catalog-title";
+  const close = button("×","Uždaryti prekių langą", () => dialog.close());
+  const search = node("input");
+  search.type = "search";
+  search.autocomplete = "off";
+  search.placeholder = "Ieškok prekės";
+  search.setAttribute("aria-label",search.placeholder);
+  search.addEventListener("input", filterTiles);
+  head.append(title,close,search);
+  const grid = node("div","basket-catalog-grid");
+  const empty = node("p","","Tokios prekės neradome.");
+  empty.setAttribute("role","status");
+  const foot = node("div","basket-catalog-foot");
+  const selected = node("div","basket-selection");
+  const hint = node("p","","Spausk prekės nuotrauką tiek kartų, kiek vienetų nori.");
+  const feedback = node("p","basket-message");
+  feedback.setAttribute("role","status");
+  const remaining = node("div","basket-balance");
+  remaining.setAttribute("aria-live","polite");
+  const done = button("Rodyti krepšelį","Rodyti krepšelį", () => dialog.close());
+  done.className = "secondary-button";
+  foot.append(selected,feedback,remaining,done);
+  dialog.append(head,grid,foot);
+  dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    active = null;
+    tiles.clear();
+    grid.replaceChildren();
+    selected.replaceChildren();
+    search.value = feedback.textContent = remaining.textContent = "";
+  });
+  host.append(dialog);
+
+  // Only an explicit tap or keyboard activation should open the modal.
+  // Expanding a deep link, preparing a report or recalculating must not do so.
+  panel.querySelector("summary").addEventListener("click", event => {
+    if (panel.open || current.size || !warning.hidden || picker.disabled) return;
+    event.preventDefault();
+    panel.open = true;
+    openPicker();
+  });
   function maximum(product) {
     const cents = basketLineCents(product, current.get(product.id) || 0);
     return basketMaxQty(product, balance + cents);
@@ -230,57 +269,133 @@ function createBasketEditor(host) {
     else requested.delete(product.id);
     render(editing);
   }
+  function increment(p) {
+    const next = (Math.round((current.get(p.id) || 0) * 10) + 10) / 10;
+    setAmount(p, Math.min(maximum(p),next));
+  }
   function previous(n) {
     return Math.max(1, Math.round(n * 10) - 10) / 10;
   }
-  function createRow(id) {
-    const product = catalog.get(id);
-    const row = node("li"), name = node("b","",product.label), sum = node("strong");
-    const price = node("small"), stepper = node("div","basket-stepper");
-    const input = node("input");
-    input.inputMode = basketScale(product) === 10 ? "decimal" : "numeric";
+  // The main list and the last product tapped in the dialog use the same
+  // quantity editor, including fractional litres and price/budget validation.
+  function createStepper(id, status) {
+    const p = catalog.get(id);
+    const stepper = node("div","basket-stepper"), input = node("input");
+    input.inputMode = basketScale(p) === 10 ? "decimal" : "numeric";
     input.autocomplete = "off";
-    input.setAttribute("aria-label", product.label + " · kiekis (" + product.unit + ")");
-    const minus = button("−","Mažinti kiekį · " + product.label, () => {
-      setAmount(catalog.get(id), previous(current.get(id)));
+    input.setAttribute("aria-label", p.label + " · kiekis (" + p.unit + ")");
+    const minus = button("−","Mažinti kiekį · " + p.label, () => {
+      const product = catalog.get(id), qty = current.get(id);
+      const n = status === feedback && qty <= 1 ? 0 : previous(qty);
+      setAmount(product, basketLineCents(product,n) >= 1 ? n : 0);
     });
-    const plus = button("+","Didinti kiekį · " + product.label, () => {
-      const p = catalog.get(id);
-      setAmount(p, Math.min(maximum(p), (Math.round(current.get(id)*10)+10) / 10));
-    });
+    const plus = button("+","Didinti kiekį · " + p.label, () => increment(catalog.get(id)));
     input.addEventListener("focus", () => input.select());
     input.addEventListener("input", () => {
-      const p = catalog.get(id), n = parseInputNumber(input.value), max = maximum(p);
-      const cost = basketLineCents(p, n);
+      const product = catalog.get(id), n = parseInputNumber(input.value), max = maximum(product);
+      const cost = basketLineCents(product, n);
       if (!Number.isFinite(cost) || cost < 1 || n > max) {
         input.setAttribute("aria-invalid","true");
-        message.textContent = n > max ? "Gali įsigyti iki " + basketQty(p,max) + "."
-          : basketScale(p) === 10 ? "Įrašyk litrus, pvz., 5,5." : "Įrašyk sveiką kiekį nuo 1.";
+        status.textContent = n > max ? "Gali įsigyti iki " + basketQty(product,max) + "."
+          : basketScale(product) === 10 ? "Įrašyk litrus, pvz., 5,5." : "Įrašyk sveiką kiekį nuo 1.";
         return;
       }
-      setAmount(p,n,input);
+      setAmount(product,n,input);
     });
     input.addEventListener("blur", () => {
       if (current.has(id)) {
         input.value = quantityFormat.format(current.get(id));
-        if (input.hasAttribute("aria-invalid")) message.textContent = "Paliktas paskutinis tinkamas kiekis.";
+        if (input.hasAttribute("aria-invalid")) status.textContent = "Paliktas paskutinis tinkamas kiekis.";
         input.removeAttribute("aria-invalid");
       }
     });
     input.addEventListener("keydown", event => {
       if (event.key === "Enter") { event.preventDefault(); input.blur(); }
     });
+    stepper.append(minus,input,plus);
+    return {stepper, minus, input, plus};
+  }
+  function updateStepper(ui,p,qty,editing) {
+    if (ui.input !== editing) ui.input.value = quantityFormat.format(qty);
+    ui.input.removeAttribute("aria-invalid");
+    ui.minus.disabled = ui !== active && (qty <= 1 / basketScale(p) || basketLineCents(p, previous(qty)) < 1);
+    ui.plus.disabled = qty >= maximum(p);
+  }
+  function createRow(id) {
+    const product = catalog.get(id);
+    const row = node("li"), name = node("b","",product.label), sum = node("strong");
+    const price = node("small"), controls = createStepper(id,message);
     const remove = button("×","Pašalinti · " + product.label, () => {
       setAmount(catalog.get(id),0);
       picker.focus({preventScroll:true});
     });
     remove.className = "basket-remove";
-    stepper.append(minus,input,plus);
     const item = node("div");
     item.append(name, price);
-    row.append(item, sum, stepper, remove);
+    row.append(item, sum, controls.stepper, remove);
     list.prepend(row);
-    return {row, price, sum, minus, input, plus};
+    return {row, price, sum, ...controls};
+  }
+
+  const normalize = s => s.toLocaleLowerCase("lt").normalize("NFD").replace(/\p{M}/gu,"").trim();
+  function filterTiles() {
+    const query = normalize(search.value);
+    let matches = 0;
+    for (const {tile,keywords} of tiles.values()) {
+      tile.hidden = !keywords.includes(query);
+      if (!tile.hidden) matches++;
+    }
+    empty.hidden = !!matches;
+    grid.scrollTop = 0;
+  }
+  function openPicker() {
+    if (!catalog.size || picker.disabled || dialog.open || !warning.hidden) return;
+    search.value = "";
+    tiles.clear();
+    grid.replaceChildren();
+    // Build the image grid only on demand. Never replace a tile between taps.
+    const products = [...catalog.values()];
+    products.sort((a,b) => Number(b.id === "console") - Number(a.id === "console"));
+    for (const p of products) {
+      const tile = button("", "Pridėti · " + p.label, () => {
+        if (active?.id !== p.id) {
+          active = {id:p.id, ...createStepper(p.id,feedback)};
+          selected.replaceChildren(node("b","",p.label),active.stepper);
+        }
+        increment(catalog.get(p.id));
+      });
+      const photo = node("span","price-photo"), badge = node("span","basket-badge");
+      photo.dataset.sheet = comparisonSheets[Math.floor(p.photo / 4)];
+      photo.dataset.tile = String(p.photo % 4);
+      tile.dataset.item = p.id;
+      const price = node("small");
+      tile.append(photo,badge,node("span","basket-label",p.label),price);
+      grid.append(tile);
+      tiles.set(p.id,{tile,badge,price,keywords:normalize(p.label+" "+p.type+(p.id==="console"?" ps5":""))});
+    }
+    empty.hidden = true;
+    grid.append(empty);
+    active = null;
+    dialog.showModal();
+    renderPicker();
+    grid.scrollTop = 0;
+  }
+  function renderPicker(editing) {
+    if (!active || !current.has(active.id)) {
+      active = null;
+      selected.replaceChildren(hint);
+    } else updateStepper(active,catalog.get(active.id),current.get(active.id),editing);
+    for (const [id,{tile,badge,price}] of tiles) {
+      const p = catalog.get(id), qty = current.get(id) || 0;
+      const count = qty ? basketQty(p,qty) : "";
+      tile.disabled = maximum(p) <= qty;
+      tile.dataset.selected = String(!!qty);
+      badge.textContent = count || "+";
+      price.textContent = formatUnitPrice(p);
+      tile.setAttribute("aria-description", price.textContent + (qty ? ". Krepšelyje " + count : ""));
+    }
+    remaining.textContent = "Liko " + money(balance);
+    feedback.textContent = message.textContent;
   }
   function render(editing) {
     current = fitBasket(catalog,budget,requested);
@@ -297,51 +412,34 @@ function createBasketEditor(host) {
       const ui = rows.get(p.id);
       ui.price.textContent = formatUnitPrice(p);
       ui.sum.textContent = money(cents);
-      if (ui.input !== editing) ui.input.value = quantityFormat.format(qty);
-      ui.input.removeAttribute("aria-invalid");
-      ui.minus.disabled = qty <= 1 / basketScale(p) || basketLineCents(p, previous(qty)) < 1;
-      ui.plus.disabled = qty >= maximum(p);
+      updateStepper(ui,p,qty,editing);
     }
-    let available = false;
-    for (const [id, option] of options) {
-      const p = catalog.get(id);
-      option.disabled = maximum(p) <= (current.get(id) || 0);
-      if (!option.disabled) available = true;
-      if (option.disabled && picker.value === id) picker.value = "";
-    }
+    const available = [...catalog.values()].some(p => maximum(p) > (current.get(p.id) || 0));
     picker.disabled = !available;
-    add.disabled = !picker.value || !available;
     reset.hidden = !requested.size;
+    share.hidden = !current.size || typeof onShare !== "function";
     const adjusted = [...requested].some(([id,n]) => current.get(id) !== n);
     message.textContent = adjusted ? "Pasikeitus sumai ar kainai, palikome tiek prekių, kiek gali įsigyti."
       : !available && !left && spent ? "Išnaudojai visą sumą."
       : !available ? "Likusios sumos kitam pirkiniui neužtenka." : "";
+    if (dialog.open) renderPicker(editing);
   }
   return {
     update(total,purchases = []) {
       warning.hidden = true;
       body.hidden = message.hidden = false;
       budget = total;
-      const selection = picker.value;
       catalog = new Map(pricedComparisons(purchases).map(p=>[p.id,p]));
-      options.clear();
-      picker.replaceChildren(placeholder);
-      for (const p of [...catalog.values()].sort((a,b)=>a.label.localeCompare(b.label,"lt"))) {
-        const option = node("option","",p.label + " · " + formatUnitPrice(p));
-        option.value = p.id;
-        options.set(p.id,option);
-        picker.append(option);
-      }
-      picker.value = catalog.has(selection) ? selection : "";
       render();
     },
     clear() {
+      if (dialog.open) dialog.close();
       requested.clear();
-      picker.value = "";
       panel.open = false;
       render();
     },
     invalidate() {
+      if (dialog.open) dialog.close();
       warning.hidden = false;
       body.hidden = message.hidden = true;
     },

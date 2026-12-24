@@ -27,9 +27,9 @@
       list.append(row);
     }
     get("received-totals").textContent = [
-      data.year + " m. skaičiavimas preliminarus.",
+      (data.example ? "Pavyzdys. " : "") + data.year + " m. skaičiavimas preliminarus.",
       (data.purchasesOnly ? "Pirkinių PVM ir akcizai per metus – " : "Mokesčiai ir įmokos per metus – ") + basket.total + ".",
-      basket.employer ? "Iš jų darbdavio įmoka – " + basket.employer + "." : "",
+      data.withEmployer ? "Įskaičiuota darbdavio įmoka." : basket.employer ? "Iš jų darbdavio įmoka – " + basket.employer + "." : "",
       "Krepšelio vertė – " + basket.spent + ". Dar liktų " + basket.left + ".", data.caveats,
     ].filter(Boolean).join(" ");
     details.hidden = false;

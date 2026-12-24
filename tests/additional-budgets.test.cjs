@@ -129,8 +129,8 @@ test('manual other taxes never increase municipal GPM, old combined amounts stay
 const towns = vm.runInNewContext([
   read('tax-model.js'), read('spending-data.js'), 'const taxYear = calculationYear;',
   slice('const municipalPercent', 'for (const name of'),
-  slice('function localComparison(', 'function renderMunicipality('),
-  '({ municipalityRates, municipalityEstimate, localComparison })',
+  slice('function localComparison(', 'function renderMethodSteps('),
+  '({ municipalityRates, municipalityEstimate, localComparison, municipalityNames, hundredEuroGpm })',
 ].join('\n'));
 
 test('all 60 residence coefficients match the fixed component of the annual plan', () => {
@@ -183,7 +183,7 @@ test('one personal estimate in the report, no aggregate or explanatory paragraph
   assert.equal(selected.headerRows,2);
   assert.equal(original.headerRows,1);
   assert.equal(selected.rows[0].length,2);
-  assert.match(selected.rows[0][0],/Utenos rajono savivaldybei · 42,17\s% GPM/);
+  assert.equal(selected.rows[0][0],'Utenos rajono savivaldybei per metus');
   assert.match(selected.rows[0][1],/≈ 1\s163,50/);
   assert.doesNotMatch(JSON.stringify(selected.rows),/1\s370,36|Visų savivaldybių|VMI|17,18|2026 m\./);
   assert.deepEqual(selected.rows.slice(1),original.rows);
@@ -228,5 +228,52 @@ test('each local calculation ends at the correct amount and uses only GPM', () =
     assert.equal(local.amount, '≈ ' + local.steps.at(-1)[1]);
     assert.deepEqual(local, towns.localComparison({gpm:totals.gpm},name));
     assert.equal(towns.localComparison({gpm:null},name),null);
+  }
+});
+
+test('every municipality has a balanced 100 euro example and Utena is listed first', () => {
+  const names = towns.municipalityNames();
+  assert.equal(names[0], 'Utenos rajono');
+  assert.equal(new Set(names).size, 60);
+  assert.deepEqual(names.slice(1), names.slice(1).sort(new Intl.Collator('lt-LT').compare));
+  assert.equal(towns.hundredEuroGpm('',2027),null);
+  for (const name of names) {
+    const {local, equalization, variable, defence, state, coefficient} = towns.hundredEuroGpm(name,2027);
+    assert.equal(local,Math.round(9800 * 0.4303 * coefficient));
+    assert.equal(defence,200);
+    assert.equal(state,4833);
+    assert.equal(variable,750);
+    assert.equal(local + equalization,4217);
+    assert.equal(local + equalization + variable + defence + state,10000);
+    assert.equal(equalization === 0, coefficient === 1);
+  }
+  assert.equal(towns.hundredEuroGpm('Utenos rajono',2027).local,4217);
+  assert.equal(towns.hundredEuroGpm('Vilniaus miesto',2027).local,2974);
+  assert.equal(towns.hundredEuroGpm('Vilniaus miesto',2027).equalization,1243);
+  const html = read('index.html');
+  assert.ok(html.indexOf('id="hundred-steps"') > html.indexOf('id="savivaldybiu-metodika"'));
+  const line = html.match(/<p id="municipality-result"[^>]*>([\s\S]*?)<\/p>/)[1];
+  assert.match(line,/Tavo savivaldybei per metus/);
+  assert.doesNotMatch(line,/local-share|%/);
+});
+
+test('yearly income, purchases and employer are disjoint and match the total', () => {
+  const item = {vatOnly:false,excise:341};
+  const base = {mode:'wages',tax:275912,vsd:248209,psd:138378,employer:{cents:35088},
+    vat:1200, purchases:[item], hasExpenses:true};
+  const parts = transfers.manual(base);
+  assert.equal(parts.income,662499);
+  assert.equal(parts.buying,1541);
+  assert.equal(parts.employer,35088);
+  for (const entry of [base, {...base, mode:'paid',otherStateTax:3900},
+    {...base,mode:'none',employer:null}, {...base,mode:'dividends',employer:null},
+    {...base,mode:'pension',employer:null,tax:0,psd:0,vsd:0},
+    {...base,mode:'self',employer:null,purchases:[],vat:0,hasExpenses:false}]) {
+    const {total,employer,income,buying} = transfers.manual(entry);
+    assert.equal(income + buying + employer,total);
+    if(entry.mode==='none') assert.equal(income,0);
+    if(entry.mode==='paid') assert.equal(income,666399);
+    if(entry.mode==='dividends') assert.equal(income,entry.tax);
+    if(entry.mode==='self') assert.equal(buying,0);
   }
 });

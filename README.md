@@ -6,10 +6,10 @@ Skaičiuoklė preliminariai įvertina metinius mokesčius ir įmokas Lietuvoje. 
 
 ## Kaip skaityti rezultatą
 
-- Rezultatas atsinaujina automatiškai. Telefone metinę sumą matai iškart po pajamomis, kompiuteryje – virš mokesčių diagramos. Po suvestine matysi [prekių sąrašą](https://vitalijussersniovas.github.io/mokesciai/#po-viena), o po jo – mokesčių paskirstymą. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
+- Rezultatas atsinaujina automatiškai. Telefone ir kompiuteryje metinę sumą matai iškart po pirkinių pasirinkimais. Pajamų mokesčius, pirkinių mokesčius ir darbdavio įmoką rodome atskiromis eilutėmis. Po suvestine matysi [prekių sąrašą](https://vitalijussersniovas.github.io/mokesciai/#po-viena), o po jo – mokesčių paskirstymą. Dienos vidurkis skaičiuojamas metinę sumą dalijant iš 365.
 - Įrašyk, kiek atlyginimo per mėnesį gauni į rankas. Jei nori, pridėk pirkinių. Skiltyje „Daugiau pasirinkimų“ gali pasirinkti kitą pajamų rūšį, patikslinti NPD, pensijų kaupimą ir darbdavio įmoką. Ten pat gali atskirti namų sąskaitas, nurodyti lengvatinio PVM išlaidas, įtraukti gamtines dujas arba rinktis iš viso pirkinių sąrašo. Suskleidus skiltį įvesti duomenys lieka skaičiavime.
-- Po prekių sąrašu išskleisk [„Susidėk savo krepšelį“](https://vitalijussersniovas.github.io/mokesciai/#mano-krepselis). Prekes gali pridėti, keisti jų kiekius, išimti arba išvalyti krepšelį. Biudžetas lygus visai metinei mokesčių ir įmokų sumai.
-- [Pasirink savivaldybę](https://vitalijussersniovas.github.io/mokesciai/#municipal-line), kurioje deklaravai gyvenamąją vietą. Matysi, kiek tavo GPM su ja galima susieti pagal 2027 m. planą. Savivaldybė ir įvertis matomi asmeninėje ataskaitoje. Į viešą nuorodą pasirinkimo neįtraukiame. Formulė ir 2026 m. palyginimas pateikti [metodikoje](https://vitalijussersniovas.github.io/mokesciai/#savivaldybiu-metodika).
+- Po prekių sąrašu išskleisk [„Susidėk savo krepšelį“](https://vitalijussersniovas.github.io/mokesciai/#mano-krepselis). Kiekvienas prekės vaizdo paspaudimas prideda vieną vienetą. Kiekį galima įrašyti, prekes išimti arba išvalyti krepšelį. Biudžetas lygus visai metinei mokesčių ir įmokų sumai.
+- [Pasirink savivaldybę](https://vitalijussersniovas.github.io/mokesciai/#municipal-line), kurioje deklaravai gyvenamąją vietą. Matysi, kiek tavo GPM su ja galima susieti pagal 2027 m. planą. Savivaldybė ir įvertis matomi asmeninėje ataskaitoje. Į viešą nuorodą pasirinkimo neįtraukiame. Utenos rajono savivaldybė sąraše pirmoji. 100 € paskirstymas pagal pasirinktą savivaldybę, formulė ir 2026 m. palyginimas pateikti [metodikoje](https://vitalijussersniovas.github.io/mokesciai/#savivaldybiu-metodika).
 - Valstybės biudžeto dalyje rodomos penkios didžiausios sritys. Išskleidus matomos visos 15 sričių. Procentus skaičiuojame nuo visų valstybės asignavimų, juostų ilgius lyginame su didžiausia sritimi.
 - Kai pirkinių nėra, suvestinėje matomos tik pajamoms taikomos sumos. Prie atlyginimo mokesčių pridedame darbdavio už darbuotoją mokamą įmoką. Iš sumos į rankas jos neatimame. Kai jos įvertinti negalima, matomas paaiškinimas ir galima įvesti mėnesio įmoką iš algalapio. Kaupimo II pakopoje į mokesčius neįtraukiame.
 - Pasirinkęs „Maistas, buitis ir namų sąskaitos“, viena suma įrašyk pirkinius ir namų sąskaitas su 21 % PVM, išskyrus gamtines dujas. Dar kartą spustelėjus šį mygtuką atveriama ta pati eilutė. Į šią sumą neįtrauk atskirose eilutėse įvestų pirkinių ir paslaugų. Jei 500 € čekiuose jau yra 100 € degalų, pirmoje eilutėje įrašyk 400 €, o prie degalų 100 €.
@@ -51,9 +51,11 @@ Peržiūra skaičiuoklėje veikia vietoje. Kiekvienas, turintis nuorodą, gali m
 
 Adreso dalys yra katalogo versija, metai, mokesčių grupė, prekės kodas, metinė suma centais ir degalams taikoma vieneto kaina šimtosiomis cento dalimis. Prie adreso pridėjus `.png` atveriamas paveikslas. Keičiant kainas ar nuotraukas, `docs/comparison.js` ir kortelės katalogą reikia atnaujinti kartu. Kad jau išsiųstos nuorodos nesikeistų, naujam katalogui naudok atskirą adreso versiją.
 
-### Ankstesnės nuorodos
+### Dalijimasis krepšeliu
 
-Senas adresas su `#krepselis` atveria prekių sąrašą (`#po-viena`). Anksčiau išsiųstas nuorodas su `krepselis.html` ir toliau galima atverti. Tam paliktas peržiūros puslapis `docs/krepselis.html` ir archyviniai duomenys. Visi, turintys tokią nuorodą, gali matyti joje išsaugotus prekių pavadinimus, kiekius, kainas ir sumas.
+Pasirink „Dalytis krepšeliu“. Peržiūrą ir paveikslą sukuria naršyklė. Krepšelio adresas atveria atskirą puslapį, kuriame gavėjas mato tas pačias prekes, jų kainas, kiekius, biudžetą ir likutį. Skaičiavimo tipas, metai ir pavyzdžio žyma išsaugomi. Atlyginimas, faktinės išlaidos, atskira darbdavio įmoka ir savivaldybė į naują nuorodą neįtraukiami.
+
+Senas adresas su `#krepselis` atveria `#mano-krepselis`. Ankstesnes nuorodas su `krepselis.html` galima atverti ir toliau.
 
 ## Palaikymas
 

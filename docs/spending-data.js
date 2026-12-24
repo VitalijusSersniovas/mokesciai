@@ -132,6 +132,22 @@ function municipalityEstimate(gpm, name, year) {
     afterFund: value(retained * 10000 * 10000), fixedCents: value(retained * fixed * 10000) };
 }
 
+// Keep the €100 illustration balanced to the cent. The annual local estimate
+// always uses the unrounded rates, never proportions from the illustration.
+function hundredEuroGpm(name, year) {
+  const local = municipalityEstimate(10_000, name, year);
+  if (!local) return null;
+  const [towns, state, defence] = buildGpmBreakdown(10_000, year).rows;
+  return {
+    local: local.cents,
+    equalization: local.fixedCents - local.cents,
+    variable: towns.cents - local.fixedCents,
+    defence: defence.cents,
+    state: state.cents,
+    coefficient: local.coefficient,
+  };
+}
+
 function buildGpmBreakdown(cents, year = 2025) {
   const { municipalShare, defenceShare } = gpmShares(year);
   const destinations = [
