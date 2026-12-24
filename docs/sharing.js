@@ -25,7 +25,7 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
 }
 
 function resultShareLink(kind, data) {
-  if (kind === "link") return publicCalculatorUrl + "?v=20261224d";
+  if (kind === "link") return publicCalculatorUrl + "?v=20261224e";
   const base = productCardOrigin + "/v2/2026/";
   if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
   return "";
@@ -57,8 +57,13 @@ function installPublicLinkSharing() {
   const links = [facebook, ...calculatorSocialPlatforms.slice(1).map(p=>makeCalculatorSocialLink(publicCalculatorUrl,p))];
   email.before(...links.slice(1));
   native.hidden = typeof navigator.share !== "function";
-  let target = "";
+  let target = "", isSummary = false;
+  for (const link of [...links,email]) link.addEventListener("click",()=>{
+    if (isSummary && target) globalThis.taxStats?.ask(status);
+  });
   function clear(){
+    isSummary = false;
+    globalThis.taxStats?.clearQuestion();
     status.textContent = "";
     target = input.value = "";
     field.hidden = true;
@@ -76,11 +81,18 @@ function installPublicLinkSharing() {
     if (!current) return;
     try {
       await navigator.clipboard.writeText(current);
-      if (current === target) status.textContent = "Nuoroda nukopijuota.";
+      if (current === target) {
+        status.textContent = "Nuoroda nukopijuota.";
+        if (isSummary) globalThis.taxStats?.ask(status);
+      }
     } catch { if (current === target) selectLink(); }
   });
   native.addEventListener("click",async()=>{
-    try { await navigator.share({url:target}); }
+    const sharingResult = isSummary;
+    try {
+      await navigator.share({url:target});
+      if (sharingResult) globalThis.taxStats?.ask(isSummary ? status : null,true);
+    }
     catch (e) { if(e.name !== "AbortError") selectLink(); }
   });
   function addRow(name,value){
@@ -94,6 +106,7 @@ function installPublicLinkSharing() {
     clear();
     const generic = kind === "link";
     target = resultShareLink(kind,data);
+    isSummary = kind === "summary";
     if (!target) return;
     get("site-poster").hidden = !generic;
     get("preview-poster").hidden = generic;
@@ -162,6 +175,9 @@ function installProductSharing(canShare) {
   email.className = "secondary-button";
   email.textContent = "El. paštas";
   actions.append(email);
+  for (const button of [...social,email]) button.addEventListener("click",()=>{
+    if (active) globalThis.taxStats?.ask(status);
+  });
 
   function photo(tile,index) {
     tile.dataset.sheet = comparisonSheets[Math.floor(index / 4)];
@@ -200,12 +216,14 @@ function installProductSharing(canShare) {
   get("copy-product").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(link.value);
+      globalThis.taxStats?.ask(status);
       status.textContent = "Nuoroda nukopijuota.";
     } catch { selectLink(); }
   });
   native.addEventListener("click", async () => {
     try {
       await navigator.share({title:active.label + " · " + active.quantity, url:active.url});
+      globalThis.taxStats?.ask(status,true);
     } catch (error) {
       if (error.name !== "AbortError") selectLink();
     }

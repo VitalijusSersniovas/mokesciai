@@ -670,3 +670,14 @@ footer { margin-top:36px; border-top:1px solid var(--line); color:var(--muted); 
   #share-product .share-top h2 { font-size:1.12rem }
   .poster-links a { font-size:.88rem }
 }
+
+.share-check {
+  display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; margin:9px 0;
+  background:var(--tint); padding:7px 10px; border-radius:12px; color:var(--deep);
+  font-size:.94rem; font-weight:600; line-height:1.35
+}
+.share-check span { flex:1 1 155px }
+.share-check button { padding:7px 12px; min-height:40px; min-width:48px; background:white;
+  border:1px solid #bdcfe0; border-radius:9px; color:var(--deep); font-weight:650 }
+.share-check button:hover { border-color:var(--accent) }
+@media print { .share-check { display:none } }

@@ -646,11 +646,12 @@
     return field;
   }
 
-  async function copyText(field, status, copied = "Tekstas nukopijuotas.") {
+  async function copyText(field, status, copied = "Tekstas nukopijuotas.", result = true) {
     try {
       if (typeof navigator.clipboard?.writeText === "function") {
         await navigator.clipboard.writeText(field.value);
         status.textContent = copied;
+        if (result) globalThis.taxStats?.ask(status);
         return;
       }
     } catch {
@@ -662,6 +663,7 @@
     try {
       if (typeof document.execCommand === "function" && document.execCommand("copy")) {
         status.textContent = copied;
+        if (result) globalThis.taxStats?.ask(status);
         return;
       }
     } catch {
@@ -684,6 +686,7 @@
     share.addEventListener("click", async () => {
       try {
         await navigator.share({ title: brand, text: field.value });
+        globalThis.taxStats?.ask(status,true);
         status.textContent = "Suvestinė perduota įrenginio dalijimosi funkcijai.";
       } catch (error) {
         if (error?.name === "AbortError") {
@@ -716,7 +719,7 @@
       linkField.value = url;
       linkField.setAttribute("aria-label", "Skaičiuoklės nuoroda");
       const copyLink = makeButton("Kopijuoti skaičiuoklės nuorodą");
-      copyLink.addEventListener("click", () => copyText(linkField, status, "Skaičiuoklės nuoroda nukopijuota."));
+      copyLink.addEventListener("click", () => copyText(linkField, status, "Skaičiuoklės nuoroda nukopijuota.", false));
       const linkActions = document.createElement("div");
       linkActions.className = "tax-export-actions";
       linkActions.append(copyLink, ...calculatorSocialPlatforms.map((platform) => makeCalculatorSocialLink(url, platform)));

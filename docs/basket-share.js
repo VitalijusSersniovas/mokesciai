@@ -64,6 +64,7 @@ function openBasketShare(summary, year, scope, partial = false) {
   find("#copy-basket").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(url);
+      globalThis.taxStats?.ask(status);
       status.textContent = "Nuoroda nukopijuota.";
     } catch { selectLink(); }
   });
@@ -74,7 +75,7 @@ function openBasketShare(summary, year, scope, partial = false) {
     button.className = "secondary-button";
     button.textContent = label;
     button.addEventListener("click", async () => {
-      try { await navigator.share(payload); }
+      try { await navigator.share(payload); globalThis.taxStats?.ask(status,true); }
       catch (error) {
         if (error.name === "AbortError") return;
         if (payload.files) status.textContent = "Paveikslo išsiųsti nepavyko. Gali jį atsisiųsti.";
@@ -91,6 +92,7 @@ function openBasketShare(summary, year, scope, partial = false) {
   email.textContent = "El. paštas";
   email.href = "mailto:?subject=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(url);
   actions.append(...social.slice(1), email);
+  for (const button of [...social,email]) button.addEventListener("click",()=>globalThis.taxStats?.ask(status));
   dialog.showModal();
 
   // All pictures are made locally, and link actions also work if PNG encoding fails.

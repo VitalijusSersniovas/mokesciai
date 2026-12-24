@@ -109,3 +109,13 @@ Kai bus paskelbtos galutinės finansavimo lentelės pagal funkcijas, pakeiskite 
 [„Cloudflare“ valdymo skydelyje](https://dash.cloudflare.com/) atverk „Web Analytics“, pasirink `vitalijussersniovas.github.io` ir filtruok puslapio kelią `/mokesciai/`. Skirk apsilankymus ir puslapio peržiūras. Tai nėra unikalių asmenų arba sėkmingų skaičiavimų skaičius. Patikrink, ar rodomos naujos peržiūros. [Statistikos dokumentacija](https://developers.cloudflare.com/web-analytics/).
 
 Puslapyje palikta viena „Cloudflare Web Analytics“ žyma. Skaičiuoklė nesiunčia atlyginimo ar pirkinių laukų analitikai. Dalijantis suvestine, prekės kortele ar paveikslėliu gavėjas matys juose nurodytas sumas. Atlyginimas ir įvestos sąskaitos į suvestinės ar prekės nuorodą nepatenka.
+
+### Skaičiuoklės veiksmų statistika
+
+Privati suvestinė prieinama tik savininkui. Kasdieniai skaičiai atsinaujina kas minutę. Viename atvertame puslapyje kiekvieną veiksmą fiksuojame daugiausia vieną kartą. Perkrovus puslapį skaitikliai gali įskaityti kitą apsilankymą. Duomenų prieš statistikos įjungimą nėra.
+
+- Skaičiavimą fiksuojame po sėkmingo rezultato su įvestomis pajamomis, mokesčiais ar pirkiniais, kai baigiama redaguoti arba padaroma 1,5 sekundės pertrauka. Vien atidarytas pavyzdys neįskaitomas.
+- Krepšelį fiksuojame uždarius prekių langą su bent viena tinkama preke. Pavyzdžio biudžetu irgi galima susidėti krepšelį.
+- Pasidalijimą fiksuojame tik pasirinkus „Taip“ po dalijimosi rezultatu. Pasirinktas kanalas, sėkmingas kopijavimas ir perdavimas įrenginio dalijimosi funkcijai leidžia atskirai stebėti dalijimosi pradžią. Išorinio paskelbimo ar žinutės gavimo patikrinti negalime.
+
+Veiksmų statistika naudoja tik fiksuotus kodus. Nesiunčia skaičiuoklės laukelių, rezultato nuorodos ar slapukų. Nauji skaitikliai neveikia įjungus DNT arba GPC. Lankytojų tapatybių nesiejame. Veiksmų sumos ir „Cloudflare“ apsilankymų duomenys gali skirtis. Norint patikrinti ryšį, į /metrics/event siunčiamas POST su tekstu check iš skaičiuoklės svetainės. Tikėtina būsena 204, skaitikliai nepakinta.

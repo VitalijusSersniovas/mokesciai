@@ -243,6 +243,7 @@ function createBasketEditor(host, onShare) {
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
+    if (warning.hidden && current.size) globalThis.taxStats?.basket();
     active = null;
     tiles.clear();
     grid.replaceChildren();
@@ -433,14 +434,15 @@ function createBasketEditor(host, onShare) {
       render();
     },
     clear() {
-      if (dialog.open) dialog.close();
       requested.clear();
+      current.clear();
+      if (dialog.open) dialog.close();
       panel.open = false;
       render();
     },
     invalidate() {
-      if (dialog.open) dialog.close();
       warning.hidden = false;
+      if (dialog.open) dialog.close();
       body.hidden = message.hidden = true;
     },
   };

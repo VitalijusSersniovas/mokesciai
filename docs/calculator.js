@@ -185,6 +185,7 @@ function showBlockedAction(field, message, action) {
 }
 
 function showInvalidCalculation({field, message}) {
+  globalThis.taxStats?.calculation(false);
   const row = field.closest(".purchase-row");
   const product = row?.querySelector(".purchase-head select")?.selectedOptions[0]?.textContent
     || row?.querySelector(".purchase-kind input:checked + span")?.firstChild?.textContent
@@ -213,14 +214,20 @@ function showInvalidCalculation({field, message}) {
 // Recalculate on the event that carries the final value. A second change on
 // text-field blur would recreate the button a visitor is about to press.
 const lastText = new WeakMap();
-function updateFromForm({target, type}) {
+function updateFromForm({target, type, isTrusted}) {
   const text = target.tagName === "INPUT" && !["checkbox", "radio"].includes(target.type);
   if (!text && type === "input") return;
   if (text && type === "change" && lastText.get(target) === target.value) return;
   if (text) lastText.set(target, target.value);
   if (target === wageInput) exampleIncome = false;
   element("sample-wage").hidden = !exampleIncome;
-  calculateResult({ silent: true });
+  const ok = calculateResult({ silent: true });
+  if (isTrusted && ok) {
+    const personal = !result.example && (result.gross > 0 || result.pensionIncome > 0 ||
+      (result.mode === "paid" && (result.tax || result.otherStateTax || result.vsd || result.psd || result.employer?.cents)));
+    const spent = result.purchases.some(item => item.price > 0 || item.vat > 0 || item.excise > 0);
+    globalThis.taxStats?.calculation(Boolean(personal || spent));
+  }
 }
 
 function readChildMonths() {
@@ -1053,6 +1060,7 @@ splitHome.addEventListener("change", () => {
   applyHomeMode();
 });
 function hideResult() {
+  globalThis.taxStats?.calculation(false);
   element("local-method").hidden = true;
   element("child-result").hidden = true;
   element("result-announcement").textContent = "";
@@ -1096,6 +1104,7 @@ element("self-expense-mode").addEventListener("change", renderIncomeMode);
 form.addEventListener("input", updateFromForm);
 form.addEventListener("change", updateFromForm);
 form.addEventListener("focusout", validatePurchaseInput);
+form.addEventListener("focusout", () => globalThis.taxStats?.finish());
 
 element("insurance-basis").addEventListener("click", () => {
   showFundShares = !showFundShares;
@@ -1161,7 +1170,7 @@ function calculateResult({ blockedAction = "", silent = false } = {}) {
   }
 }
 
-form.addEventListener("submit", event => event.preventDefault());
+form.addEventListener("submit", event => { event.preventDefault(); globalThis.taxStats?.finish(); });
 
 const shareDialog = element("sharing-options");
 const shareKinds = [...element("share-kind").querySelectorAll("[data-kind]")];

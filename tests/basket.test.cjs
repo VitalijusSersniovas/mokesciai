@@ -260,7 +260,7 @@ test('the calculator and recipient share card libraries and all menu links have 
   }
 });
 
-function testEditor(onShare) {
+function testEditor(onShare,taxStats) {
   const panel = {open:true};
   const node = tag => ({
     tag, children:[], events:{}, attrs:{}, dataset:{},
@@ -282,7 +282,7 @@ function testEditor(onShare) {
   const doc = {createElement:node};
   const {createBasketEditor}=vm.runInNewContext([
     require('./fixtures/fuel-week.cjs')(),source('comparison'),source('basket'), '({createBasketEditor})',
-  ].join('\n'),{document:doc});
+  ].join('\n'),{document:doc,taxStats});
   const host=node('div'), editor=createBasketEditor(host,onShare);
   editor.update(1000);
   const all = (root=host) => [root,...root.children.filter(n=>!n.removed).flatMap(all)];
@@ -452,4 +452,24 @@ test('a tap on the minus in the catalog can undo an addition and frees up the re
   tile('diesel').fire('click');
   get("Mažinti kiekį · Dyzelinas",dialog).fire('click');
   assert.deepEqual(amounts(),['1,95 €','0,00 €','1,95 €']);
+});
+
+test('only closing a valid non-empty selection signals a finished basket',()=>{
+  let n=0;
+  const {editor,open,tile,get,dialog}=testEditor(null,{basket(){n++;}});
+  open(); dialog.close();
+  assert.equal(n,0);
+  open();tile('avocado').fire('click');
+  get('Mažinti kiekį · Avokadas',dialog).fire('click');
+  dialog.close();
+  assert.equal(n,0);
+  open();tile('avocado').fire('click');editor.invalidate();
+  assert.equal(n,0);
+  editor.update(1000);
+  open();editor.clear();
+  assert.equal(n,0);
+  open();tile('avocado').fire('click');tile('avocado').fire('click');
+  assert.equal(n,0);
+  get('Rodyti krepšelį').fire('click');
+  assert.equal(n,1);
 });
