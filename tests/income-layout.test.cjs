@@ -27,3 +27,12 @@ test('expandable sections use plain-language headings', () => {
     assert.ok(summaries.includes(heading), heading);
   }
 });
+
+test('the calculator and generated headings address the reader consistently', () => {
+  const script = name => fs.readFileSync(path.join(__dirname, '..', 'docs', name), 'utf8');
+  assert.match(html, /Iš ko susideda tavo mokesčiai\?/u);
+  assert.match(html, /Kaip pasiskirstys tavo mokesčiai 2027 metais\?/u);
+  assert.match(html, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
+  for (const source of [html, script('sharing.js')]) assert.match(source, /Rodyti visus pirkinius/u);
+  for (const source of [script('sharing.js'), script('report.js')]) assert.match(source, /Ką galėjai nusipirkti už /u);
+});

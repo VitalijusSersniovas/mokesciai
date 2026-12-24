@@ -4,8 +4,8 @@
   const brand = "KIEK MOKESČIŲ SUMOKI PER METUS?";
   const preliminaryNotice = "Preliminarus skaičiavimas pagal įvestus duomenis.";
   const annualTaxHeading = data => data.annualHeading || "Visi su tavimi susiję mokesčiai";
-  const choicesHeading = data => "Ką galėjau nusipirkti už " + data.total + "?";
-  const institutionHeading = data => data?.year ? data.year + " m. įstaigų finansavimas vienam gyventojui" : "Kiek įstaigų išlaikymas kainuoja vienam gyventojui?";
+  const choicesHeading = data => "Ką galėjai nusipirkti už " + data.total + "?";
+  const institutionHeading = "LRT ir kitų įstaigų išlaikymui skiriama tavo dalis";
   const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const photoSheets = [
     "./media/palyginimai-maistas.webp",
@@ -158,7 +158,7 @@
   function reportInstitutionBudgets(institutions) {
     if (!institutions?.rows.length) return "";
     return `<section aria-labelledby="tax-report-institutions-heading">
-      <h2 id="tax-report-institutions-heading">${escapeHtml(institutionHeading(institutions))}</h2>
+      <h2 id="tax-report-institutions-heading">${escapeHtml(institutionHeading)}</h2>
       <ul class="tax-report-institutions" role="list">
         ${institutions.rows.map((item) => `<li>
           <h3>${escapeHtml(item.name)}</h3>
@@ -214,7 +214,7 @@
   function reportContent(data, photos) {
     const caveat = resultCaveat(data);
     const comparisonSection = data.comparison?.items?.length
-      ? `<section aria-label="Ką galėjau įsigyti už metų mokesčius?">
+      ? `<section aria-label="${escapeHtml(choicesHeading(data))}">
            <h2>${escapeHtml(choicesHeading(data))}</h2>
            <ul class="tax-report-products" role="list">${data.comparison.items.map((item,index) => comparisonCard(item, photos, index)).join("")}</ul>
            ${photos && photos.size < requestedPhotoIndices(data).length ? '<p class="tax-report-picture-credit">Dalies iliustracijų nepavyko įkelti.</p>' : ""}
@@ -375,7 +375,7 @@
       purchases: (data.purchases ?? []).concat(data.purchaseTotal ?? []),
       productTitle: choicesHeading(data), products,
       budget: data.budget,
-      institutionTitle: institutionHeading(data.institutions),
+      institutionTitle: institutionHeading,
       institutions: data.institutions?.rows ?? [],
       method: methodUrl(data),
     });
@@ -488,7 +488,7 @@
       ].filter(Boolean).join("\n"))),
       paragraph(choicesHeading(data), comparisons),
       spending,
-      paragraph(institutionHeading(data.institutions), (data.institutions?.rows ?? []).map(item =>
+      paragraph(institutionHeading, (data.institutions?.rows ?? []).map(item =>
         item.name + " · " + item.annual + " per metus vienam gyventojui")),
       methodology ? "Kaip skaičiuojame? · " + methodology : "",
     ].filter(Boolean).join("\n\n");

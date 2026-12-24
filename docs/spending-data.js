@@ -316,7 +316,7 @@ function personalBudget(totals, plan = currentBudget) {
       + " Valstybės biudžeto proporcijas taikome tik sumai, kuri lieka atskyrus savivaldybių dalį ir įmokas.";
   return { period: plan.period, url: plan.url, municipalUrl: plan.municipalUrl, taxes, state, municipal,
     gpmOmitted: !!totals.gpmOmitted, municipalShare: split.rows[0].share, insuranceCents: insurance, employerCents: employer, defence, areas,
-    title: "Kaip pasiskirstytų tavo mokesčiai pagal " + plan.year + " m. planą?",
+    title: "Kaip pasiskirstys tavo mokesčiai " + plan.year + " metais?",
     basis: "Mokesčiai be draudimo ir darbdavio įmokų – " + money(taxes) + ".",
     insurance: [
       insurance ? "VSD ir PSD – " + money(insurance) + "." : "",

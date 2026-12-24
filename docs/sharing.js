@@ -25,7 +25,7 @@ function makeCalculatorSocialLink(url, { name, endpoint, parameter }) {
 }
 
 function resultShareLink(kind, data) {
-  if (kind === "link") return publicCalculatorUrl + "?v=20261224b";
+  if (kind === "link") return publicCalculatorUrl + "?v=20261224c";
   const base = productCardOrigin + "/v2/2026/";
   if (kind === "summary") return base + data.scope + "/suvestine/" + [data.income,data.employer,data.buying].join("/") + (data.manual ? "/n" : "");
   return "";
@@ -250,7 +250,7 @@ function installProductSharing(canShare) {
     grid.replaceChildren(...nodes);
     more.hidden = rows.length<=6;
     more.setAttribute("aria-expanded",String(expanded));
-    more.textContent = expanded ? "Rodyti mažiau" : "Rodyti visas prekes (" + rows.length + ")";
+    more.textContent = expanded ? "Rodyti mažiau" : "Rodyti visus pirkinius (" + rows.length + ")";
   }
   more.addEventListener("click", () => {
     expanded = !expanded;
@@ -263,7 +263,7 @@ function installProductSharing(canShare) {
     update(comparison, total, kind){
       items = comparison.items;
       sum = money(total);
-      get("choice-heading").textContent = "Ką galėjau nusipirkti už " + sum + "?";
+      get("choice-heading").textContent = "Ką galėjai nusipirkti už " + sum + "?";
       scope = kind;
       render();
     },

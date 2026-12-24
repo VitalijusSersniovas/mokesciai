@@ -126,7 +126,7 @@ const data = {
   total: '100,00 €',
   rows: [['GPM', '67,50 €'], ['VSD', '32,40 €'], ['PSD', '0,10 €']],
   budget: {
-    title: 'Kaip pasiskirstytų tavo metiniai mokesčiai?', basis: 'Paskirstoma mokesčių suma – 67,50 €.',
+    title: 'Kaip pasiskirstys tavo mokesčiai 2027 metais?', basis: 'Paskirstoma mokesčių suma – 67,50 €.',
     insurance: 'Draudimo įmokos – 32,50 €.', method: 'Valstybės biudžeto proporcijos, 2026 m. sausis–rugsėjis.', url: 'https://example.org/biudzetas',
     rows: [['Gynyba', '8,23 €']],
   },
@@ -190,7 +190,7 @@ test('report dialog provides direct PDF and HTML downloads separately from print
   assert.ok(!pdf.includes('value=secret') && !pdf.includes('javascript:alert'));
   assert.doesNotMatch(html, comparisonDates);
   assert.match(html, /Mokesčių ataskaita|mokesčių ataskaita/u);
-  assert.match(html, /Kaip pasiskirstytų tavo metiniai mokesčiai/u);
+  assert.match(html, /Kaip pasiskirstys tavo mokesčiai 2027 metais/u);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
   assert.match(html, /href="https:\/\/example.org\/#metodika"/u);
   assert.doesNotMatch(html, /href="javascript:/u);
@@ -201,7 +201,7 @@ test('report dialog provides direct PDF and HTML downloads separately from print
     './media/palyginimai-paslaugos.webp 0,512',
   ]);
   assert.doesNotMatch(html, /src="\.\/media\//u);
-  const comparisonAt = html.indexOf('Ką galėjau nusipirkti už 100,00 €?');
+  const comparisonAt = html.indexOf('Ką galėjai nusipirkti už 100,00 €?');
   assert.ok(comparisonAt > html.indexOf('tax-report-annual-tax-heading'));
   assert.ok(comparisonAt < html.indexOf(data.budget.title));
   const footer = dialog.find((element) => element.className === 'tax-export-footer');
@@ -522,7 +522,8 @@ test('institution rows show only per-person figures and keep LRT first', async (
   for (const markup of [preview.innerHTML, printCopy.innerHTML, await files[0].text()]) {
     assert.match(markup, /tax-report-preliminary.*Preliminarus skaičiavimas pagal įvestus duomenis/u);
     assert.doesNotMatch(markup, /2025 m. panaudoti asignavimai/u);
-    assert.ok(markup.indexOf('Kaip pasiskirstytų tavo') < markup.indexOf('<h3>LRT išlaikymas</h3>'));
+    assert.match(markup, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
+    assert.ok(markup.indexOf(data.budget.title) < markup.indexOf('<h3>LRT išlaikymas</h3>'));
     assert.ok(markup.indexOf('<h3>LRT išlaikymas</h3>') < markup.indexOf('<h3>Bendrasis pagalbos centras (112)</h3>'));
     assert.match(markup, /<strong>27,57 €<\/strong> per metus vienam gyventojui/u);
     assert.doesNotMatch(markup, /2,30 € per mėnesį|0,43 € per mėnesį/u);
@@ -530,7 +531,8 @@ test('institution rows show only per-person figures and keep LRT first', async (
   }
   const text = dialog.find((element) => element.attributes.get('aria-label') === 'Ataskaitos tekstas').value;
   assert.match(text, /Preliminarus skaičiavimas pagal įvestus duomenis/u);
-  assert.ok(text.indexOf('Kaip pasiskirstytų tavo') < text.indexOf('LRT išlaikymas · 27,57 € per metus'));
+  assert.match(text, /LRT ir kitų įstaigų išlaikymui skiriama tavo dalis/u);
+  assert.ok(text.indexOf(data.budget.title) < text.indexOf('LRT išlaikymas · 27,57 € per metus'));
   assert.doesNotMatch(text, /2,30 € per mėnesį|0,43 € per mėnesį/u);
 });
 

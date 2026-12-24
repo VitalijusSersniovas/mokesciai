@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:title" content="KIEK MOKESČIŲ SUMOKI PER METUS?">
   <meta property="og:description" content="Įvertink, kiek mokesčių ir įmokų sumokėjai 2026 m., ką už šią sumą galėjai įsigyti ir kaip ji pasiskirstytų pagal 2027 m. biudžeto planą.">
-  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261224b">
+  <meta property="og:url" content="https://vitalijussersniovas.github.io/mokesciai/?v=20261224c">
   <meta property="og:image" content="https://vitalijussersniovas.github.io/mokesciai/media/dalijimosi-vaizdas-v7.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -21,23 +21,23 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#f6f7f9">
   <title>KIEK MOKESČIŲ SUMOKI PER METUS?</title>
-  <link rel="stylesheet" href="./styles.css?v=20261224b">
-  <link rel="stylesheet" href="./basket.css?v=20261224b">
-  <link rel="stylesheet" href="./basket-share.css?v=20261224b">
-  <script src="./tax-model.js?v=20261224b" defer></script>
-  <script src="./municipal-2025.js?v=20261224b" defer></script>
-  <script src="./spending-data.js?v=20261224b" defer></script>
-  <script src="./insurance-spending.js?v=20261224b" defer></script>
-  <script src="./purchases.js?v=20261224b" defer></script>
-  <script src="./report-pdf.js?v=20261224b" defer></script>
-  <script src="./report.js?v=20261224b" defer></script>
-  <script src="./comparison.js?v=20261224b" defer></script>
-  <script src="./basket.js?v=20261224b" defer></script>
-  <script src="./sharing.js?v=20261224b" defer></script>
-  <script src="./basket-link.js?v=20261224b" defer></script>
-  <script src="./share-card.js?v=20261224b" defer></script>
-  <script src="./basket-share.js?v=20261224b" defer></script>
-  <script src="./calculator.js?v=20261224b" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261224c">
+  <link rel="stylesheet" href="./basket.css?v=20261224c">
+  <link rel="stylesheet" href="./basket-share.css?v=20261224c">
+  <script src="./tax-model.js?v=20261224c" defer></script>
+  <script src="./municipal-2025.js?v=20261224c" defer></script>
+  <script src="./spending-data.js?v=20261224c" defer></script>
+  <script src="./insurance-spending.js?v=20261224c" defer></script>
+  <script src="./purchases.js?v=20261224c" defer></script>
+  <script src="./report-pdf.js?v=20261224c" defer></script>
+  <script src="./report.js?v=20261224c" defer></script>
+  <script src="./comparison.js?v=20261224c" defer></script>
+  <script src="./basket.js?v=20261224c" defer></script>
+  <script src="./sharing.js?v=20261224c" defer></script>
+  <script src="./basket-link.js?v=20261224c" defer></script>
+  <script src="./share-card.js?v=20261224c" defer></script>
+  <script src="./basket-share.js?v=20261224c" defer></script>
+  <script src="./calculator.js?v=20261224c" defer></script>
 </head>
 <body>
   <a class="skip" href="#skaiciuokle">Pereiti prie skaičiuoklės</a>
@@ -306,7 +306,7 @@
       <section class="result-card paper" id="personal-result" aria-labelledby="tax-list-heading">
         <div id="results-more">
           <div id="panel-sum" class="result-panel">
-            <h2 id="tax-list-heading">Iš ko susideda mokesčiai?</h2>
+            <h2 id="tax-list-heading">Iš ko susideda tavo mokesčiai?</h2>
             <div class="chart-row">
               <div class="ring" id="tax-ring" aria-hidden="true"><span></span></div>
               <dl class="tax-list" id="tax-list"></dl>
@@ -335,7 +335,7 @@
             <section class="comparison" id="po-viena" aria-labelledby="choice-heading">
               <h2 id="choice-heading"></h2>
               <ul id="single-products" aria-labelledby="choice-heading"></ul>
-              <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visas prekes</button>
+              <button type="button" class="secondary-button" id="expand-products" aria-controls="single-products" aria-expanded="false">Rodyti visus pirkinius</button>
               <p class="field-help" id="comparison-caveats" hidden></p>
               <details id="mano-krepselis" class="my-basket">
                 <summary>Susidėk savo krepšelį</summary>
@@ -345,7 +345,7 @@
           </div>
           <div id="panel-areas" class="result-panel">
             <section id="asmeninis-biudzetas">
-              <div class="section-top"><h2>Kaip pasiskirstytų tavo mokesčiai pagal 2027 m. planą?</h2></div>
+              <div class="section-top"><h2>Kaip pasiskirstys tavo mokesčiai 2027 metais?</h2></div>
               <div id="municipal-line" tabindex="-1">
                 <p id="allocation-error" class="stale-message" hidden></p>
                 <div id="allocation-current">
@@ -387,8 +387,8 @@
                 </div>
               </div>
             </section>
-            <details class="comparison" id="lrt-finansavimas" aria-label="Įstaigų palyginimas">
-              <summary class="section-summary">LRT ir kitos įstaigos · 2027 m. suma vienam gyventojui</summary>
+            <details class="comparison" id="lrt-finansavimas" aria-labelledby="institution-heading">
+              <summary class="section-summary" id="institution-heading">LRT ir kitų įstaigų išlaikymui skiriama tavo dalis</summary>
               <ul class="institution-budget-grid" id="institution-budgets" role="list"></ul>
             </details>
           </div>

@@ -14,7 +14,7 @@ const { toCents, employerContribution2026, wageTaxes, grossWagesFromNet, grossWa
 
 test('the allocation heading is the same in the calculator and exported reports', () => {
   const budget = personalBudget({total: 30000, vsd: 10000, psd: 2000});
-  assert.equal(budget.title, 'Kaip pasiskirstytų tavo mokesčiai pagal 2027 m. planą?');
+  assert.equal(budget.title, 'Kaip pasiskirstys tavo mokesčiai 2027 metais?');
   assert.ok(read('index.html').includes('<h2>' + budget.title + '</h2>'));
   assert.ok(read('calculator.js').includes('title: budget.title'));
 });
